@@ -3,9 +3,11 @@ import { inject, injectable } from 'tsyringe';
 
 import { UserAuthorization } from '../auth/UserAuthorization';
 import { Tokens } from '../config/Tokens';
+import { AdminDataSource } from '../datasources/AdminDataSource';
 import { UserDataSource } from '../datasources/UserDataSource';
 import { Authorized } from '../decorators';
 import BasicUserDetailsLoader from '../loaders/BasicUserDetailsLoader';
+import { FeatureId } from '../models/Feature';
 import { Roles } from '../models/Role';
 import {
   BasicUserDetails,
@@ -26,7 +28,9 @@ export default class UserQueries {
     @inject(Tokens.UserAuthorization)
     private userAuth: UserAuthorization,
     @inject(Tokens.BasicUserDetailsLoader)
-    private basicLoader: BasicUserDetailsLoader
+    private basicLoader: BasicUserDetailsLoader,
+    @inject(Tokens.AdminDataSource)
+    private adminDataSource: AdminDataSource
   ) {}
 
   async getAgent(id: number) {
@@ -116,7 +120,65 @@ export default class UserQueries {
 
   @Authorized()
   async getAll(agent: UserWithRole | null, args: UsersArgs) {
-    const userData = await this.dataSource.getUsers(args);
+    if (this.userAuth.isApiToken(agent)) {
+      return null;
+    }
+
+    if (agent && this.userAuth.isUser(agent) && args.searchText?.trim()) {
+      const searchText = args.searchText.trim();
+      const features = await this.adminDataSource.getFeatures();
+      if (searchText.length < 3) {
+        return { totalCount: 0, users: [] };
+      }
+
+      if (
+        features.find((feature) => feature.id === FeatureId.EMAIL_SEARCH)
+          ?.isEnabled
+      ) {
+        const user = await this.dataSource.getBasicUserDetailsByEmail(
+          searchText,
+          UserRole.USER,
+          agent?.currentRole?.id
+        );
+        const matches =
+          user &&
+          user.email.toLowerCase() === searchText.toLowerCase() &&
+          !args.subtractUsers?.includes(user.id);
+
+        return {
+          totalCount: matches ? 1 : 0,
+          users: matches && !args.offset ? [user] : [],
+        };
+      }
+
+      const previousCollaborators =
+        await this.dataSource.getPreviousCollaborators(agent.id);
+
+      return this.dataSource.getUsers({
+        ...args,
+        searchText,
+        userRole: UserRole.USER,
+        first: Math.max(1, Math.min(args.first || 20, 20)),
+        collaboratorSearch: true,
+        preferredUserIds: previousCollaborators.users
+          .map((user) => user.id)
+          .filter((id) => id !== agent.id),
+      });
+    }
+
+    const collaboratorSearch =
+      !!args.searchText && args.userRole === UserRole.USER;
+    const previousCollaborators =
+      collaboratorSearch && agent
+        ? await this.dataSource.getPreviousCollaborators(agent.id)
+        : null;
+    const userData = await this.dataSource.getUsers({
+      ...args,
+      collaboratorSearch,
+      preferredUserIds: previousCollaborators?.users
+        .map((user) => user.id)
+        .filter((id) => id !== agent?.id),
+    });
 
     const returnableUserIds = await this.userAuth.listReadableUsers(
       agent,

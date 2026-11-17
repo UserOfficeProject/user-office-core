@@ -1,6 +1,6 @@
 import { StfcUserDataSource } from './StfcUserDataSource';
 import { Roles, createRole } from '../../models/Role';
-import { dummyUser } from '../mockups/UserDataSource';
+import { basicDummyUser, dummyUser } from '../mockups/UserDataSource';
 import RoleDataSource from '../postgres/RoleDataSource';
 import PostgresUserDataSource from '../postgres/UserDataSource';
 
@@ -341,5 +341,90 @@ describe('Searchable user tests', () => {
       [String(nonSearchableUser)]
     );
     expect(result).toBe(false);
+  });
+});
+
+describe('Collaborator search', () => {
+  test('returns only matching users already present in the app', async () => {
+    const userDataSource = new StfcUserDataSource();
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const client = require('./UOWSClient').createUOWSClient();
+    const search = jest
+      .spyOn(client.basicPersonDetails, 'getBasicPersonDetails')
+      .mockResolvedValue([
+        { userNumber: '1', givenName: 'Alex', familyName: 'Smith' },
+        { userNumber: '2', givenName: 'Alex', familyName: 'Jones' },
+      ]);
+    const postgres = jest.mocked(PostgresUserDataSource).mock.instances[0];
+    const getUsers = jest.mocked(postgres.getUsers);
+    getUsers.mockResolvedValue({
+      totalCount: 1,
+      users: [{ ...basicDummyUser, id: 1 }],
+    });
+
+    const result = await userDataSource.getUsers({
+      searchText: 'Alex',
+      collaboratorSearch: true,
+      first: 20,
+    });
+
+    expect(getUsers).toHaveBeenCalledWith({
+      includeUsers: [1, 2],
+      subtractUsers: undefined,
+    });
+    expect(result.users.map((user) => user.id)).toEqual([1]);
+    expect(result.totalCount).toBe(1);
+    search.mockRestore();
+    getUsers.mockReset();
+  });
+
+  test('matches name combinations and prioritizes previous collaborators', async () => {
+    const userDataSource = new StfcUserDataSource();
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const client = require('./UOWSClient').createUOWSClient();
+    const search = jest
+      .spyOn(client.basicPersonDetails, 'getBasicPersonDetails')
+      .mockImplementation((_fedId: unknown, surname: unknown) =>
+        Promise.resolve(
+          surname === 'Smith'
+            ? [
+                {
+                  userNumber: '1',
+                  givenName: 'Alexander',
+                  familyName: 'Smith',
+                  firstNameKnownAs: 'Ally',
+                },
+                { userNumber: '2', givenName: 'Alex', familyName: 'Smith' },
+              ]
+            : []
+        )
+      );
+    const postgres = jest.mocked(PostgresUserDataSource).mock.instances[0];
+    const getUsers = jest.mocked(postgres.getUsers);
+    getUsers.mockResolvedValue({
+      totalCount: 2,
+      users: [
+        { ...basicDummyUser, id: 1 },
+        { ...basicDummyUser, id: 2 },
+      ],
+    });
+
+    const result = await userDataSource.getUsers({
+      searchText: 'Alex Smith',
+      collaboratorSearch: true,
+      preferredUserIds: [1],
+      first: 1,
+    });
+    expect(result.users.map((user) => user.id)).toEqual([1]);
+    expect(result.totalCount).toBe(2);
+
+    const preferredNameResult = await userDataSource.getUsers({
+      searchText: 'Smith Ally',
+      collaboratorSearch: true,
+    });
+    expect(preferredNameResult.users.map((user) => user.id)).toEqual([1]);
+
+    search.mockRestore();
+    getUsers.mockReset();
   });
 });

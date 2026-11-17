@@ -46,6 +46,12 @@ export class UsersArgs {
 
   @Field({ nullable: true })
   public searchText?: string;
+
+  public collaboratorSearch?: boolean;
+
+  public includeUsers?: number[];
+
+  public preferredUserIds?: number[];
 }
 
 @ArgsType()

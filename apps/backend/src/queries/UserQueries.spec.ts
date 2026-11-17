@@ -13,6 +13,7 @@ import { container } from 'tsyringe';
 
 import UserQueries from './UserQueries';
 import { Tokens } from '../config/Tokens';
+import { AdminDataSource } from '../datasources/AdminDataSource';
 import {
   basicDummyUser,
   basicDummyUserNotOnProposal,
@@ -28,10 +29,12 @@ import {
   dummyVisitTeamLeadWithRole,
 } from '../datasources/mockups/UserDataSource';
 import { VisitDataSourceMock } from '../datasources/mockups/VisitDataSource';
+import { FeatureId } from '../models/Feature';
 import {
   AuthJwtApiTokenPayload,
   AuthJwtPayload,
   UserJWT,
+  UserRole,
 } from '../models/User';
 import { verifyToken } from '../utils/jwt';
 
@@ -76,6 +79,107 @@ describe('UserQueries', () => {
     return expect(userQueries.getAll(null, { searchText: '' })).resolves.toBe(
       null
     );
+  });
+
+  describe('collaborator search', () => {
+    const adminDataSource = container.resolve<AdminDataSource>(
+      Tokens.AdminDataSource
+    );
+
+    afterEach(() => jest.restoreAllMocks());
+
+    test('searches user-role accounts with a bounded, trimmed query', async () => {
+      jest.spyOn(adminDataSource, 'getFeatures').mockResolvedValue([]);
+      const getUsers = jest.spyOn(userQueries.dataSource, 'getUsers');
+      jest
+        .spyOn(userQueries.dataSource, 'getPreviousCollaborators')
+        .mockResolvedValue({
+          totalCount: 2,
+          users: [
+            { ...basicDummyUser, id: dummyUserWithRole.id },
+            { ...basicDummyUserNotOnProposal, id: 123 },
+          ],
+        });
+
+      await userQueries.getAll(dummyUserWithRole, {
+        searchText: '  Ben  ',
+        first: 100,
+        userRole: UserRole.USER_OFFICER,
+      });
+
+      expect(getUsers).toHaveBeenCalledWith({
+        searchText: 'Ben',
+        first: 20,
+        userRole: UserRole.USER,
+        collaboratorSearch: true,
+        preferredUserIds: [123],
+      });
+    });
+
+    test('does not search names when email-only search is enabled', async () => {
+      jest
+        .spyOn(adminDataSource, 'getFeatures')
+        .mockResolvedValue([
+          { id: FeatureId.EMAIL_SEARCH, isEnabled: true, description: '' },
+        ]);
+      const getUsers = jest.spyOn(userQueries.dataSource, 'getUsers');
+
+      await expect(
+        userQueries.getAll(dummyUserWithRole, { searchText: 'Ben' })
+      ).resolves.toEqual({ totalCount: 0, users: [] });
+      expect(getUsers).not.toHaveBeenCalled();
+    });
+
+    test('email-only search returns an exact email match', async () => {
+      jest
+        .spyOn(adminDataSource, 'getFeatures')
+        .mockResolvedValue([
+          { id: FeatureId.EMAIL_SEARCH, isEnabled: true, description: '' },
+        ]);
+      const getByEmail = jest
+        .spyOn(userQueries.dataSource, 'getBasicUserDetailsByEmail')
+        .mockResolvedValue(basicDummyUserNotOnProposal);
+
+      await expect(
+        userQueries.getAll(dummyUserWithRole, {
+          searchText: basicDummyUserNotOnProposal.email,
+        })
+      ).resolves.toEqual({
+        totalCount: 1,
+        users: [basicDummyUserNotOnProposal],
+      });
+      expect(getByEmail).toHaveBeenCalledWith(
+        basicDummyUserNotOnProposal.email,
+        UserRole.USER,
+        dummyUserWithRole.currentRole?.id
+      );
+    });
+
+    test('does not search with fewer than three characters', async () => {
+      jest.spyOn(adminDataSource, 'getFeatures').mockResolvedValue([]);
+      const getUsers = jest.spyOn(userQueries.dataSource, 'getUsers');
+
+      await expect(
+        userQueries.getAll(dummyUserWithRole, { searchText: ' Be ' })
+      ).resolves.toEqual({ totalCount: 0, users: [] });
+      expect(getUsers).not.toHaveBeenCalled();
+    });
+
+    test('does not allow API tokens to enumerate user accounts', async () => {
+      const getUsers = jest.spyOn(userQueries.dataSource, 'getUsers');
+
+      await expect(
+        userQueries.getAll(
+          {
+            ...dummyUserWithRole,
+            isApiAccessToken: true,
+            accessPermissions: { 'UserQueries.getAll': true },
+          },
+          { searchText: 'Ben' }
+        )
+      ).resolves.toBeNull();
+      expect(getUsers).not.toHaveBeenCalled();
+    });
   });
 
   test('A user is not allowed to fetch roles', () => {

@@ -2,6 +2,7 @@ import { faker } from '@faker-js/faker';
 import {
   CreateVisitMutation,
   FeatureId,
+  FeatureUpdateAction,
   ProposalEndStatus,
   TemplateGroupId,
 } from '@user-office-software-libs/shared-types';
@@ -427,6 +428,11 @@ context('visits tests', () => {
     });
 
     it('PI should be able to form team', () => {
+      cy.updateFeature({
+        action: FeatureUpdateAction.DISABLE,
+        featureIds: [FeatureId.EMAIL_SEARCH],
+      });
+      cy.getAndStoreFeaturesEnabled();
       cy.login(PI);
       cy.visit('/');
 
@@ -457,7 +463,9 @@ context('visits tests', () => {
       cy.get('[data-cy=add-participant-button]').click();
       cy.finishedLoading();
 
-      cy.get('[data-cy="invite-user-autocomplete"]').type(teamLead.email);
+      cy.get('[data-cy="invite-user-autocomplete"]').type(
+        teamLead.lastName.substring(0, 4)
+      );
       cy.get('[role=presentation][data-popper-placement]')
         .contains(teamLead.lastName)
         .click();
