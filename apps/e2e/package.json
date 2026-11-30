@@ -21,6 +21,7 @@
   "devDependencies": {
     "@cypress/webpack-preprocessor": "^6.0.0",
     "@types/eslint": "^8.56.9",
+    "@types/k6": "^2.4.1",
     "@types/luxon": "^3.4.2",
     "@types/node": "^22.13.10",
     "@types/pdf-parse": "^1.1.1",
@@ -45,8 +46,8 @@
     "node": ">=22.0.0"
   },
   "scripts": {
-    "lint": "tsc --noEmit && eslint --quiet",
-    "lint:fix": "tsc --noEmit && eslint --quiet --fix",
+    "lint": "tsc --noEmit && tsc --noEmit -p k6 && eslint --quiet",
+    "lint:fix": "tsc --noEmit && tsc --noEmit -p k6 && eslint --quiet --fix",
     "cy:open": "cypress open --e2e",
     "cy:run": "cypress run --e2e",
     "cy:run:action": "cypress run --spec \"${CYPRES_SPEC_PATTERN}\" --browser chrome --e2e --config numTestsKeptInMemory=0"

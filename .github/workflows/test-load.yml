@@ -1,0 +1,172 @@
+name: Test load
+
+# k6 load test: apps/e2e/k6/proposal-submission-test.ts against the STFC
+# configuration with the mock UOWS. Runs when a PR is merged into master, when
+# the "test:load" label is added to a PR, or manually. Each operation's p95
+# latency is added to the job summary.
+on:
+  push:
+    # TODO: remove the feature branch before merging; it's only for testing
+    branches: [master, 13-add-performance-test-k6-workflow]
+  pull_request:
+    types: [labeled]
+    branches: [develop, master]
+  workflow_dispatch:
+    inputs:
+      max_users:
+        description: Parallel users the test ramps up to from 1 (merge and label runs use 10)
+        default: "10"
+
+env:
+  NODE_VERSION: 22.x
+  K6_VERSION: 2.4.0
+
+jobs:
+  k6:
+    if: github.event_name != 'pull_request' || github.event.label.name == 'test:load'
+    concurrency:
+      group: test-load-${{ github.event.pull_request.number || github.ref }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: read
+
+    env:
+      TZ: Europe/London
+      DATE_FORMAT: dd-MM-yyyy
+      DATE_TIME_FORMAT: dd-MM-yyyy HH:mm
+      PING_PUBLIC_CRT: dummypingsecret
+      DEPENDENCY_CONFIG: stfc
+      JWT_SECRET: qMyLZALzs229ybdQXNyzYRdju7X784TH
+      NODE_ENV: development
+      BASE_URL: localhost:3000
+      JWT_TOKEN_LIFE: 7d
+      SPARKPOST_TOKEN: dummytoken
+      DATABASE_URL: postgres://duouser:duopassword@127.0.0.1:5432/duo
+      USER_OFFICE_FACTORY_ENDPOINT: http://localhost:4500/generate
+      USER_OFFICE_FACTORY_TAG: develop
+      EXTERNAL_AUTH_TOKEN: abc
+      SINK_EMAIL: BISAPPSSINK@stfc.ac.uk
+      EMAIL_SENDER: '"STFC User Office" <users@stfc.ac.uk>'
+      EMAIL_AUTH_HOST: exchsmtp.stfc.ac.uk
+      EMAIL_TEMPLATE_PATH: /config/emails/
+      EMAIL_FOOTER_IMAGE_PATH: /config/logos/STFC-Logo-small.png
+      SKIP_SMTP_EMAIL_SENDING: true
+      EXTERNAL_AUTH_LOGIN_URL: http://localhost:9003/auth/Login.aspx
+      EXTERNAL_AUTH_LOGOUT_URL: http://localhost:9003/auth/Login.aspx
+      EXTERNAL_UOWS_API_URL: http://localhost:1080/users-service
+      ANTIVIRUS_HOST: clam-antivirus
+      ANTIVIRUS_PORT: 3310
+      ISIS_UO_EMAIL: isisuo@stfc.ac.uk
+      FBS_EMAIL: FacilitiesBusinessSystem@stfc.ac.uk
+      PROFILE_PAGE_LINK: http://localhost:9003/auth/ManageDetails.aspx
+      EXTERNAL_AUTH_HOMEPAGE_URL: http://localhost:9003/auth/Menu.aspx
+      TRANSLATION_PATH: /config/locales/
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Cache backend node_modules
+        id: cached-node-modules-backend
+        uses: actions/cache@v5
+        with:
+          path: apps/backend/node_modules
+          key: node-modules-backend-${{ hashFiles('apps/backend/package-lock.json') }}-${{ env.NODE_VERSION }}
+
+      - name: Install backend dependencies
+        if: steps.cached-node-modules-backend.outputs.cache-hit != 'true'
+        run: npm run install:backend
+
+      - name: Build backend
+        working-directory: apps/backend
+        run: npm run build
+
+      - name: Login to GitHub Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Start STFC dependencies
+        working-directory: apps/backend
+        run: |
+          docker compose -f docker-compose-stfc.e2e.yml up -d --remove-orphans
+          timeout 300 bash -c 'until docker compose -f docker-compose-stfc.e2e.yml exec -T db pg_isready -h 127.0.0.1 -U duouser -d duo; do sleep 2; done'
+
+      - name: Start backend
+        working-directory: apps/backend
+        run: |
+          nohup node ./build/index.js > backend.log 2>&1 &
+          timeout 300 bash -c 'until curl -sf http://127.0.0.1:4000/readiness > /dev/null; do sleep 5; done'
+
+      - name: Wait for mock UOWS routes
+        run: timeout 120 bash -c 'until curl -sf http://127.0.0.1:1080/mock-server/status; do sleep 2; done'
+
+      - name: Cache frontend node_modules
+        id: cached-node-modules-frontend
+        uses: actions/cache@v5
+        with:
+          path: apps/frontend/node_modules
+          key: node-modules-frontend-${{ hashFiles('apps/frontend/package-lock.json') }}-${{ env.NODE_VERSION }}
+
+      - name: Install frontend dependencies
+        if: steps.cached-node-modules-frontend.outputs.cache-hit != 'true'
+        run: npm run install:frontend
+
+      - name: Generate frontend SDK
+        run: |
+          cp apps/frontend/example.development.env apps/frontend/.env
+          npm run generate:shared:types
+
+      - name: Set up k6
+        uses: grafana/setup-k6-action@v1
+        with:
+          k6-version: ${{ env.K6_VERSION }}
+
+      - name: Run load test
+        env:
+          MAX_USERS: ${{ inputs.max_users }}
+          SDK_PATH: ${{ github.workspace }}/apps/frontend/src/generated/sdk.ts
+        run: k6 run --summary-export="$RUNNER_TEMP/k6-summary.json" apps/e2e/k6/proposal-submission-test.ts
+
+      - name: Add latencies to the job summary
+        if: ${{ !cancelled() }}
+        run: |
+          # No summary if the job failed before k6 ran
+          [ -f "$RUNNER_TEMP/k6-summary.json" ] || exit 0
+          {
+            echo "## k6 latencies"
+            echo
+            echo "| Operation | p95 (ms) | Limit | Result |"
+            echo "|---|---|---|---|"
+            jq -r '.metrics | to_entries[]
+              | select(.key | startswith("http_req_duration{name:"))
+              | (.value.thresholds | to_entries[0]) as $limit
+              | "| \(.key | ltrimstr("http_req_duration{name:") | rtrimstr("}")) | \(.value["p(95)"] | round) | \($limit.key) | \(if $limit.value then "❌" else "✅" end) |"' \
+              "$RUNNER_TEMP/k6-summary.json"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload k6 summary
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: k6-summary
+          path: ${{ runner.temp }}/k6-summary.json
+          if-no-files-found: ignore
+
+      - name: Backend and mock logs
+        if: failure()
+        working-directory: apps/backend
+        run: |
+          echo "===== backend ====="
+          cat backend.log || true
+          echo "===== mockserver-client ====="
+          docker compose -f docker-compose-stfc.e2e.yml logs --no-color mockserver-client || true
