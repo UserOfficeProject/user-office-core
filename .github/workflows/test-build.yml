@@ -9,9 +9,7 @@ on:
 env:
   NODE_VERSION: 22.x
   FRONTEND_SDK_KEY: sdk-frontend-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
-  # Pin Chrome for Cypress so the runner image's auto-updated Chrome can't break e2e runs.
-  # TODO: set this to the major version you run locally (`google-chrome --version`).
-  E2E_CHROME_VERSION: 142
+  E2E_CHROME_VERSION: 158.0.8127.36 
 
 # A workflow run is made up of one or more jobs that can run sequentially or in parallel
 jobs:
