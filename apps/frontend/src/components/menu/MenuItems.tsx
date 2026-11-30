@@ -269,16 +269,14 @@ const MenuItems = ({ currentRole }: MenuItemsProps) => {
           <ListItemText primary={t('Technique Proposals')} />
         </ListItemButton>
       )}
-      {isSchedulerEnabled && (
-        <Tooltip title="Experiments">
-          <ListItemButton component={NavLink} to={`/Experiments`}>
-            <ListItemIcon>
-              <EventIcon />
-            </ListItemIcon>
-            <ListItemText primary="Experiments" />
-          </ListItemButton>
-        </Tooltip>
-      )}
+      <Tooltip title="Experiments">
+        <ListItemButton component={NavLink} to={`/Experiments`}>
+          <ListItemIcon>
+            <EventIcon />
+          </ListItemIcon>
+          <ListItemText primary="Experiments" />
+        </ListItemButton>
+      </Tooltip>
       {isInstrumentManagementEnabled && (
         <ListItemButton component={NavLink} to="/Instruments">
           <ListItemIcon>
