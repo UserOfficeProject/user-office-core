@@ -58,7 +58,6 @@ export type UserManagementTableProps< T extends BasicUserDetails> = {
   excludeUserIds?: number[];
   allowInviteByEmail?: boolean;
   columnsToShow?: Column<T>[];
-  extraOptions?: Options<T>;
 };
 
 const UserManagementTable = < T extends BasicUserDetails>({
@@ -85,8 +84,7 @@ const UserManagementTable = < T extends BasicUserDetails>({
               { title: 'Lastname', field: 'lastname' },
               { title: 'Preferred name', field: 'preferredname' },
               { title: 'Institution', field: 'institution' },
-            ],
-    extraOptions
+            ]
 }: UserManagementTableProps<T>) => {
   const theme = useTheme();
   const [modalOpen, setOpen] = useState(false);
@@ -314,7 +312,7 @@ const handleAddParticipants = async (props: {
         <MaterialTable<T>
           data={users}
           columns={columns}
-          options={{ ...tableOptions, ...mtOptions,  ...extraOptions }}
+          options={{ ...tableOptions, ...mtOptions }}
           actions={rowActions}
           editable={editable}
           localization={

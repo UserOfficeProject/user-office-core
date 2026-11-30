@@ -202,7 +202,7 @@ function CreateUpdateVisit({
               { title: 'Institution', field: 'institution' },
               { title: 'Has Completed Safety Form', field: 'hasCompletedSafetyForm' },
             ]}
-            extraOptions={{rowStyle: (rowData: ExtendedUserDetails) => ({
+            mtOptions={{rowStyle: (rowData: ExtendedUserDetails) => ({
               backgroundColor: rowData.hasCompletedSafetyForm ? '#54af23' : '#b24343',
             })}}
           
