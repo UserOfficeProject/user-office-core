@@ -27,7 +27,7 @@ async function basicConvertToExtended< T extends BasicUserDetails>(user: BasicUs
   return user as T;
 }
 
-export type Column<T = any>= {
+export type TableColumn<T = any>= {
   title: string;
   field: keyof T | string;
 }
@@ -143,7 +143,7 @@ const handleAddParticipants = async (props: {
           tooltip: 'Set Principal Investigator',
           onClick: (
             event: React.MouseEvent<HTMLElement>,
-            rowData: BasicUserDetails | BasicUserDetails[]
+            rowData: T | T[]
           ) => {
             event.preventDefault();
 
@@ -162,7 +162,7 @@ const handleAddParticipants = async (props: {
                 tooltip: 'Remove',
                 onClick: (
                   _event: React.MouseEvent<HTMLElement>,
-                  rowData: BasicUserDetails | BasicUserDetails[]
+                  rowData: T | T[]
                 ) => removeUser(Array.isArray(rowData) ? rowData[0] : rowData),
               },
             ]
