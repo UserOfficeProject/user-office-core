@@ -178,17 +178,7 @@ const handleAddParticipants = async (props: {
             }),
         };
 
-  const columns: Column<T>[] = compact
-    ? [
-        { title: 'Name', render: (user) => getFullUserName(user) },
-        { title: 'Institution', field: 'institution' },
-      ]
-    : [
-        { title: 'Firstname', field: 'firstname' },
-        { title: 'Lastname', field: 'lastname' },
-        { title: 'Preferred name', field: 'preferredname' },
-        { title: 'Institution', field: 'institution' },
-      ];
+  const columns: Column<T>[] = columnsToShow;
 
     const tableOptions: Options<T> = compact
     ? {

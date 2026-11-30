@@ -222,7 +222,10 @@ function CreateUpdateVisit({
             convertUserToExtendedUser={basicConvertToExtended}
             addButtonLabel="Add visitor"
             addButtonTooltip="Add a visitor"
-            compact
+            columnsToShow={[
+              { title: 'Name', render: (user) => getFullUserName(user) },
+              { title: 'Institution', field: 'institution' },
+            ]}
           />
 }
           <ErrorMessage name="team" />
