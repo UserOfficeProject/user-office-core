@@ -5,6 +5,7 @@ import InstrumentMutations from './InstrumentMutations';
 import { Tokens } from '../config/Tokens';
 import {
   dummyFap,
+  dummyFapProposal,
   FapDataSourceMock,
 } from '../datasources/mockups/FapDataSource';
 import {
@@ -217,6 +218,9 @@ describe('Test Instrument Mutations', () => {
         fapSecretariesUserIds: [dummyFapSecretaryWithRole.id],
       },
     ]);
+    jest
+      .spyOn(fapDataSource, 'getFapProposalsByInstrument')
+      .mockResolvedValue([dummyFapProposal]);
     const setAvailabilityTimeSpy = jest.spyOn(
       instrumentDataSource,
       'setAvailabilityTimeOnInstrument'
@@ -238,6 +242,9 @@ describe('Test Instrument Mutations', () => {
 
   test('A FAP secretary cannot set availability time when the FAP setting is disabled', async () => {
     jest.spyOn(fapDataSource, 'getFapsByCallId').mockResolvedValue([dummyFap]);
+    jest
+      .spyOn(fapDataSource, 'getFapProposalsByInstrument')
+      .mockResolvedValue([dummyFapProposal]);
     const setAvailabilityTimeSpy = jest.spyOn(
       instrumentDataSource,
       'setAvailabilityTimeOnInstrument'
@@ -268,6 +275,48 @@ describe('Test Instrument Mutations', () => {
         fapSecretariesUserIds: [dummyFapSecretaryWithRole.id + 1],
       },
     ]);
+    jest
+      .spyOn(fapDataSource, 'getFapProposalsByInstrument')
+      .mockResolvedValue([dummyFapProposal]);
+    const setAvailabilityTimeSpy = jest.spyOn(
+      instrumentDataSource,
+      'setAvailabilityTimeOnInstrument'
+    );
+
+    await expect(
+      instrumentMutations.setAvailabilityTimeOnInstrument(
+        dummyFapSecretaryWithRole,
+        {
+          callId: 1,
+          instrumentId: 1,
+          availabilityTime: 10,
+        }
+      )
+    ).resolves.toHaveProperty(
+      'reason',
+      'Setting instrument availability time is not permitted'
+    );
+
+    expect(setAvailabilityTimeSpy).not.toHaveBeenCalled();
+  });
+
+  test('A FAP secretary cannot change availability time for an instrument used only by another FAP', async () => {
+    jest.spyOn(fapDataSource, 'getFapsByCallId').mockResolvedValue([
+      {
+        ...dummyFap,
+        editInstrumentAvailabilityTime: true,
+        fapSecretariesUserIds: [dummyFapSecretaryWithRole.id],
+      },
+      {
+        ...dummyFap,
+        id: dummyFap.id + 1,
+        editInstrumentAvailabilityTime: false,
+        fapSecretariesUserIds: [dummyFapSecretaryWithRole.id + 1],
+      },
+    ]);
+    jest
+      .spyOn(fapDataSource, 'getFapProposalsByInstrument')
+      .mockResolvedValue([{ ...dummyFapProposal, fapId: dummyFap.id + 1 }]);
     const setAvailabilityTimeSpy = jest.spyOn(
       instrumentDataSource,
       'setAvailabilityTimeOnInstrument'

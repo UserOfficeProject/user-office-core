@@ -403,19 +403,26 @@ export default class InstrumentMutations {
       }
 
       if (!this.userAuth.isUserOfficer(agent)) {
-        const faps = await this.fapDataSource.getFapsByCallId(args.callId);
-        let canEditAvailabilityTime = false;
-
-        for (const fap of faps) {
-          if (
+        const [faps, fapsUsingInstrument] = await Promise.all([
+          this.fapDataSource.getFapsByCallId(args.callId),
+          this.fapDataSource.getFapProposalsByInstrument(
+            args.instrumentId,
+            args.callId,
+            {}
+          ),
+        ]);
+        const fapIdsUsingInstrument = new Set(
+          fapsUsingInstrument.map(({ fapId }) => fapId)
+        );
+        // the secretary can only edit availability for instruments
+        // belonging to their FAP, where the edit permission is enabled.
+        const canEditAvailabilityTime = faps.some(
+          (fap) =>
+            fapIdsUsingInstrument.has(fap.id) &&
             fap.editInstrumentAvailabilityTime &&
             agent?.id !== undefined &&
             fap.fapSecretariesUserIds?.includes(agent.id)
-          ) {
-            canEditAvailabilityTime = true;
-            break;
-          }
-        }
+        );
 
         if (!canEditAvailabilityTime) {
           return rejection(
