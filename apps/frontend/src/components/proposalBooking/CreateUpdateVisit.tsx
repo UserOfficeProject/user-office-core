@@ -189,23 +189,23 @@ function CreateUpdateVisit({
             readonly={readonly}
             setInvites={setVisitInvites}
             invites={visitInvites}
-            setUsers={(team: ExtendedUserDetails[]) => {
+            setUsers={(team: BasicUserDetails[]) => {
               setFieldValue('team', team);
             }}
             users={values.team || []}
             allowInviteByEmail={allowInviteByEmail}
+            addButtonLabel="Add visitor"
+            addButtonTooltip="Add a visitor"
+            columnsToShow={[
+        { title: 'Name', render: (user) => getFullUserName(user) },
+        { title: 'Institution', field: 'institution' },
+         { title: 'Has Completed Safety Form', field: 'hasCompletedSafetyForm' }
+      ]}
+            compact
             convertUserToExtendedUser={basicConvertToExtended}
-            columnsToShow = {[
-              { title: 'Firstname', field: 'firstname' },
-              { title: 'Lastname', field: 'lastname' },
-              { title: 'Preferred name', field: 'preferredname' },
-              { title: 'Institution', field: 'institution' },
-              { title: 'Has Completed Safety Form', field: 'hasCompletedSafetyForm' },
-            ]}
             mtOptions={{rowStyle: (rowData: ExtendedUserDetails) => ({
               backgroundColor: rowData.hasCompletedSafetyForm ? '#54af23' : '#b24343',
             })}}
-          
           />
 }
 { !isSafetyFormEnabled && <UserManagementTable<BasicUserDetails>
@@ -219,13 +219,13 @@ function CreateUpdateVisit({
             }}
             users={values.team || []}
             allowInviteByEmail={allowInviteByEmail}
-            convertUserToExtendedUser={basicConvertToExtended}
             addButtonLabel="Add visitor"
             addButtonTooltip="Add a visitor"
-            columnsToShow={[
-              { title: 'Name', render: (user) => getFullUserName(user) },
-              { title: 'Institution', field: 'institution' },
-            ]}
+            compact
+                        columnsToShow={[
+        { title: 'Name', render: (user) => getFullUserName(user) },
+        { title: 'Institution', field: 'institution' }
+      ]}
           />
 }
           <ErrorMessage name="team" />
