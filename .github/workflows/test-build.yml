@@ -9,6 +9,9 @@ on:
 env:
   NODE_VERSION: 22.x
   FRONTEND_SDK_KEY: sdk-frontend-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+  # Pin Chrome for Cypress so the runner image's auto-updated Chrome can't break e2e runs.
+  # TODO: set this to the major version you run locally (`google-chrome --version`).
+  E2E_CHROME_VERSION: 142
 
 # A workflow run is made up of one or more jobs that can run sequentially or in parallel
 jobs:
@@ -434,11 +437,36 @@ jobs:
           path: apps/frontend/build
           key: frontend-build-${{ github.sha }}-${{ github.run_id }}
 
+      # FIX: this step was missing, so `steps.cached-node-modules-e2e` never existed and
+      # e2e deps + the Cypress binary were re-downloaded on every matrix job.
+      - name: Cache e2e node_modules and Cypress binary
+        id: cached-node-modules-e2e
+        uses: actions/cache@v5
+        with:
+          path: |
+            apps/e2e/node_modules
+            apps/e2e/.cache/Cypress
+          key: node-modules-e2e-${{ hashFiles('apps/e2e/package-lock.json') }}-${{ env.NODE_VERSION }}
+
       - name: Install e2e dependencies
         env:
           CYPRESS_CACHE_FOLDER: .cache/Cypress
         if: steps.cached-node-modules-e2e.outputs.cache-hit != 'true'
         run: npm run install:e2e
+
+      # FIX: pin Chrome instead of using whatever ubuntu-latest ships (Chrome 158 at the time of the crash).
+      - name: Set up pinned Chrome
+        id: setup-chrome
+        uses: browser-actions/setup-chrome@v1
+        with:
+          chrome-version: ${{ env.E2E_CHROME_VERSION }}
+          install-dependencies: true
+
+      # Cypress's `--browser chrome` looks for `google-chrome` on PATH, so point it at the pinned build.
+      - name: Use pinned Chrome as google-chrome
+        run: |
+          sudo ln -sf "${{ steps.setup-chrome.outputs.chrome-path }}" /usr/bin/google-chrome
+          google-chrome --version
 
       - name: Login to GitHub Container Registry
         uses: docker/login-action@v4
@@ -453,7 +481,8 @@ jobs:
           USER_OFFICE_FRONTEND_DIR: apps/frontend
           USER_OFFICE_FRONTEND_E2E_DIR: apps/e2e
           USER_OFFICE_BACKEND: http://localhost:4000/graphql
-          USER_OFFICE_ENDPOINT: $USER_OFFICE_BACKEND
+          # FIX: `$USER_OFFICE_BACKEND` is not expanded inside a YAML env block; it was the literal string.
+          USER_OFFICE_ENDPOINT: http://localhost:4000/graphql
           TZ: Europe/London
           DATE_FORMAT: dd-MM-yyyy
           DATE_TIME_FORMAT: dd-MM-yyyy HH:mm
@@ -472,6 +501,10 @@ jobs:
           CYPRES_SPEC_PATTERN: ${{ matrix.pattern.files }}
           BUILD_TAG: ${{ github.sha }}
           CYPRESS_CACHE_FOLDER: .cache/Cypress
+          # FIX: disable experimental memory management, which runs at the spec boundary where the crash happens.
+          CYPRESS_experimentalMemoryManagement: false
+          # Extra logging around the browser/automation layer; remove once the crash is understood.
+          DEBUG: cypress:server:browsers:cri-client*,cypress:server:automation*
           EXTERNAL_AUTH_TOKEN: abc
           SINK_EMAIL: BISAPPSSINK@stfc.ac.uk
           EMAIL_SENDER: '"STFC User Office" <users@stfc.ac.uk>'
@@ -489,10 +522,14 @@ jobs:
           PROFILE_PAGE_LINK: http://localhost:9003/auth/ManageDetails.aspx
           EXTERNAL_AUTH_HOMEPAGE_URL: http://localhost:9003/auth/Menu.aspx
           TRANSLATION_PATH: /config/locales/
-        run: |
-          REPO_DIR_NAME=$(basename $GITHUB_WORKSPACE)
-
-          npm run e2e:after:start:stfc
+        # FIX: retry once if Cypress crashes; tear down containers first so the retry starts clean.
+        uses: nick-fields/retry@v3
+        with:
+          max_attempts: 2
+          timeout_minutes: 40
+          command: npm run e2e:after:start:stfc
+          on_retry_command: |
+            docker compose -f apps/backend/docker-compose-stfc.e2e.yml down -v || true
 
       - name: Run e2e tests
         env:
@@ -500,7 +537,8 @@ jobs:
           USER_OFFICE_FRONTEND_DIR: apps/frontend
           USER_OFFICE_FRONTEND_E2E_DIR: apps/e2e
           USER_OFFICE_BACKEND: http://localhost:4000/graphql
-          USER_OFFICE_ENDPOINT: $USER_OFFICE_BACKEND
+          # FIX: `$USER_OFFICE_BACKEND` is not expanded inside a YAML env block; it was the literal string.
+          USER_OFFICE_ENDPOINT: http://localhost:4000/graphql
           TZ: Europe/Stockholm
           DATE_FORMAT: dd-MM-yyyy
           DATE_TIME_FORMAT: dd-MM-yyyy HH:mm
@@ -519,6 +557,10 @@ jobs:
           CYPRES_SPEC_PATTERN: ${{ matrix.pattern.files }}
           BUILD_TAG: ${{ github.sha }}
           CYPRESS_CACHE_FOLDER: .cache/Cypress
+          # FIX: disable experimental memory management, which runs at the spec boundary where the crash happens.
+          CYPRESS_experimentalMemoryManagement: false
+          # Extra logging around the browser/automation layer; remove once the crash is understood.
+          DEBUG: cypress:server:browsers:cri-client*,cypress:server:automation*
           EAM_API_URL: https://ios.esss.lu.se
           EAM_OAUTH_TOKEN_URL: https://authentication.example.ess.eu:9031/as/token.oauth2
           EAM_AUTH_CLIENT_ID: dummyClientId
@@ -532,10 +574,14 @@ jobs:
           AUTH_DISCOVERY_URL: http://localhost:5000/.well-known/openid-configuration
           AUTH_CLIENT_ID: useroffice
           AUTH_CLIENT_SECRET: useroffice
-        run: |
-          REPO_DIR_NAME=$(basename $GITHUB_WORKSPACE)
-
-          npm run e2e:after:start -- --dns-result-order=ipv4first
+        # FIX: retry once if Cypress crashes; tear down containers first so the retry starts clean.
+        uses: nick-fields/retry@v3
+        with:
+          max_attempts: 2
+          timeout_minutes: 40
+          command: npm run e2e:after:start -- --dns-result-order=ipv4first
+          on_retry_command: |
+            docker compose -f apps/backend/docker-compose.e2e.yml down -v || true
 
       - name: Factory logs
         if: failure()
