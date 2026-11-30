@@ -46,7 +46,7 @@ export type UserManagementTableProps< T extends BasicUserDetails> = {
   addButtonLabel?: string;
   addButtonTooltip?: string;
   addButtonPosition?: 'top' | 'bottom';
-  mtOptions?: MaterialTableProps<BasicUserDetails>['options'];
+  mtOptions?: Options<T>;
   compact?: boolean;
   /** Header shown at the top of the invite/selector modal */
   addModalTitle?: string;
@@ -180,7 +180,7 @@ const handleAddParticipants = async (props: {
             }),
         };
 
-  const columns: Column<BasicUserDetails>[] = compact
+  const columns: Column<T>[] = compact
     ? [
         { title: 'Name', render: (user) => getFullUserName(user) },
         { title: 'Institution', field: 'institution' },
@@ -192,7 +192,7 @@ const handleAddParticipants = async (props: {
         { title: 'Institution', field: 'institution' },
       ];
 
-  const tableOptions: MaterialTableProps<BasicUserDetails>['options'] = compact
+    const tableOptions: Options<T> = compact
     ? {
         showTitle: false,
         search: false,
@@ -311,7 +311,7 @@ const handleAddParticipants = async (props: {
           )}
           {addButtonAtTop && addButton}
         </Box>
-        <MaterialTable
+        <MaterialTable<T>
           data={users}
           columns={columns}
           options={{ ...tableOptions, ...mtOptions,  ...extraOptions }}
