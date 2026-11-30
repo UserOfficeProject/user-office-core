@@ -287,13 +287,13 @@ export default class PostgresFapDataSource implements FapDataSource {
   ): Promise<FapAssignment[]> {
     const fapAssignments: ReviewRecord[] = await database
       .from('fap_reviews')
+      .where('fap_id', fapId)
+      .andWhere('proposal_pk', proposalPk)
       .modify((query) => {
         if (reviewerId !== null) {
-          query.where('user_id', reviewerId);
+          query.andWhere('user_id', reviewerId);
         }
-      })
-      .where('fap_id', fapId)
-      .andWhere('proposal_pk', proposalPk);
+      });
 
     return fapAssignments.map((fapAssignment) =>
       createFapAssignmentObject(fapAssignment)
@@ -403,7 +403,7 @@ export default class PostgresFapDataSource implements FapDataSource {
     const fapProposalReviewers: Array<
       UserRecord & InstitutionRecord & CountryRecord
     > = await database
-      .select(['users.*', 'institutions.*'])
+      .select(['users.*', 'institutions.*', 'c.country'])
       .from('fap_reviews as fr')
       .join('fap_proposals as fp', {
         'fr.proposal_pk': 'fp.proposal_pk',
@@ -415,6 +415,7 @@ export default class PostgresFapDataSource implements FapDataSource {
       .join('institutions', {
         'users.institution_id': 'institutions.institution_id',
       })
+      .leftJoin('countries as c', { 'institutions.country_id': 'c.country_id' })
       .where('fp.proposal_pk', proposalPk)
       .andWhere('fp.call_id', callId);
 
@@ -1347,20 +1348,21 @@ export default class PostgresFapDataSource implements FapDataSource {
     fapId: number,
     instrumentId?: number | null
   ): Promise<FapReviewsRecord[]> {
-    if (instrumentId) {
-      return await database
-        .select('*')
-        .from('review_data')
-        .where('fap_id', fapId)
-        .andWhere('call_id', callId)
-        .andWhere('instrument_id', instrumentId);
-    }
-
-    return await database
+    const query = database
       .select('*')
       .from('review_data')
-      .where('fap_id', fapId)
-      .andWhere('call_id', callId);
+      .where('fap_id', fapId);
+
+    //The callId is set to 0 when no calls are selected in the frontend.
+    if (callId != 0) {
+      query.andWhere('call_id', callId);
+    }
+
+    if (instrumentId != null) {
+      query.andWhere('instrument_id', instrumentId);
+    }
+
+    return await query;
   }
 
   async submitFapMeetings(

@@ -82,7 +82,7 @@ import {
 } from 'utils/helperFunctions';
 import { tableIcons } from 'utils/materialIcons';
 import useDataApiWithFeedback from 'utils/useDataApiWithFeedback';
-import { getFullUserName, getPreferredName } from 'utils/user';
+import { getFullUserName, getPreferredNameWithLastname } from 'utils/user';
 import withConfirm, { WithConfirmType } from 'utils/withConfirm';
 
 import CallSelectModalOnProposalsClone from './CallSelectModalOnProposalClone';
@@ -136,13 +136,13 @@ let columns: Column<ProposalViewData>[] = [
     sorting: false,
     emptyValue: '-',
     render: (proposalView) =>
-      proposalView.principalInvestigator?.lastname ? (
+      proposalView.principalInvestigator ? (
         <RoleBasedLink
           roleRoutes={{
             [UserRole.USER_OFFICER]: `/People/${proposalView.principalInvestigator.id}`,
           }}
         >
-          {`${proposalView.principalInvestigator.lastname}, ${getPreferredName(proposalView.principalInvestigator)}`}
+          {getPreferredNameWithLastname(proposalView.principalInvestigator)}
         </RoleBasedLink>
       ) : (
         ''
@@ -445,7 +445,7 @@ const ProposalTableOfficer = ({
   setProposalFilter,
   confirm,
 }: ProposalTableOfficerProps) => {
-  const tableRef = React.useRef<MaterialTableCore<ProposalViewData>>();
+  const tableRef = React.useRef<MaterialTableCore<ProposalViewData>>(undefined);
   const [openAssignment, setOpenAssignment] = useState(false);
   const [openInstrumentAssignment, setOpenInstrumentAssignment] =
     useState(false);
@@ -484,20 +484,18 @@ const ProposalTableOfficer = ({
     tableRef.current?.onQueryChange({});
   };
 
-  const GetAppIconComponent = (): JSX.Element => (
-    <GetAppIcon data-cy="download-proposals" />
-  );
-  const DeleteIcon = (): JSX.Element => <Delete />;
-  const GroupWorkIcon = (): JSX.Element => <GroupWork />;
-  const EmailIcon = (): JSX.Element => <Email />;
-  const ScienceIconComponent = (): JSX.Element => (
+  const GetAppIconComponent = () => <GetAppIcon data-cy="download-proposals" />;
+  const DeleteIcon = () => <Delete />;
+  const GroupWorkIcon = () => <GroupWork />;
+  const EmailIcon = () => <Email />;
+  const ScienceIconComponent = () => (
     <ScienceIcon data-cy="assign-remove-instrument" />
   );
-  const ChangeProposalStatusIcon = (): JSX.Element => (
+  const ChangeProposalStatusIcon = () => (
     <ListStatusIcon data-cy="change-proposal-status" />
   );
-  const ExportIcon = (): JSX.Element => <GridOnIcon />;
-  const ReduceCapacityIconComponent = (): JSX.Element => (
+  const ExportIcon = () => <GridOnIcon />;
+  const ReduceCapacityIconComponent = () => (
     <ReduceCapacityIcon data-cy="bulk-reassign-reviews" />
   );
 

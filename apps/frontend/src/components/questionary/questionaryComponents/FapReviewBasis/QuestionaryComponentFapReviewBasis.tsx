@@ -9,7 +9,7 @@ import {
 } from '@mui/material';
 import { ErrorMessage, Field } from 'formik';
 import React, { ChangeEvent, useContext, useEffect, useState } from 'react';
-import { Editor as TinyMCEEditor } from 'tinymce';
+import type { Editor as TinyMCEEditor } from 'tinymce';
 
 import Select from 'components/common/FormikUISelect';
 import TextField from 'components/common/FormikUITextField';

@@ -86,7 +86,7 @@ const AssignProposalsToFaps = ({
           close();
         }}
       >
-        {({ isSubmitting, values }): JSX.Element => (
+        {({ isSubmitting, values }) => (
           <Form>
             <Typography variant="h6" component="h1">
               {`Assign proposal/s to ${t('FAP')}`}
@@ -118,6 +118,11 @@ const AssignProposalsToFaps = ({
                 ))}
               </Grid>
             </Grid>
+
+            <Alert severity="error">
+              {`Pressing the "SAVE" button will delete all ${t('fap')} reviews and the ${t('fap')} overridden time for this proposal. `}
+              <strong>{`This action is irreversible.`}</strong>
+            </Alert>
 
             {!proposalsUniqueInstruments?.length && (
               <Alert severity="warning" data-cy="different-instruments">
