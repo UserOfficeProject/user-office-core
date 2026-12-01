@@ -471,7 +471,6 @@ export default class FapMutations {
 
       fapReviewAssignments.push({
         ...assignment,
-        fapProposalId: fapProposal.fapProposalId,
         questionaryId: fapReviewQuestionary.questionaryId,
       });
     }
