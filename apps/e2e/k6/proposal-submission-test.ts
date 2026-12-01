@@ -4,12 +4,13 @@ import type { Options } from 'k6/options';
 
 import { login, request } from './support/graphql.ts';
 
-const MAX_USERS = parseInt(__ENV.MAX_USERS || '10', 10);
-if (!(MAX_USERS >= 1)) {
+const MAX_USERS = parseInt(__ENV.MAX_USERS || '20', 10);
+if (!(MAX_USERS >= 2)) {
   throw new Error(
-    `MAX_USERS must be a number of at least 1, got "${__ENV.MAX_USERS}"`
+    `MAX_USERS must be a number of at least 2, got "${__ENV.MAX_USERS}"`
   );
 }
+const HALF_USERS = Math.ceil(MAX_USERS / 2);
 const CALL_ID = parseInt(__ENV.CALL_ID || '1', 10);
 const MOCK_SERVER_URL = __ENV.MOCK_SERVER_URL || 'http://127.0.0.1:1080';
 
@@ -23,6 +24,7 @@ export const options: Options = {
       executor: 'ramping-vus',
       startVUs: 1,
       stages: [
+        { duration: '1m', target: HALF_USERS },
         { duration: '1m', target: MAX_USERS },
         { duration: '1m', target: MAX_USERS },
       ],
@@ -31,10 +33,10 @@ export const options: Options = {
   thresholds: {
     http_req_failed: ['rate<0.01'],
     checks: ['rate>0.99'],
-    'http_req_duration{name:externalTokenLogin}': ['p(95)<2000'],
-    'http_req_duration{name:createProposal}': ['p(95)<2000'],
-    'http_req_duration{name:updateProposal}': ['p(95)<2000'],
-    'http_req_duration{name:submitProposal}': ['p(95)<2000'],
+    'http_req_duration{name:externalTokenLogin}': ['p(95)<500'],
+    'http_req_duration{name:createProposal}': ['p(95)<250'],
+    'http_req_duration{name:updateProposal}': ['p(95)<200'],
+    'http_req_duration{name:submitProposal}': ['p(95)<200'],
   },
 };
 

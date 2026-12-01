@@ -14,8 +14,8 @@ on:
   workflow_dispatch:
     inputs:
       max_users:
-        description: Parallel users the test ramps up to from 1 (merge and label runs use 10)
-        default: "10"
+        description: Peak parallel users; the test steps up to half of this, then to this, then holds (merge and label runs use 20)
+        default: "40"
 
 env:
   NODE_VERSION: 22.x
