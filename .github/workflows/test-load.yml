@@ -19,7 +19,9 @@ on:
 
 env:
   NODE_VERSION: 22.x
+  # Bump by updating @types/k6 in apps/e2e/package.json and K6_VERSION together.
   K6_VERSION: 2.4.0
+  K6_TEST: apps/e2e/k6/proposal-submission-test.ts
 
 jobs:
   k6:
@@ -135,7 +137,7 @@ jobs:
         env:
           MAX_USERS: ${{ inputs.max_users }}
           SDK_PATH: ${{ github.workspace }}/apps/frontend/src/generated/sdk.ts
-        run: k6 run --summary-export="$RUNNER_TEMP/k6-summary.json" apps/e2e/k6/proposal-submission-test.ts
+        run: k6 run --summary-export="$RUNNER_TEMP/k6-summary.json" "$K6_TEST"
 
       - name: Add latencies to the job summary
         if: ${{ !cancelled() }}

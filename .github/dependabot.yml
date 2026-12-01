@@ -50,6 +50,8 @@ updates:
       interval: 'weekly'
       day: 'sunday'
       time: '08:00'
+    ignore:
+      - dependency-name: '@types/k6'
     open-pull-requests-limit: 1
     pull-request-branch-name:
       separator: '-'

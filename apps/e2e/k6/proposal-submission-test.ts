@@ -4,6 +4,8 @@ import type { Options } from 'k6/options';
 
 import { login, request } from './support/graphql.ts';
 
+// Set MAX_USERS to change the peak number of users (default 20), e.g.
+// MAX_USERS=10 k6 run apps/e2e/k6/proposal-submission-test.ts
 const MAX_USERS = parseInt(__ENV.MAX_USERS || '20', 10);
 if (!(MAX_USERS >= 2)) {
   throw new Error(
