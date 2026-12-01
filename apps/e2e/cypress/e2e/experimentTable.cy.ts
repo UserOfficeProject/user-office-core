@@ -60,7 +60,10 @@ context('Experiment Table for users', () => {
     cy.visit('/ExperimentTimes');
 
     cy.get('[data-cy="view-experiment-user"]').click();
-    cy.url().should('match', /\/ExperimentTimes\?experiment=996/);
+    cy.url().should(
+      'include',
+      `/ExperimentTimes?experiment=${existingExperimentPk}`
+    );
   });
 
   it('The experiment table should display correctly when opened', () => {
@@ -68,7 +71,10 @@ context('Experiment Table for users', () => {
     cy.visit('/ExperimentTimes');
 
     cy.get('[data-cy="view-experiment-user"]').click();
-    cy.url().should('match', /\/ExperimentTimes\?experiment=996/);
+    cy.url().should(
+      'include',
+      `/ExperimentTimes?experiment=${existingExperimentPk}`
+    );
     cy.contains('Experiment Number');
     cy.contains('Start');
     cy.contains('End');
