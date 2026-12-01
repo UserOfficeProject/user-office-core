@@ -2,7 +2,6 @@ import { Column, EditComponentProps } from '@material-table/core';
 import Autocomplete from '@mui/material/Autocomplete';
 import Box from '@mui/material/Box';
 import TextField from '@mui/material/TextField';
-import PropTypes from 'prop-types';
 import React, { ChangeEvent, useContext } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -331,12 +330,6 @@ const AssignedInstrumentsTable = ({
       </Box>
     </>
   );
-};
-
-AssignedInstrumentsTable.propTypes = {
-  call: PropTypes.any.isRequired,
-  removeAssignedInstrumentFromCall: PropTypes.func.isRequired,
-  setInstrumentAvailabilityTime: PropTypes.func.isRequired,
 };
 
 export default AssignedInstrumentsTable;

@@ -32,7 +32,7 @@ export default defineConfig([
 
   // Custom project configuration
   {
-    files: ['**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}'],
+    files: ['**/*.{ts,tsx,js,jsx,mts,cts,mjs,cjs}'],
     languageOptions: {
       parser: tsParser,
       ecmaVersion: 2018,

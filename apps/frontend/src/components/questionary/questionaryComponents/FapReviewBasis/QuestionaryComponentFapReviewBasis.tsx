@@ -5,9 +5,9 @@ import InputLabel from '@mui/material/InputLabel';
 import { useTheme } from '@mui/material/styles';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
-import { Editor as TinyMCEEditor } from '@tinymce/tinymce-react/node_modules/tinymce/tinymce';
 import { ErrorMessage, Field } from 'formik';
 import React, { ChangeEvent, useContext, useEffect, useState } from 'react';
+import type { Editor as TinyMCEEditor } from 'tinymce';
 
 import Select from 'components/common/FormikUISelect';
 import TextField from 'components/common/FormikUITextField';

@@ -1,6 +1,6 @@
 import { PaperProps } from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
-import { default as React, useState } from 'react';
+import React, { useState } from 'react';
 
 import CopyToClipboard from 'components/common/CopyToClipboard';
 import Questionary from 'components/questionary/Questionary';
@@ -160,7 +160,7 @@ export default function ProposalContainer(props: ProposalContainerProps) {
 
   const { submitted, proposalId } = state.proposal;
 
-  let info: JSX.Element = (
+  let info: React.ReactNode = (
     <CopyToClipboard
       text={proposalId}
       successMessage={`'${proposalId}' copied to clipboard`}
@@ -184,7 +184,7 @@ export default function ProposalContainer(props: ProposalContainerProps) {
   }
 
   return (
-    <QuestionaryContext.Provider value={{ state, dispatch }}>
+    <QuestionaryContext value={{ state, dispatch }}>
       <StyledContainer>
         <StyledPaper elevation={elevation}>
           <Questionary
@@ -194,6 +194,6 @@ export default function ProposalContainer(props: ProposalContainerProps) {
           />
         </StyledPaper>
       </StyledContainer>
-    </QuestionaryContext.Provider>
+    </QuestionaryContext>
   );
 }
