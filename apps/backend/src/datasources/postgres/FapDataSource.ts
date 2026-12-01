@@ -840,13 +840,21 @@ export default class PostgresFapDataSource implements FapDataSource {
       fap_id: number;
     }[] = await database.transaction(async (trx) => {
       try {
-        await database('fap_proposals')
-          .del()
-          .whereIn(
-            'proposal_pk',
-            dataToInsert.map((data) => data.proposal_pk)
-          )
-          .transacting(trx);
+        if (dataToInsert.length) {
+          const pairPlaceholders = dataToInsert.map(() => '(?, ?)').join(', ');
+          const pairBindings = dataToInsert.flatMap((data) => [
+            data.proposal_pk,
+            data.instrument_id,
+          ]);
+
+          await database('fap_proposals')
+            .del()
+            .whereRaw(
+              `(proposal_pk, instrument_id) IN (${pairPlaceholders})`,
+              pairBindings
+            )
+            .transacting(trx);
+        }
 
         const result = await database('fap_proposals')
           .insert(dataToInsert)
@@ -916,7 +924,6 @@ export default class PostgresFapDataSource implements FapDataSource {
     assignments: {
       proposalPk: number;
       memberId: number;
-      fapProposalId: number;
       questionaryId: number;
       rank?: number;
     }[],
@@ -928,7 +935,6 @@ export default class PostgresFapDataSource implements FapDataSource {
         proposal_pk: assignment.proposalPk,
         status: ReviewStatus.DRAFT,
         fap_id: fapId,
-        fap_proposal_id: assignment.fapProposalId,
         questionary_id: assignment.questionaryId,
         rank: assignment.rank || null,
       }))
