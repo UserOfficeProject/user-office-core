@@ -472,8 +472,6 @@ jobs:
           CYPRES_SPEC_PATTERN: ${{ matrix.pattern.files }}
           BUILD_TAG: ${{ github.sha }}
           CYPRESS_CACHE_FOLDER: .cache/Cypress
-          # Temporary: trace Cypress socket/CDP/intercept traffic to identify the "* is not a valid URL" crash
-          DEBUG: cypress:server:socket*,cypress:server:browsers:cri*,cypress:net-stubbing*
           EXTERNAL_AUTH_TOKEN: abc
           SINK_EMAIL: BISAPPSSINK@stfc.ac.uk
           EMAIL_SENDER: '"STFC User Office" <users@stfc.ac.uk>'
@@ -521,8 +519,6 @@ jobs:
           CYPRES_SPEC_PATTERN: ${{ matrix.pattern.files }}
           BUILD_TAG: ${{ github.sha }}
           CYPRESS_CACHE_FOLDER: .cache/Cypress
-          # Temporary: trace Cypress socket/CDP/intercept traffic to identify the "* is not a valid URL" crash
-          DEBUG: cypress:server:socket*,cypress:server:browsers:cri*,cypress:net-stubbing*
           EAM_API_URL: https://ios.esss.lu.se
           EAM_OAUTH_TOKEN_URL: https://authentication.example.ess.eu:9031/as/token.oauth2
           EAM_AUTH_CLIENT_ID: dummyClientId
