@@ -330,4 +330,68 @@ describe('OAuthAuthorization', () => {
       expect(mockUserDataSource.addUserRole).not.toHaveBeenCalled();
     });
   });
+
+  describe('getAccessTokenFromUserId', () => {
+    const mockRefresh = jest.fn();
+
+    beforeEach(() => {
+      mockOpenIdClient.getInstance.mockReturnValue({
+        issuer: { metadata: { issuer: 'test' } },
+        refresh: mockRefresh,
+      } as any);
+    });
+
+    it('should return an access token using the stored refresh token', async () => {
+      jest
+        .spyOn(mockUserDataSource, 'getUser')
+        .mockResolvedValue({ ...dummyUser, oauthRefreshToken: 'refresh' });
+      jest.spyOn(mockUserDataSource, 'update');
+      mockRefresh.mockResolvedValue({
+        access_token: 'access',
+        refresh_token: 'refresh',
+      });
+
+      const token = await oauthAuthorization.getAccessTokenFromUserId(1);
+
+      expect(mockRefresh).toHaveBeenCalledWith('refresh');
+      expect(token).toBe('access');
+      expect(mockUserDataSource.update).not.toHaveBeenCalled();
+    });
+
+    it('should persist a rotated refresh token', async () => {
+      jest
+        .spyOn(mockUserDataSource, 'getUser')
+        .mockResolvedValue({ ...dummyUser, oauthRefreshToken: 'old' });
+      jest.spyOn(mockUserDataSource, 'update').mockResolvedValue(dummyUser);
+      mockRefresh.mockResolvedValue({
+        access_token: 'access',
+        refresh_token: 'new',
+      });
+
+      await oauthAuthorization.getAccessTokenFromUserId(1);
+
+      expect(mockUserDataSource.update).toHaveBeenCalledWith(
+        expect.objectContaining({ oauthRefreshToken: 'new' })
+      );
+    });
+
+    it('should return null if the user has no refresh token', async () => {
+      jest
+        .spyOn(mockUserDataSource, 'getUser')
+        .mockResolvedValue({ ...dummyUser, oauthRefreshToken: '' });
+
+      const token = await oauthAuthorization.getAccessTokenFromUserId(1);
+
+      expect(token).toBeNull();
+      expect(mockRefresh).not.toHaveBeenCalled();
+    });
+
+    it('should throw if the user does not exist', async () => {
+      jest.spyOn(mockUserDataSource, 'getUser').mockResolvedValue(null);
+
+      await expect(
+        oauthAuthorization.getAccessTokenFromUserId(1)
+      ).rejects.toThrow('User with id 1 not found');
+    });
+  });
 });
