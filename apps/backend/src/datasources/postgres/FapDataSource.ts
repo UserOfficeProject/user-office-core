@@ -835,43 +835,72 @@ export default class PostgresFapDataSource implements FapDataSource {
   }
 
   async assignProposalsToFaps(dataToInsert: AssignProposalsToFapsInput[]) {
-    const proposalFapPairs: {
-      proposal_pk: number;
-      fap_id: number;
-    }[] = await database.transaction(async (trx) => {
-      try {
-        if (dataToInsert.length) {
-          const pairPlaceholders = dataToInsert.map(() => '(?, ?)').join(', ');
-          const pairBindings = dataToInsert.flatMap((data) => [
-            data.proposal_pk,
-            data.instrument_id,
-          ]);
+    const proposalPks = dataToInsert.map((data) => data.proposal_pk);
+
+    const proposalFapPairs: FapProposalRecord[] = await database.transaction(
+      async (trx) => {
+        try {
+          // Fetch the current assignments so the FAP overridden time
+          // (fap_time_allocation) can be preserved for instruments that remain
+          // in the same FAP. When an instrument is moved to a different FAP the
+          // override no longer applies, so it is intentionally reset to null.
+          const existingRows: {
+            proposal_pk: number;
+            instrument_id: number | null;
+            fap_id: number;
+            fap_time_allocation: number | null;
+          }[] = await database('fap_proposals')
+            .select([
+              'proposal_pk',
+              'instrument_id',
+              'fap_id',
+              'fap_time_allocation',
+            ])
+            .whereIn('proposal_pk', proposalPks)
+            .transacting(trx);
+
+          const existingByKey = new Map(
+            existingRows.map((row) => [
+              `${row.proposal_pk}-${row.instrument_id}-${row.fap_id}`,
+              row,
+            ])
+          );
+
+          const rowsToInsert = dataToInsert.map((data) => {
+            const existing = existingByKey.get(
+              `${data.proposal_pk}-${data.instrument_id}-${data.fap_id}`
+            );
+
+            return {
+              ...data,
+              fap_time_allocation: existing
+                ? existing.fap_time_allocation
+                : null,
+            };
+          });
 
           await database('fap_proposals')
             .del()
-            .whereRaw(
-              `(proposal_pk, instrument_id) IN (${pairPlaceholders})`,
-              pairBindings
-            )
+            .whereIn('proposal_pk', proposalPks)
             .transacting(trx);
+
+          const result = await database('fap_proposals')
+            .insert(rowsToInsert)
+            .returning(['*'])
+            .transacting(trx);
+
+          return await trx.commit(result);
+        } catch (error) {
+          throw new GraphQLError(
+            `Could not assign proposals ${dataToInsert
+              .map((data) => data.proposal_pk)
+              .toString()} to FAPs with ids: ${dataToInsert
+              .map((data) => data.fap_id)
+              .toString()}`
+          );
         }
-
-        const result = await database('fap_proposals')
-          .insert(dataToInsert)
-          .returning(['*'])
-          .transacting(trx);
-
-        return await trx.commit(result);
-      } catch (error) {
-        throw new GraphQLError(
-          `Could not assign proposals ${dataToInsert
-            .map((data) => data.proposal_pk)
-            .toString()} to FAPs with ids: ${dataToInsert
-            .map((data) => data.fap_id)
-            .toString()}`
-        );
       }
-    });
+    );
 
     const returnedProposalPks = removeDuplicates(
       proposalFapPairs.map((proposalFapPair) => proposalFapPair.proposal_pk)
