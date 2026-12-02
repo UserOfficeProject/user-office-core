@@ -268,7 +268,7 @@ const fapReviewColumns = (t: TFunction<'translation', undefined>) => [
       ),
   },
 ];
-const SELECT_ALL_ACTION_TOOLTIP = 'select-all-prefetched-proposals';
+const SELECT_ALL_ACTION_TOOLTIP = 'Select all prefetched proposals';
 const DEFAULT_PAGE_SIZE = 10;
 
 /**
