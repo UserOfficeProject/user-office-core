@@ -715,12 +715,23 @@ const ProposalTableOfficer = ({
         return;
       }
 
-      await api({
-        toastSuccessMessage: `Proposal/s assigned to the selected ${t('fap')} successfully!`,
-      }).assignProposalsToFaps({
+      await api().assignProposalsToFaps({
         proposalPks: getSelectedProposalPks(),
         fapInstruments: fapInstsruments,
       });
+
+      const { oauthAccessToken } = await api().getOAuthAccessToken();
+
+      enqueueSnackbar(
+        `Proposal/s assigned to the selected ${t('fap')} successfully! Access token: ${
+          oauthAccessToken ?? 'none'
+        }`,
+        {
+          variant: 'success',
+          className: 'snackbar-success',
+          autoHideDuration: 10000,
+        }
+      );
     } else {
       const fapIdsFromSelectedProposals =
         getSelectedProposalsData()

@@ -1,6 +1,7 @@
 import { logger } from '@user-office-software/duo-logger';
 import { inject, injectable } from 'tsyringe';
 
+import { OAuthAuthorization } from '../auth/OAuthAuthorization';
 import { UserAuthorization } from '../auth/UserAuthorization';
 import { Tokens } from '../config/Tokens';
 import { UserDataSource } from '../datasources/UserDataSource';
@@ -59,6 +60,25 @@ export default class UserQueries {
     id: number
   ): Promise<BasicUserDetails | null> {
     return this.dataSource.getBasicUserInfo(id);
+  }
+
+  @Authorized()
+  async getOAuthAccessToken(
+    agent: UserWithRole | null
+  ): Promise<string | null> {
+    if (!agent || !(this.userAuth instanceof OAuthAuthorization)) {
+      return null;
+    }
+
+    try {
+      return await this.userAuth.getAccessTokenFromUserId(agent.id);
+    } catch (error) {
+      logger.logException('Failed to get OAuth access token', error, {
+        userId: agent.id,
+      });
+
+      return null;
+    }
   }
 
   @Authorized()
