@@ -1162,7 +1162,7 @@ const ProposalTableOfficer = ({
   isTechnicalReviewEnabled &&
     tableActions.push({
       icon: ReduceCapacityIconComponent,
-      tooltip: 'Reassign selected Techniqual Reviews',
+      tooltip: 'Reassign selected Technical Reviews',
       onClick: () => {
         runWithMultiSelectConfirm(handleBulkTechnicalReviewsReassign);
       },

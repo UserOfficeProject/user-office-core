@@ -826,7 +826,7 @@ const ProposalTableInstrumentScientist = ({
     });
     tableActions.push({
       icon: ReduceCapacityIconComponent,
-      tooltip: 'Reassign selected Techniqual Reviews',
+      tooltip: 'Reassign selected Technical Reviews',
       onClick: handleBulkTechnicalReviewsReassign,
       position: 'toolbarOnSelect',
     });
