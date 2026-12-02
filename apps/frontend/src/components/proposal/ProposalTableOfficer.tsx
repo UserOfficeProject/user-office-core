@@ -1015,7 +1015,7 @@ const ProposalTableOfficer = ({
   const tableActions: Action<ProposalViewData>[] = [
     {
       icon: ApprovalIcon,
-      tooltip: 'Submit Management Decision',
+      tooltip: 'Submit management decision',
       onClick: () => {
         confirm(
           () => {
@@ -1048,7 +1048,7 @@ const ProposalTableOfficer = ({
     },
     {
       icon: ExportIcon,
-      tooltip: 'Export proposals in Excel',
+      tooltip: 'Export proposals in excel',
       onClick: (): void => {
         downloadXLSXProposal(
           searchParams
