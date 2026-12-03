@@ -119,7 +119,10 @@ export default class PostgresUserDataSource implements UserDataSource {
     throw new GraphQLError('Could not update user. Check your Inputs.');
   }
 
-  async updateOAuthRefreshToken(userId: number, refreshToken: string): Promise<void> {
+  async updateOAuthRefreshToken(
+    userId: number,
+    refreshToken: string
+  ): Promise<void> {
     await database('users')
       .update({ oauth_refresh_token: refreshToken })
       .where('user_id', userId);
