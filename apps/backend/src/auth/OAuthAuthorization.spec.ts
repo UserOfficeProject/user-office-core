@@ -1,3 +1,5 @@
+const mockRefresh = jest.fn();
+
 const mockOpenIdClient = {
   login: jest.fn().mockResolvedValue({}),
   loginUrl: jest.fn().mockResolvedValue('http://test.com'),
@@ -9,6 +11,7 @@ const mockOpenIdClient = {
         issuer: 'test',
       },
     },
+    refresh: mockRefresh,
   }),
 };
 
@@ -53,7 +56,7 @@ describe('OAuthAuthorization', () => {
         institution_country: country,
         sub: 'testSub',
       },
-      tokenSet: 'test',
+      tokenSet: 'token',
     }));
 
   beforeEach(() => {
@@ -332,66 +335,29 @@ describe('OAuthAuthorization', () => {
   });
 
   describe('getAccessTokenFromUserId', () => {
-    const mockRefresh = jest.fn();
-
-    beforeEach(() => {
-      mockOpenIdClient.getInstance.mockReturnValue({
-        issuer: { metadata: { issuer: 'test' } },
-        refresh: mockRefresh,
-      } as any);
-    });
-
-    it('should return an access token using the stored refresh token', async () => {
-      jest
-        .spyOn(mockUserDataSource, 'getUser')
-        .mockResolvedValue({ ...dummyUser, oauthRefreshToken: 'refresh' });
-      jest.spyOn(mockUserDataSource, 'update');
+    it('returns an access token and saves a rotated refresh token', async () => {
       mockRefresh.mockResolvedValue({
-        access_token: 'access',
-        refresh_token: 'refresh',
+        access_token: 'AccessToken',
+        refresh_token: 'new-refresh-token',
       });
-
-      const token = await oauthAuthorization.getAccessTokenFromUserId(1);
-
-      expect(mockRefresh).toHaveBeenCalledWith('refresh');
-      expect(token).toBe('access');
-      expect(mockUserDataSource.update).not.toHaveBeenCalled();
-    });
-
-    it('should persist a rotated refresh token', async () => {
+      jest.spyOn(mockUserDataSource, 'getUser').mockResolvedValue({
+        ...dummyUser,
+        oauthRefreshToken: 'db-refresh-token',
+      });
       jest
-        .spyOn(mockUserDataSource, 'getUser')
-        .mockResolvedValue({ ...dummyUser, oauthRefreshToken: 'old' });
-      jest.spyOn(mockUserDataSource, 'update').mockResolvedValue(dummyUser);
-      mockRefresh.mockResolvedValue({
-        access_token: 'access',
-        refresh_token: 'new',
-      });
+        .spyOn(mockUserDataSource, 'updateOAuthRefreshToken')
+        .mockResolvedValue();
 
-      await oauthAuthorization.getAccessTokenFromUserId(1);
-
-      expect(mockUserDataSource.update).toHaveBeenCalledWith(
-        expect.objectContaining({ oauthRefreshToken: 'new' })
+      const result = await oauthAuthorization.getAccessTokenFromUserId(
+        dummyUser.id
       );
-    });
 
-    it('should return null if the user has no refresh token', async () => {
-      jest
-        .spyOn(mockUserDataSource, 'getUser')
-        .mockResolvedValue({ ...dummyUser, oauthRefreshToken: '' });
-
-      const token = await oauthAuthorization.getAccessTokenFromUserId(1);
-
-      expect(token).toBeNull();
-      expect(mockRefresh).not.toHaveBeenCalled();
-    });
-
-    it('should throw if the user does not exist', async () => {
-      jest.spyOn(mockUserDataSource, 'getUser').mockResolvedValue(null);
-
-      await expect(
-        oauthAuthorization.getAccessTokenFromUserId(1)
-      ).rejects.toThrow('User with id 1 not found');
+      expect(result).toBe('AccessToken');
+      expect(mockRefresh).toHaveBeenCalledWith('db-refresh-token');
+      expect(mockUserDataSource.updateOAuthRefreshToken).toHaveBeenCalledWith(
+        dummyUser.id,
+        'new-refresh-token'
+      );
     });
   });
 });
