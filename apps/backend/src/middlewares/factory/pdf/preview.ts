@@ -71,6 +71,10 @@ router.get(`/${PDFType.PROPOSAL}`, async (req, res, next) => {
         throw new Error('Could not get pdf template');
       }
 
+      if (!pdfTemplate.dummyData.trim()) {
+        return res.status(400).send('PDF template has no dummy data');
+      }
+
       const dummyData = JSON.parse(pdfTemplate.dummyData) as {
         data: FullProposalPDFData;
         userRole: Role;
@@ -133,6 +137,10 @@ router.get(`/${PDFType.EXPERIMENT_SAFETY}`, async (req, res, next) => {
       );
       if (!pdfTemplate) {
         throw new Error('Could not get pdf template');
+      }
+
+      if (!pdfTemplate.dummyData.trim()) {
+        return res.status(400).send('PDF template has no dummy data');
       }
 
       const dummyData = JSON.parse(pdfTemplate.dummyData) as {
