@@ -56,7 +56,7 @@ describe('OAuthAuthorization', () => {
         institution_country: country,
         sub: 'testSub',
       },
-      tokenSet: 'token',
+      tokenSet: 'test',
     }));
 
   beforeEach(() => {
