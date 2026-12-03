@@ -59,7 +59,7 @@ export class OAuthAuthorization extends UserAuthorization {
 
   public async getAccessTokenFromUserId(
     userId: number
-  ): Promise<string | null> {
+  ): Promise<string> {
     const user = await this.userDataSource.getUser(userId);
 
     if (!user) {
@@ -67,9 +67,7 @@ export class OAuthAuthorization extends UserAuthorization {
     }
 
     if (!user.oauthRefreshToken) {
-      logger.logWarn('User has no OAuth refresh token', { userId });
-
-      return null;
+      throw new Error(`No refresh token found for ${userId} in database`);
     }
 
     try {
