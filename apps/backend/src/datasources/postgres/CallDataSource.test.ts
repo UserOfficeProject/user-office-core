@@ -80,7 +80,7 @@ async function createSubmittedProposal(
       call_id: callId,
       questionary_id: -999,
       proposal_id: proposalId,
-      status_id: 1,
+      workflow_status_id: 1,
       submitted: true,
       reference_number_sequence: sequence,
     })
@@ -127,7 +127,7 @@ async function teardown() {
   await database('templates').where('template_id', -998).del();
 
   await database('workflows')
-    .where('proposal_id', -999)
+    .where('workflow_id', -999)
     .andWhere('entity_type', WorkflowType.PROPOSAL)
     .del();
 }

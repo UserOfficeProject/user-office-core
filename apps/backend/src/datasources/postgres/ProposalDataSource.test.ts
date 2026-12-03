@@ -18,7 +18,7 @@ async function createProposal(callId: number): Promise<Proposal> {
       title: '[IT] proposal',
       call_id: callId,
       questionary_id: -999,
-      status_id: 1,
+      workflow_status_id: 1,
     })
     .returning('*');
 

@@ -72,7 +72,7 @@ describe('getProposalMessageData', () => {
       .insert({
         title: '[IT] Test proposal',
         abstract: '[IT] abstract',
-        status_id: 1,
+        workflow_status_id: 1,
         proposer_id: -999,
         call_id: -999,
         questionary_id: -999,
