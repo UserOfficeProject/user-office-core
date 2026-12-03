@@ -1108,7 +1108,7 @@ context('Technique Proposal tests', () => {
         .find('input[type="checkbox"]')
         .check();
 
-      cy.get("[aria-label='Export proposals in Excel']").first().click();
+      cy.get("[aria-label='Export proposals in excel']").first().click();
 
       const downloadsFolder = Cypress.config('downloadsFolder');
       const currentYear = new Date().getFullYear();
@@ -1130,7 +1130,7 @@ context('Technique Proposal tests', () => {
         .find('input[type="checkbox"]')
         .check();
 
-      cy.get("[aria-label='Export proposals in Excel']").first().click();
+      cy.get("[aria-label='Export proposals in excel']").first().click();
 
       const downloadsFolder = Cypress.config('downloadsFolder');
       const currentYear = new Date().getFullYear();

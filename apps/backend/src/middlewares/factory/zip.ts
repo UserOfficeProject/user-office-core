@@ -28,7 +28,7 @@ const adminDataSource = container.resolve<AdminDataSource>(
 
 router.get(`/${ZIPType.ATTACHMENT}/:proposal_pks`, async (req, res, next) => {
   try {
-    if (!req.user) {
+    if (!req.auth) {
       throw new Error('Not authorized');
     }
     const factoryServices =
@@ -73,7 +73,7 @@ router.get(`/${ZIPType.ATTACHMENT}/:proposal_pks`, async (req, res, next) => {
           collectionFilename: `attachments_${getCurrentTimestamp()}.zip`,
           singleFilename: `attachment_${getCurrentTimestamp()}.zip`,
         },
-        userRole: req.user.currentRole,
+        userRole: req.auth.currentRole,
       },
       req,
       res,
@@ -86,7 +86,7 @@ router.get(`/${ZIPType.ATTACHMENT}/:proposal_pks`, async (req, res, next) => {
 
 router.get(`/${ZIPType.PROPOSAL}/:proposal_keys`, async (req, res, next) => {
   try {
-    if (!req.user) {
+    if (!req.auth) {
       throw new Error('Not authorized');
     }
     const factoryServices =
@@ -210,7 +210,7 @@ router.get(`/${ZIPType.PROPOSAL}/:proposal_keys`, async (req, res, next) => {
 
     meta.singleFilename = `proposals_${getCurrentTimestamp()}.zip`;
 
-    const userRole = req.user.currentRole;
+    const userRole = req.auth.currentRole;
     callFactoryService<ProposalPDFData, MetaBase>(
       DownloadType.ZIP,
       ZIPType.PROPOSAL,
