@@ -1,5 +1,3 @@
-/* eslint-disable jest/valid-expect */
-/* eslint-disable quotes */
 import 'reflect-metadata';
 
 import CallDataSource from './CallDataSource';
@@ -234,7 +232,7 @@ describe('Call update with reference numbers', () => {
       })
     );
 
-    expect(getProposalsInCall(call.id)).resolves.toEqual(
+    await expect(getProposalsInCall(call.id)).resolves.toEqual(
       expect.arrayContaining([
         expect.objectContaining({
           primaryKey: p1.primaryKey,
@@ -256,7 +254,7 @@ describe('Call update with reference numbers', () => {
     const call = await createCall({ format: '192{digits:4}' });
     const expectedRefNums: string[] = [];
     await Promise.all(
-      new Array(1000).map(async (_prop, index) => {
+      Array.from({ length: 1000 }).map(async (_prop, index) => {
         expectedRefNums.push('221' + String(index).padStart(5, '0'));
 
         return await createSubmittedProposal(call.id, index, index);
