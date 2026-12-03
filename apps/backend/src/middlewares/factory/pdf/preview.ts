@@ -3,8 +3,11 @@ import { container } from 'tsyringe';
 
 import { ExperimentSafetyPDFData } from '../../../factory/pdf/experimentSafety';
 import { FullProposalPDFData } from '../../../factory/pdf/proposal';
-import { PDFType, MetaBase, DownloadType } from '../../../factory/service';
-import callFactoryService from '../../../factory/service';
+import callFactoryService, {
+  PDFType,
+  MetaBase,
+  DownloadType,
+} from '../../../factory/service';
 import { Role } from '../../../models/Role';
 import FactoryServices, { DownloadTypeServices } from '../factoryServices';
 
@@ -12,7 +15,7 @@ const router = express.Router();
 
 router.get(`/${PDFType.PROPOSAL}`, async (req, res, next) => {
   try {
-    if (!req.user) {
+    if (!req.auth) {
       throw new Error('Not authorized');
     }
     const { proposalPk, pdfTemplateId } = req.query;
@@ -49,7 +52,7 @@ router.get(`/${PDFType.PROPOSAL}`, async (req, res, next) => {
         throw new Error('Could not get proposal details');
       }
 
-      const userRole = req.user.currentRole;
+      const userRole = req.auth.currentRole;
 
       payload = {
         data: proposalPdfData,
@@ -99,7 +102,7 @@ router.get(`/${PDFType.PROPOSAL}`, async (req, res, next) => {
 
 router.get(`/${PDFType.EXPERIMENT_SAFETY}`, async (req, res, next) => {
   try {
-    if (!req.user) {
+    if (!req.auth) {
       throw new Error('Not authorized');
     }
 
