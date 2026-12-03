@@ -57,16 +57,7 @@ export class OAuthAuthorization extends UserAuthorization {
     }
   }
 
-  /**
-   * Uses the stored OAuth refresh token of a user to obtain a fresh access token
-   * from the OAuth provider. If the provider rotates the refresh token, the new
-   * one is persisted against the user.
-   * @param userId id of the user
-   * @returns the access token, or null if the user has no refresh token
-   */
-  public async getAccessTokenFromUserId(
-    userId: number
-  ): Promise<string | null> {
+  public async getAccessTokenFromUserId(userId: number): Promise<string> {
     const user = await this.userDataSource.getUser(userId);
 
     if (!user) {
@@ -74,39 +65,27 @@ export class OAuthAuthorization extends UserAuthorization {
     }
 
     if (!user.oauthRefreshToken) {
-      logger.logWarn('User has no OAuth refresh token', { userId });
-
-      return null;
+      throw new Error(`No refresh token found for ${userId} in database`);
     }
 
-    try {
-      const client = await OpenIdClient.getInstance();
-      const tokenSet = await client.refresh(user.oauthRefreshToken);
+    const client = await OpenIdClient.getInstance();
+    const tokenSet = await client.refresh(user.oauthRefreshToken);
 
-      if (!tokenSet.access_token) {
-        throw new Error('No access token returned from refresh');
-      }
-
-      if (
-        tokenSet.refresh_token &&
-        tokenSet.refresh_token !== user.oauthRefreshToken
-      ) {
-        await this.userDataSource.update({
-          ...user,
-          oauthRefreshToken: tokenSet.refresh_token,
-        });
-      }
-
-      return tokenSet.access_token;
-    } catch (error) {
-      logger.logError('Error occurred while refreshing OAuth access token', {
-        userId,
-        error: (error as Error)?.message,
-        stack: (error as Error)?.stack,
-      });
-
-      throw error;
+    if (!tokenSet.access_token) {
+      throw new Error('No access token returned from refresh');
     }
+
+    if (
+      tokenSet.refresh_token &&
+      tokenSet.refresh_token !== user.oauthRefreshToken
+    ) {
+      await this.userDataSource.updateOAuthRefreshToken(
+        user.id,
+        tokenSet.refresh_token
+      );
+    }
+
+    return tokenSet.access_token;
   }
 
   async logout(uosToken: AuthJwtPayload): Promise<string | Rejection> {

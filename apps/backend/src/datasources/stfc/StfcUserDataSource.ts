@@ -551,6 +551,13 @@ export class StfcUserDataSource implements UserDataSource {
     return this.getUser(id);
   }
 
+  async updateOAuthRefreshToken(
+    userId: number,
+    refreshToken: string
+  ): Promise<void> {
+    throw new Error('Method not implemented.');
+  }
+
   async getUser(id: number) {
     return this.getStfcBasicPersonByUserNumber(String(id)).then(
       (stfcBasicPerson) => (stfcBasicPerson ? toEssUser(stfcBasicPerson) : null)

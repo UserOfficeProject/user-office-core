@@ -12,6 +12,7 @@ export interface UserDataSource {
   addUserRole(args: AddUserRoleArgs): Promise<boolean>;
   getBasicUserInfo(id: number): Promise<BasicUserDetails | null>;
   getBasicUsersInfo(ids: readonly number[]): Promise<BasicUserDetails[]>;
+  updateOAuthRefreshToken(userId: number, refreshToken: string): Promise<void>;
   getBasicUserDetailsByEmail(
     email: string,
     role?: UserRole,

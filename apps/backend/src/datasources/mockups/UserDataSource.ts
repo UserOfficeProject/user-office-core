@@ -721,6 +721,10 @@ export class UserDataSourceMock implements UserDataSource {
     return dummyUser;
   }
 
+  updateOAuthRefreshToken(userId: number, refreshToken: string): Promise<void> {
+    return Promise.resolve();
+  }
+
   async me(id: number) {
     return dummyUser;
   }

@@ -126,6 +126,12 @@ export default class PostgresUserDataSource implements UserDataSource {
       .then((roles: RoleRecord[]) => roles.map(createRoleObject));
   }
 
+  async updateOAuthRefreshToken(userId: number, refreshToken: string): Promise<void> {
+    await database('users')
+      .update({ oauth_refresh_token: refreshToken })
+      .where('user_id', userId);
+  }
+
   async getRolesByTags(roleTags?: number[]): Promise<Role[]> {
     return database
       .select('r.*')
