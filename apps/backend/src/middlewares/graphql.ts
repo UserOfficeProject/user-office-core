@@ -39,8 +39,8 @@ export const context: ContextFunction<
   ResolverContext
 > = async ({ req }) => {
   let user = null;
-  const userId = req.user?.user?.id as number;
-  const accessTokenId = req.user?.accessTokenId;
+  const userId = req.auth?.user?.id as number;
+  const accessTokenId = req.auth?.accessTokenId;
   const oauthClient = req.oauthClient;
   const userAuthorization = container.resolve<UserAuthorization>(
     Tokens.UserAuthorization
@@ -53,7 +53,7 @@ export const context: ContextFunction<
         : null,
       isApiAccessToken: true,
     } as UserWithRole;
-  } else if (req.user) {
+  } else if (req.auth) {
     if (accessTokenId) {
       const { accessPermissions } =
         await baseContext.queries.admin.getPermissionsByToken(accessTokenId);
@@ -68,13 +68,13 @@ export const context: ContextFunction<
       user = {
         ...(await baseContext.queries.user.getAgent(userId)),
         currentRole:
-          req.user.currentRole || (req.user.roles ? req.user.roles[0] : null),
-        externalToken: req.user.externalToken,
+          req.auth.currentRole || (req.auth.roles ? req.auth.roles[0] : null),
+        externalToken: req.auth.externalToken,
         externalTokenValid: await userAuthorization.isExternalTokenValid(
-          req.user.externalToken
+          req.auth.externalToken
         ),
-        isInternalUser: req.user.isInternalUser,
-        impersonatingUserId: req.user.impersonatingUserId,
+        isInternalUser: req.auth.isInternalUser,
+        impersonatingUserId: req.auth.impersonatingUserId,
       } as UserWithRole;
     }
   }
@@ -209,7 +209,7 @@ const apolloServer = async (app: Express) => {
         typeof clientName === 'string' &&
         clientName.startsWith('UOP frontend')
       ) {
-        const userId = req.user?.user.id;
+        const userId = req.auth?.user.id;
         req.headers['apollographql-client-name'] = userId
           ? `UOP frontend - user ${userId}`
           : 'UOP frontend - anonymous';

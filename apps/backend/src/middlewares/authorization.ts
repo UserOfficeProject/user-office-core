@@ -1,12 +1,12 @@
 import { NextFunction, Request, Response } from 'express';
-import jwt from 'express-jwt';
+import { expressjwt } from 'express-jwt';
 
 import { JwtAlg } from '../utils/jwt';
 
 const secret = process.env.JWT_SECRET as string;
 
 const authorization = () => {
-  const jwtMiddleware = jwt({
+  const jwtMiddleware = expressjwt({
     credentialsRequired: false,
     secret,
     algorithms: [JwtAlg],

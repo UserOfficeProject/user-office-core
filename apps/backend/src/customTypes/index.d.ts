@@ -5,9 +5,8 @@ type AuthJwtPayloadUnionType = AuthJwtPayload & AuthJwtApiTokenPayload;
 
 declare global {
   namespace Express {
-    interface User extends AuthJwtPayloadUnionType {}
-
     interface Request {
+      auth?: AuthJwtPayloadUnionType;
       oauthClient?: OAuthClient;
     }
   }
@@ -41,16 +40,16 @@ declare module 'knex' {
       ): QueryBuilder;
 
       whereJsonFieldLikeEscaped(
-        column: string, 
+        column: string,
         field: string,
         userInput: string
-      ) : QueryBuilder;
+      ): QueryBuilder;
 
       orWhereJsonFieldLikeEscaped(
-        column: string, 
+        column: string,
         field: string,
         userInput: string
-      ) : QueryBuilder;
+      ): QueryBuilder;
     }
   }
 }

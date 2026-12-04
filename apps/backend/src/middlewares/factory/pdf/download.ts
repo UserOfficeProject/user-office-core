@@ -32,7 +32,7 @@ const adminDataSource = container.resolve<AdminDataSource>(
 
 router.get(`/${PDFType.PROPOSAL}/:proposal_keys`, async (req, res, next) => {
   try {
-    if (!req.user) {
+    if (!req.auth) {
       throw new Error('Not authorized');
     }
 
@@ -152,7 +152,7 @@ router.get(`/${PDFType.PROPOSAL}/:proposal_keys`, async (req, res, next) => {
       }
     );
 
-    const userRole = req.user.currentRole;
+    const userRole = req.auth.currentRole;
     callFactoryService<ProposalPDFData, MetaBase>(
       DownloadType.PDF,
       PDFType.PROPOSAL,
@@ -168,7 +168,7 @@ router.get(`/${PDFType.PROPOSAL}/:proposal_keys`, async (req, res, next) => {
 
 router.get(`/${PDFType.SAMPLE}/:sample_ids`, async (req, res, next) => {
   try {
-    if (!req.user) {
+    if (!req.auth) {
       throw new Error('Not authorized');
     }
 
@@ -197,7 +197,7 @@ router.get(`/${PDFType.SAMPLE}/:sample_ids`, async (req, res, next) => {
       )
     );
 
-    const userRole = req.user.currentRole;
+    const userRole = req.auth.currentRole;
     callFactoryService(
       DownloadType.PDF,
       PDFType.SAMPLE,
@@ -214,7 +214,7 @@ router.get(`/${PDFType.SAMPLE}/:sample_ids`, async (req, res, next) => {
 router.get(
   `/${PDFType.SHIPMENT_LABEL}/:shipment_ids`,
   async (req, res, next) => {
-    if (!req.user) {
+    if (!req.auth) {
       throw new Error('Not authorized');
     }
 
@@ -244,7 +244,7 @@ router.get(
         )
       );
 
-      const userRole = req.user.currentRole;
+      const userRole = req.auth.currentRole;
       callFactoryService(
         DownloadType.PDF,
         PDFType.SHIPMENT_LABEL,
@@ -263,7 +263,7 @@ router.get(
   `/${PDFType.EXPERIMENT_SAFETY}/:experiment_pks`,
   async (req, res, next) => {
     try {
-      if (!req.user) {
+      if (!req.auth) {
         throw new Error('Not authorized');
       }
 
@@ -289,7 +289,7 @@ router.get(
       if (!data) {
         throw new Error('Could not get Experiment details');
       }
-      const userRole = req.user.currentRole;
+      const userRole = req.auth.currentRole;
       callFactoryService<ExperimentSafetyPDFData, MetaBase>(
         DownloadType.PDF,
         PDFType.EXPERIMENT_SAFETY,

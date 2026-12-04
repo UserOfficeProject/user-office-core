@@ -70,15 +70,15 @@ const getLogContextFromRequest = (req: Request) => {
     };
   }
 
-  if (req?.user) {
-    const userReq = req.user?.accessTokenId
+  if (req?.auth) {
+    const userReq = req.auth?.accessTokenId
       ? {
-          accessTokenId: req.user?.accessTokenId,
+          accessTokenId: req.auth?.accessTokenId,
           isApiAccessToken: true,
         }
       : {
-          id: req.user?.user.id,
-          currentRole: req.user?.currentRole,
+          id: req.auth?.user.id,
+          currentRole: req.auth?.currentRole,
         };
 
     return {
@@ -151,8 +151,8 @@ export default function factory() {
     res: Response,
     next: NextFunction
   ) => {
-    const accessTokenId = req.user?.accessTokenId;
-    const decodedUser = req.user;
+    const accessTokenId = req.auth?.accessTokenId;
+    const decodedUser = req.auth;
 
     // A request authorized as an OAuth client of the external identity
     // provider carries its permissions on the client rather than on a token.
@@ -194,7 +194,7 @@ export default function factory() {
             if (!user) {
               return res.status(401).send('EXTERNAL_TOKEN_INVALID');
             }
-            req.user = {
+            req.auth = {
               user,
               currentRole: decodedUser.currentRole,
               isInternalUser: decodedUser.isInternalUser,
