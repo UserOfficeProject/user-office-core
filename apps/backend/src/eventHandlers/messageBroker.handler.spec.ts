@@ -192,7 +192,7 @@ describe('messageBroker handlers', () => {
         instrumentShortCode: 'instrument_1',
         status: 'DRAFT',
         source: 'external-scheduler',
-        oidcSub: null,
+        localContactOidcSub: null,
       };
 
       await listenCallback(
@@ -247,7 +247,7 @@ describe('messageBroker handlers', () => {
         instrumentShortCode: 'instrument_1',
         status: 'DRAFT',
         source: 'external-scheduler',
-        oidcSub: null,
+        localContactOidcSub: null,
       });
 
       expect(mockExperimentCreateSpy).not.toHaveBeenCalled();
