@@ -87,9 +87,9 @@ function ProposalPeopleSelectorModal({
   const [selectedItems, setSelectedItems] = useState<UserOrEmail[]>(preset);
   const isPendingSearch = useRef(false);
   const featureContext = useContext(FeatureContext);
-  const isEmailSearchOnly = !!featureContext.featuresMap.get(
-    FeatureId.EMAIL_SEARCH
-  )?.isEnabled;
+  const isEmailSearchOnly =
+    !filterRole &&
+    !!featureContext.featuresMap.get(FeatureId.EMAIL_SEARCH)?.isEnabled;
 
   const labelText = isEmailSearchOnly
     ? 'Search users by email address: ex. john@gmail.com'
