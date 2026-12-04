@@ -224,7 +224,7 @@ const TechnicalBulkReassignModal = ({
         onClose={(): void => setReviews()}
         maxWidth="lg"
         fullWidth
-        title={`Bulk Reassign Proposals Techniqual reviews`}
+        title={`Bulk Reassign Proposals Technical Reviews`}
         data-cy="bulk-reassign-modal"
       >
         <DialogContent>

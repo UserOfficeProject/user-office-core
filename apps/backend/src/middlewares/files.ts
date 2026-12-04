@@ -23,13 +23,13 @@ const files = () => {
     res: Response,
     next: NextFunction
   ) => {
-    if (!req.user) {
+    if (!req.auth) {
       res.status(401).send('Unauthorized');
 
       return;
     } else {
       const isExternalTokenValid = await userAuthorization.isExternalTokenValid(
-        req.user.externalToken ? req.user.externalToken : ''
+        req.auth.externalToken ? req.auth.externalToken : ''
       );
       if (!isExternalTokenValid) {
         res.status(401).send('External Token is Invalid');
