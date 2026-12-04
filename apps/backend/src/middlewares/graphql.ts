@@ -41,11 +41,19 @@ export const context: ContextFunction<
   let user = null;
   const userId = req.auth?.user?.id as number;
   const accessTokenId = req.auth?.accessTokenId;
+  const oauthClient = req.oauthClient;
   const userAuthorization = container.resolve<UserAuthorization>(
     Tokens.UserAuthorization
   );
 
-  if (req.auth) {
+  if (oauthClient) {
+    user = {
+      accessPermissions: oauthClient.accessPermissions
+        ? JSON.parse(oauthClient.accessPermissions)
+        : null,
+      isApiAccessToken: true,
+    } as UserWithRole;
+  } else if (req.auth) {
     if (accessTokenId) {
       const { accessPermissions } =
         await baseContext.queries.admin.getPermissionsByToken(accessTokenId);
