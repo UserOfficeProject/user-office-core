@@ -249,7 +249,7 @@ context('Proposal tests', () => {
         .parents('tbody tr')
         .first()
         .find('td')
-        .eq(4)
+        .eq(5)
         .should('not.contain.text', '-')
         .should('contain.text', 'Carl');
     });
