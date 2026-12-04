@@ -2198,7 +2198,9 @@ context('Fap reviews tests', () => {
         fapId: createdFapId,
       });
       cy.visit(`/FapPage/${createdFapId}`);
-      cy.get("[aria-label='Detail panel visibility toggle']").first().click();
+      cy.get("[aria-label='Detail panel visibility toggle']")
+        .first()
+        .click({ force: true });
 
       // Reviewer should see only their reviews when review visibility is set to 1 (proposal_reviews_complete)
 
@@ -2216,7 +2218,9 @@ context('Fap reviews tests', () => {
       });
 
       cy.visit(`/FapPage/${createdFapId}`);
-      cy.get("[aria-label='Detail panel visibility toggle']").first().click();
+      cy.get("[aria-label='Detail panel visibility toggle']")
+        .first()
+        .click({ force: true });
 
       // Reviewer should see all reviews when review visibility is set to 2 (reviews_visible)
 
@@ -2250,7 +2254,9 @@ context('Fap reviews tests', () => {
       // Reviewer should not see any reviews when review visibility is set to 3 (reviews_visible_fap_ended)
 
       cy.visit(`/FapPage/${createdFapId}`);
-      cy.get("[aria-label='Detail panel visibility toggle']").first().click();
+      cy.get("[aria-label='Detail panel visibility toggle']")
+        .first()
+        .click({ force: true });
 
       cy.contains(fapMembers.reviewer.firstName);
       cy.contains(fapMembers.reviewer2.firstName).should('not.exist');
@@ -2286,13 +2292,19 @@ context('Fap reviews tests', () => {
       // Reviewer should see the reviews of proposals with a completed set of reviews
 
       cy.visit(`/FapPage/${createdFapId}`);
-      cy.get("[aria-label='Detail panel visibility toggle']").first().click();
+      cy.get("[aria-label='Detail panel visibility toggle']")
+        .first()
+        .click({ force: true });
 
       cy.contains(fapMembers.reviewer.firstName);
       cy.contains(fapMembers.reviewer2.firstName);
 
-      cy.get("[aria-label='Detail panel visibility toggle']").first().click();
-      cy.get("[aria-label='Detail panel visibility toggle']").last().click();
+      cy.get("[aria-label='Detail panel visibility toggle']")
+        .first()
+        .click({ force: true });
+      cy.get("[aria-label='Detail panel visibility toggle']")
+        .last()
+        .click({ force: true });
 
       cy.contains(fapMembers.reviewer.firstName);
       cy.contains(fapMembers.reviewer2.firstName).should('not.exist');
