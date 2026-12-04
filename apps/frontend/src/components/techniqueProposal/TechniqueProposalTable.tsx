@@ -82,7 +82,7 @@ import TechniqueProposalNotice from './TechniqueProposalNotice';
 import { useTechniqueProposalInstrumentsData } from './useTechniqueProposalInstrumentsData';
 
 const TechniqueProposalTable = ({ confirm }: { confirm: WithConfirmType }) => {
-  const tableRef = React.useRef<MaterialTableCore<ProposalViewData>>();
+  const tableRef = React.useRef<MaterialTableCore<ProposalViewData>>(undefined);
   const refreshTableData = useCallback(() => {
     tableRef.current?.onQueryChange({});
   }, []);
@@ -988,7 +988,7 @@ const TechniqueProposalTable = ({ confirm }: { confirm: WithConfirmType }) => {
     []
   );
 
-  const ExportIcon = (): JSX.Element => <GridOnIcon />;
+  const ExportIcon = () => <GridOnIcon />;
   const downloadXLSXProposal = useDownloadXLSXProposal();
 
   const fetchProposalCoreBasicData = async () => {
@@ -1236,7 +1236,7 @@ const TechniqueProposalTable = ({ confirm }: { confirm: WithConfirmType }) => {
             actions={[
               {
                 icon: ExportIcon,
-                tooltip: 'Export proposals in Excel',
+                tooltip: 'Export proposals in excel',
                 onClick: (): void => {
                   downloadXLSXProposal(
                     searchParams

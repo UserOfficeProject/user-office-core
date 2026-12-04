@@ -26,6 +26,7 @@ import { useCheckAccess } from 'hooks/common/useCheckAccess';
 import { useExperiment } from 'hooks/experiment/useExperiment';
 import { useExperimentSafety } from 'hooks/experimentSafety/useExperimentSafety';
 import { useProposalData } from 'hooks/proposal/useProposalData';
+import { getFullUserNameWithEmail } from 'utils/user';
 
 import ExperimentVisitsTable from './ExperimentVisitsTable';
 
@@ -41,6 +42,7 @@ export enum EXPERIMENT_MODAL_TAB_NAMES {
 type ExperimentReviewContentProps = {
   tabNames: EXPERIMENT_MODAL_TAB_NAMES[];
   experimentPk: number;
+  isUserOfficeView: boolean;
   isInsideModal?: boolean;
 };
 
@@ -221,6 +223,7 @@ const ProposalInformationTab = ({ proposalPk }: { proposalPk: number }) => {
 const ExperimentReviewContent = ({
   experimentPk,
   tabNames,
+  isUserOfficeView,
   isInsideModal,
 }: ExperimentReviewContentProps) => {
   const { experiment, loading: experimentLoading } =
@@ -256,6 +259,12 @@ const ExperimentReviewContent = ({
       {
         label: 'End',
         value: toFormattedDateTime(experiment.endsAt),
+      },
+      {
+        label: 'Local Contact',
+        value: experiment.localContact
+          ? getFullUserNameWithEmail(experiment.localContact)
+          : 'Not assigned',
       },
       {
         label: 'Experiment Safety Review Status',
@@ -322,7 +331,10 @@ const ExperimentReviewContent = ({
       case EXPERIMENT_MODAL_TAB_NAMES.VISIT:
         return (
           <Fragment key={index}>
-            <ExperimentVisitsTable experiment={experiment} />
+            <ExperimentVisitsTable
+              experiment={experiment}
+              isUserOfficeView={isUserOfficeView}
+            />
           </Fragment>
         );
       case EXPERIMENT_MODAL_TAB_NAMES.LOGS:
