@@ -385,8 +385,9 @@ export default class PostgresReviewDataSource implements ReviewDataSource {
           qb.join('call', {
             'call.call_id': 'proposals.call_id',
           });
-          qb.where('call.end_fap_review', '>=', Date.now());
-          qb.where('call.start_fap_review', '<', Date.now());
+          const now = new Date();
+          qb.where('call.end_fap_review', '>=', now);
+          qb.where('call.start_fap_review', '<', now);
         }
       })
       .whereIn('fap_id', fapIds)
@@ -456,8 +457,9 @@ export default class PostgresReviewDataSource implements ReviewDataSource {
               qb.join('call', {
                 'call.call_id': 'proposals.call_id',
               });
-              qb.where('call.end_fap_review', '>=', Date.now());
-              qb.where('call.start_fap_review', '<', Date.now());
+              const now = new Date();
+              qb.where('call.end_fap_review', '>=', now);
+              qb.where('call.start_fap_review', '<', now);
             }
           })
           .whereIn('fap_id', fapIds)
