@@ -268,7 +268,7 @@ const fapReviewColumns = (t: TFunction<'translation', undefined>) => [
       ),
   },
 ];
-const SELECT_ALL_ACTION_TOOLTIP = 'select-all-prefetched-proposals';
+const SELECT_ALL_ACTION_TOOLTIP = 'Select all prefetched proposals';
 const DEFAULT_PAGE_SIZE = 10;
 
 /**
@@ -1022,7 +1022,7 @@ const ProposalTableOfficer = ({
   const tableActions: Action<ProposalViewData>[] = [
     {
       icon: ApprovalIcon,
-      tooltip: 'Submit Management Decision',
+      tooltip: 'Submit management decision',
       onClick: () => {
         confirm(
           () => {
@@ -1055,7 +1055,7 @@ const ProposalTableOfficer = ({
     },
     {
       icon: ExportIcon,
-      tooltip: 'Export proposals in Excel',
+      tooltip: 'Export proposals in excel',
       onClick: (): void => {
         downloadXLSXProposal(
           searchParams
@@ -1169,7 +1169,7 @@ const ProposalTableOfficer = ({
   isTechnicalReviewEnabled &&
     tableActions.push({
       icon: ReduceCapacityIconComponent,
-      tooltip: 'Reassign selected Techniqual Reviews',
+      tooltip: 'Reassign selected technical reviews',
       onClick: () => {
         runWithMultiSelectConfirm(handleBulkTechnicalReviewsReassign);
       },

@@ -1238,7 +1238,7 @@ const TechniqueProposalTable = ({ confirm }: { confirm: WithConfirmType }) => {
             actions={[
               {
                 icon: ExportIcon,
-                tooltip: 'Export proposals in Excel',
+                tooltip: 'Export proposals in excel',
                 onClick: (): void => {
                   downloadXLSXProposal(
                     searchParams
