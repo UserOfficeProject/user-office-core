@@ -60,7 +60,8 @@ const mockFapMeetingDecision = new FapMeetingDecision(
   1, // fapId
   1, // recommendedTimeAllocation
   5, // fapProposalId
-  '2' // meetingScore
+  '2', // meetingScore
+  1 // rankOrder
 );
 
 const mockRejectedFapMeetingDecision = new FapMeetingDecision(
@@ -74,7 +75,8 @@ const mockRejectedFapMeetingDecision = new FapMeetingDecision(
   1, // fapId
   1, // recommendedTimeAllocation
   5, // fapProposalId
-  '1' // meetingScore
+  '1', // meetingScore
+  2 // rankOrder
 );
 
 const mockAcceptedOtherInstrumentDecision = new FapMeetingDecision(
@@ -88,7 +90,8 @@ const mockAcceptedOtherInstrumentDecision = new FapMeetingDecision(
   1, // fapId
   1, // recommendedTimeAllocation
   3, // fapProposalId
-  '2' // meetingScore
+  '2', // meetingScore
+  1 // rankOrder
 );
 
 const mockFapReview: FapReviewsRecord = {

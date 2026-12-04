@@ -848,41 +848,106 @@ export default class PostgresFapDataSource implements FapDataSource {
   }
 
   async assignProposalsToFaps(dataToInsert: AssignProposalsToFapsInput[]) {
-    const proposalFapPairs: {
-      proposal_pk: number;
-      fap_id: number;
-    }[] = await database.transaction(async (trx) => {
-      try {
-        await database('fap_proposals')
-          .del()
-          .whereIn(
-            'proposal_pk',
-            dataToInsert.map((data) => data.proposal_pk)
-          )
-          .transacting(trx);
-
-        const result = await database('fap_proposals')
-          .insert(dataToInsert)
-          .returning(['*'])
-          .transacting(trx);
-
-        return await trx.commit(result);
-      } catch (error) {
-        throw new GraphQLError(
-          `Could not assign proposals ${dataToInsert
-            .map((data) => data.proposal_pk)
-            .toString()} to FAPs with ids: ${dataToInsert
-            .map((data) => data.fap_id)
-            .toString()}`
-        );
-      }
-    });
-
-    const returnedProposalPks = removeDuplicates(
-      proposalFapPairs.map((proposalFapPair) => proposalFapPair.proposal_pk)
+    const proposalPks = removeDuplicates(
+      dataToInsert.map((data) => data.proposal_pk)
     );
 
-    if (proposalFapPairs?.length) {
+    // De-duplicate the desired (proposal, FAP, instrument) triples.
+    const desiredRows = new Map<string, AssignProposalsToFapsInput>();
+    for (const data of dataToInsert) {
+      desiredRows.set(
+        `${data.proposal_pk}-${data.fap_id}-${data.instrument_id}`,
+        data
+      );
+    }
+
+    const fapProposals: FapProposalRecord[] = await database.transaction(
+      async (trx) => {
+        try {
+          const existingRows: FapProposalRecord[] = await database(
+            'fap_proposals'
+          )
+            .whereIn('proposal_pk', proposalPks)
+            .transacting(trx);
+
+          const existingKeys = new Set(
+            existingRows.map(
+              (row) => `${row.proposal_pk}-${row.fap_id}-${row.instrument_id}`
+            )
+          );
+
+          // Only delete assignments that are no longer desired. Assignments
+          // that remain in place keep their fap_proposal_id, so dependent
+          // rows (FAP reviews, meeting decisions) are not wiped out.
+          const fapProposalIdsToDelete = existingRows
+            .filter(
+              (row) =>
+                !desiredRows.has(
+                  `${row.proposal_pk}-${row.fap_id}-${row.instrument_id}`
+                )
+            )
+            .map((row) => row.fap_proposal_id);
+
+          if (fapProposalIdsToDelete.length) {
+            await database('fap_proposals')
+              .del()
+              .whereIn('fap_proposal_id', fapProposalIdsToDelete)
+              .transacting(trx);
+          }
+
+          const rowsToInsert = [...desiredRows.values()].filter(
+            (data) =>
+              !existingKeys.has(
+                `${data.proposal_pk}-${data.fap_id}-${data.instrument_id}`
+              )
+          );
+
+          if (rowsToInsert.length) {
+            const insertedRows: FapProposalRecord[] = await database(
+              'fap_proposals'
+            )
+              .insert(rowsToInsert)
+              .returning(['*'])
+              .transacting(trx);
+
+            // Create a default meeting decision for every new assignment so
+            // the proposal can be scored without a prior save.
+            // rank_order is left NULL: it only gets a value when the
+            // instrument is submitted and re-ranked, which also keeps the
+            // table in live-preview mode until then.
+            await database('fap_meeting_decisions')
+              .insert(
+                insertedRows.map((row) => ({
+                  fap_proposal_id: row.fap_proposal_id,
+                  proposal_pk: row.proposal_pk,
+                  recommended_instrument_id: row.instrument_id,
+                  fap_id: row.fap_id,
+                  submitted: false,
+                }))
+              )
+              .transacting(trx);
+          }
+
+          const finalRows: FapProposalRecord[] = await database('fap_proposals')
+            .whereIn('proposal_pk', proposalPks)
+            .transacting(trx);
+
+          return await trx.commit(finalRows);
+        } catch (error) {
+          throw new GraphQLError(
+            `Could not assign proposals ${proposalPks.toString()} to FAPs with ids: ${dataToInsert
+              .map((data) => data.fap_id)
+              .toString()}`
+          );
+        }
+      }
+    );
+
+    const returnedProposalPks = removeDuplicates(
+      fapProposals.map((fapProposal) => fapProposal.proposal_pk)
+    );
+
+    if (returnedProposalPks.length) {
       /**
        * NOTE: We need to return changed proposalPks because we listen to events and
        * we need to do some changes on proposals based on what is changed.
@@ -891,9 +956,7 @@ export default class PostgresFapDataSource implements FapDataSource {
     }
 
     throw new GraphQLError(
-      `Could not assign proposals ${dataToInsert
-        .map((data) => data.proposal_pk)
-        .toString()} to FAPs with ids: ${dataToInsert
+      `Could not assign proposals ${proposalPks.toString()} to FAPs with ids: ${dataToInsert
         .map((data) => data.fap_id)
         .toString()}`
     );
@@ -1052,9 +1115,9 @@ export default class PostgresFapDataSource implements FapDataSource {
   ): Promise<FapMeetingDecision> {
     const dataToUpsert: {
       proposal_pk: number;
-      rank_order?: number;
-      comment_for_management?: string;
-      comment_for_user?: string;
+      rank_order?: number | null;
+      comment_for_management?: string | null;
+      comment_for_user?: string | null;
       recommendation?: ProposalEndStatus;
       submitted?: boolean;
       submitted_by?: number | null;
@@ -1079,12 +1142,15 @@ export default class PostgresFapDataSource implements FapDataSource {
       dataToUpsert.submitted_by = submittedBy;
       updateQuery.push('submitted_by = EXCLUDED.submitted_by');
     }
-    if (saveFapMeetingDecisionInput.rankOrder) {
+    // Optional fields use `!== undefined` (not truthiness) so that an
+    // explicit null clears the column while an omitted field leaves the
+    // existing value untouched.
+    if (saveFapMeetingDecisionInput.rankOrder !== undefined) {
       dataToUpsert.rank_order = saveFapMeetingDecisionInput.rankOrder;
       updateQuery.push('rank_order = EXCLUDED.rank_order');
     }
 
-    if (saveFapMeetingDecisionInput.commentForManagement) {
+    if (saveFapMeetingDecisionInput.commentForManagement !== undefined) {
       dataToUpsert.comment_for_management =
         saveFapMeetingDecisionInput.commentForManagement;
       updateQuery.push(
@@ -1092,7 +1158,7 @@ export default class PostgresFapDataSource implements FapDataSource {
       );
     }
 
-    if (saveFapMeetingDecisionInput.commentForUser) {
+    if (saveFapMeetingDecisionInput.commentForUser !== undefined) {
       dataToUpsert.comment_for_user =
         saveFapMeetingDecisionInput.commentForUser;
       updateQuery.push('comment_for_user = EXCLUDED.comment_for_user');
@@ -1119,15 +1185,29 @@ export default class PostgresFapDataSource implements FapDataSource {
       updateQuery.push('meeting_score = EXCLUDED.meeting_score');
     }
 
-    const [fapMeetingDecisionRecord]: FapMeetingDecisionRecord[] = (
-      await database.raw(
-        `? ON CONFLICT (fap_proposal_id)
-        DO UPDATE SET
-        ${updateQuery.join(',')}
-        RETURNING *;`,
-        [database('fap_meeting_decisions').insert(dataToUpsert)]
-      )
-    ).rows;
+    let fapMeetingDecisionRecord: FapMeetingDecisionRecord | undefined;
+
+    if (updateQuery.length > 0) {
+      [fapMeetingDecisionRecord] = (
+        await database.raw(
+          `? ON CONFLICT (fap_proposal_id)
+          DO UPDATE SET
+          ${updateQuery.join(',')}
+          RETURNING *;`,
+          [database('fap_meeting_decisions').insert(dataToUpsert)]
+        )
+      ).rows;
+    } else {
+      // Nothing to update: ensure the row exists, then load it
+      await database('fap_meeting_decisions')
+        .insert(dataToUpsert)
+        .onConflict('fap_proposal_id')
+        .ignore();
+
+      fapMeetingDecisionRecord = await database('fap_meeting_decisions')
+        .where('fap_proposal_id', dataToUpsert.fap_proposal_id)
+        .first();
+    }
 
     if (!fapMeetingDecisionRecord) {
       logger.logError('Could not update/insert fap meeting decision', {
@@ -1190,15 +1270,17 @@ export default class PostgresFapDataSource implements FapDataSource {
         'fp.proposal_pk',
         database.raw('json_agg(fr.grade) review_grades'),
         'fp.fap_proposal_id',
+        'fmd.meeting_score',
       ])
-      .join('fap_meeting_decisions as fmd', {
-        'fmd.proposal_pk': 'fp.proposal_pk',
+      .innerJoin('fap_meeting_decisions as fmd', {
+        'fmd.fap_proposal_id': 'fp.fap_proposal_id',
       })
-      .join('fap_reviews as fr', {
+      .leftJoin('fap_reviews as fr', {
         'fr.proposal_pk': 'fp.proposal_pk',
+        'fr.fap_id': 'fp.fap_id',
       })
       .whereIn('fp.fap_proposal_id', fapProposalIds)
-      .groupBy(['fp.fap_proposal_id'])
+      .groupBy(['fp.fap_proposal_id', 'fmd.meeting_score'])
       .then(
         (
           FapProposalWithReviewGradesAndRankingRecords: FapProposalWithReviewGradesAndRankingRecord[]
@@ -1208,9 +1290,10 @@ export default class PostgresFapDataSource implements FapDataSource {
               (FapProposalWithReviewGradesAndRankingRecord) =>
                 new FapProposalWithReviewGradesAndRanking(
                   FapProposalWithReviewGradesAndRankingRecord.proposal_pk,
-                  FapProposalWithReviewGradesAndRankingRecord.review_grades,
+                  FapProposalWithReviewGradesAndRankingRecord.review_grades ??
+                    [], // Catch proposals with no reviews
                   FapProposalWithReviewGradesAndRankingRecord.fap_proposal_id,
-                  FapProposalWithReviewGradesAndRankingRecord.meetingScore
+                  FapProposalWithReviewGradesAndRankingRecord.meeting_score
                 )
             );
 

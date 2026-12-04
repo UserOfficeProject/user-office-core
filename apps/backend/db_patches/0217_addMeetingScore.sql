@@ -7,7 +7,10 @@ BEGIN
         ALTER TABLE fap_meeting_decisions
             ADD COLUMN IF NOT EXISTS meeting_score varchar(255);
 
-        -- BACKWARDS COMPATIBILITY: For existing meeting decisions
+        -- Existing meeting decisions keep meeting_score = NULL (the previous
+        -- flow had no score). Instruments already submitted keep their
+        -- frozen ranks; any (re-)submission requires a meeting score for
+        -- every proposal before it succeeds.
 
     END;
 	END IF;

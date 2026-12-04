@@ -651,15 +651,16 @@ export interface FapMeetingDecisionRecord {
   readonly recommended_instrument_id: number;
   readonly fap_id: number;
   readonly recommended_time_allocation: number | null;
-  readonly meeting_score: string;
+  readonly meeting_score: string | null;
   readonly fap_proposal_id: number;
+  readonly rank_order: number | null;
 }
 
 export interface FapProposalWithReviewGradesAndRankingRecord {
   readonly proposal_pk: number;
   readonly review_grades: string[];
   readonly fap_proposal_id: number;
-  readonly meetingScore: string | null;
+  readonly meeting_score: string | null;
 }
 
 export interface FeatureRecord {
@@ -1196,7 +1197,8 @@ export const createFapMeetingDecisionObject = (
     fapMeetingDecisionRecord.fap_id,
     fapMeetingDecisionRecord.recommended_time_allocation,
     fapMeetingDecisionRecord.fap_proposal_id,
-    fapMeetingDecisionRecord.meeting_score
+    fapMeetingDecisionRecord.meeting_score,
+    fapMeetingDecisionRecord.rank_order
   );
 };
 

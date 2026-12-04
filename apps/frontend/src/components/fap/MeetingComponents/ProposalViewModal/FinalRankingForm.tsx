@@ -1,13 +1,12 @@
 import { FormHelperText, ToggleButton, ToggleButtonGroup } from '@mui/material';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import FormControl from '@mui/material/FormControl';
 import Grid from '@mui/material/Grid';
 import InputLabel from '@mui/material/InputLabel';
 import Typography from '@mui/material/Typography';
 import { saveFapMeetingDecisionValidationSchema } from '@user-office-software/duo-validation';
 import { Formik, Form, Field } from 'formik';
-import React, { useState } from 'react';
+import React, { useContext, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import CheckboxWithLabel from 'components/common/FormikUICheckboxWithLabel';
@@ -16,6 +15,7 @@ import TextField from 'components/common/FormikUITextField';
 import PromptIfDirty from 'components/common/PromptIfDirty';
 import Editor from 'components/common/TinyEditor';
 import UOLoader from 'components/common/UOLoader';
+import { UserContext } from 'context/UserContextProvider';
 import {
   Proposal,
   ProposalEndStatus,
@@ -67,6 +67,8 @@ const FinalRankingForm = ({
       : 'Number'
   );
 
+  const { user } = useContext(UserContext);
+
   const techReviewTimeAllocations = proposalData.technicalReviews?.find(
     (tra) => tra.instrumentId === instrumentId
   )?.timeAllocation;
@@ -83,9 +85,7 @@ const FinalRankingForm = ({
       techReviewTimeAllocations ??
       0,
     fapProposalId: fapProposalId,
-    meetingScore: isNaN(Number(fapMeetingDecision?.meetingScore))
-      ? fapMeetingDecision?.meetingScore ?? ''
-      : Number(fapMeetingDecision?.meetingScore),
+    meetingScore: fapMeetingDecision?.meetingScore ?? '',
   };
 
   const statusOptions: Option[] = [
@@ -110,7 +110,12 @@ const FinalRankingForm = ({
       fapId: fapId,
       recommendedTimeAllocation: values.recommendedTimeAllocation,
       fapProposalId: values.fapProposalId,
-      meetingScore: values.meetingScore.toString(),
+      meetingScore:
+        values.meetingScore === undefined ||
+        values.meetingScore === null ||
+        values.meetingScore === ''
+          ? null
+          : String(values.meetingScore),
     };
 
     await api({
@@ -121,8 +126,8 @@ const FinalRankingForm = ({
 
     meetingSubmitted({
       ...saveFapMeetingDecisionInput,
-      submittedBy: fapMeetingDecision?.submittedBy || null,
-      meetingScore: fapMeetingDecision?.meetingScore || null,
+      submittedBy: fapMeetingDecision?.submittedBy ?? user.id,
+      rankOrder: fapMeetingDecision?.rankOrder ?? null,
     });
 
     if (shouldClose) {
@@ -171,7 +176,7 @@ const FinalRankingForm = ({
             }
           }}
         >
-          {({ isSubmitting, setFieldValue, values }): JSX.Element => (
+          {({ isSubmitting, setFieldValue }): JSX.Element => (
             <Form>
               <PromptIfDirty />
               <Typography variant="h6" gutterBottom>
@@ -214,66 +219,6 @@ const FinalRankingForm = ({
                       !hasWriteAccess || shouldDisableForm(isSubmitting)
                     }
                   />
-                  <Grid>
-                    <FormControl fullWidth margin="normal">
-                      <InputLabel
-                        htmlFor="recommendation"
-                        shrink={!!values.recommendation}
-                        required
-                      >
-                        Recommendation
-                      </InputLabel>
-                      <Field
-                        name="recommendation"
-                        component={Select}
-                        data-cy="proposalFapMeetingRecommendation"
-                        disabled={
-                          !hasWriteAccess || shouldDisableForm(isSubmitting)
-                        }
-                        MenuProps={{
-                          'data-cy': 'proposalFapMeetingRecommendation-options',
-                        }}
-                        required
-                        options={statusOptions}
-                      />
-                    </FormControl>
-                    <Field
-                      label={`Time Allocation Recommendation (${proposalData.call?.allocationTimeUnit}s)`}
-                      id="recommendedTimeAllocation"
-                      data-cy="edit-fap-time-allocation"
-                      name="recommendedTimeAllocation"
-                      type="number"
-                      component={TextField}
-                      InputLabelProps={{ shrink: true }}
-                      inputProps={{
-                        min: 0,
-                        max: 1e5,
-                      }}
-                      onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                        const value = e.target.value;
-                        const numericValue = Number(value);
-                        if (isNaN(numericValue)) {
-                          setInvalidError(true);
-                        } else {
-                          if (numericValue < 0 || numericValue > 1e5) {
-                            setInvalidError(true);
-                          } else {
-                            setInvalidError(false);
-                          }
-                        }
-
-                        setFieldValue(
-                          'recommendedTimeAllocation',
-                          numericValue ? numericValue : null
-                        );
-                      }}
-                    />
-                    {invalidError && (
-                      <FormHelperText error>
-                        {`Please enter a valid time allocation (0-100000) (${proposalData.call?.allocationTimeUnit}s)`}
-                      </FormHelperText>
-                    )}
-                  </Grid>
                 </Grid>
                 <Grid item sm={6} xs={12}>
                   <InputLabel
@@ -315,6 +260,27 @@ const FinalRankingForm = ({
                       !hasWriteAccess || shouldDisableForm(isSubmitting)
                     }
                   />
+                </Grid>
+                <Grid item sm={6} xs={12} sx={{ order: { sm: 2 } }}>
+                  <Field
+                    name="recommendation"
+                    component={Select}
+                    label="Recommendation"
+                    labelId="proposalFapMeetingRecommendation-label"
+                    data-cy="proposalFapMeetingRecommendation"
+                    disabled={
+                      !hasWriteAccess || shouldDisableForm(isSubmitting)
+                    }
+                    MenuProps={{
+                      'data-cy': 'proposalFapMeetingRecommendation-options',
+                    }}
+                    formControl={{ fullWidth: true, margin: 'normal' }}
+                    inputLabel={{ required: true }}
+                    required
+                    options={statusOptions}
+                  />
+                </Grid>
+                <Grid item sm={6} xs={12} sx={{ order: { sm: 3 } }}>
                   <Field
                     label={`Time Allocation Recommendation (${proposalData.call?.allocationTimeUnit}s)`}
                     id="recommendedTimeAllocation"
@@ -351,189 +317,175 @@ const FinalRankingForm = ({
                       {`Please enter a valid time allocation (0-100000) (${proposalData.call?.allocationTimeUnit}s)`}
                     </FormHelperText>
                   )}
-
-                  <Grid container alignItems="center" display="flex">
-                    <Box display="flex" alignItems="center" marginTop={2}>
-                      <FormControl margin="normal">
-                        {scoringConfig.nonNumericOptions.length > 0 && (
-                          <ToggleButtonGroup
-                            color="primary"
-                            value={gradeType}
-                            exclusive
-                            onChange={(_, v) => {
-                              setGradeType(v);
-                            }}
-                            title="Select grade type"
-                            size="small"
-                          >
-                            <ToggleButton value="Number">Number</ToggleButton>
-                            <ToggleButton value="Classification">
-                              Classification
-                            </ToggleButton>
-                          </ToggleButtonGroup>
-                        )}
-
-                        <Box width={200}>
-                          <Field
-                            name="meetingScore"
-                            id="meetingScore"
-                            initialValue={initialData.meetingScore}
-                            label={
-                              gradeType === 'Classification'
-                                ? 'Classification'
-                                : 'Grade'
-                            }
-                            component={
-                              gradeType === 'Classification' ||
-                              scoringConfig.decimalPoints === 0
-                                ? Select
-                                : TextField
-                            }
-                            MenuProps={{ 'data-cy': 'grade-proposal-options' }}
-                            formControl={{
-                              fullWidth: true,
-                              required: true,
-                              margin: 'normal',
-                            }}
-                            onChange={(
-                              e: React.ChangeEvent<HTMLInputElement>
-                            ) => {
-                              setFieldValue('meetingScore', e.target.value);
-                            }}
-                            inputProps={
-                              gradeType === 'Classification' ||
-                              scoringConfig.decimalPoints === 0
-                                ? {
-                                    id: 'grade-proposal',
-                                  }
-                                : {
-                                    id: 'grade-proposal',
-                                    step: Math.pow(
-                                      10,
-                                      -scoringConfig.decimalPoints
-                                    ).toString(),
-                                    inputMode: 'decimal',
-                                    type: 'number',
-                                    min: scoringConfig.minGrade.toString(),
-                                    max: scoringConfig.maxGrade.toString(),
-                                  }
-                            }
-                            data-cy="grade-proposal"
-                            labelId="grade-proposal-label"
-                            options={
-                              gradeType === 'Classification'
-                                ? scoringConfig.nonNumericOptions.map(
-                                    (option) => ({
-                                      text: option,
-                                      value: option,
-                                    })
-                                  )
-                                : scoringConfig.decimalPoints === 0
-                                  ? Array.from(
-                                      {
-                                        length:
-                                          scoringConfig.maxGrade -
-                                          scoringConfig.minGrade +
-                                          1,
-                                      },
-                                      (_, i) => ({
-                                        text: (
-                                          scoringConfig.minGrade + i
-                                        ).toString(),
-                                        value: (
-                                          scoringConfig.minGrade + i
-                                        ).toString(),
-                                      })
-                                    )
-                                  : undefined
-                            }
-                          />
-                        </Box>
-                      </FormControl>
-                    </Box>
-
-                    <StyledButtonContainer
-                      style={{
-                        margin: '0 0 0 auto',
-                        alignSelf: 'flex-end',
-                        flexWrap: 'wrap',
-                        justifyContent: 'flex-end',
+                </Grid>
+                <Grid item sm={6} xs={12} sx={{ order: { sm: 2 } }}>
+                  {scoringConfig.nonNumericOptions.length > 0 && (
+                    <ToggleButtonGroup
+                      color="primary"
+                      value={gradeType}
+                      exclusive
+                      sx={{ mt: 3 }}
+                      onChange={(_, v) => {
+                        setGradeType(v);
                       }}
+                      title="Select grade type"
+                      size="small"
                     >
-                      {hasWriteAccess && (
-                        <>
-                          {isSubmitting && (
-                            <Box
-                              display="flex"
-                              alignItems="center"
-                              sx={(theme) => ({
-                                margin: theme.spacing(0, 0, 0, 1),
-                              })}
-                            >
-                              <UOLoader buttonSized />
-                            </Box>
-                          )}
-                          {isUserOfficer && (
-                            <Field
-                              id="submitted"
-                              name="submitted"
-                              component={CheckboxWithLabel}
-                              type="checkbox"
-                              Label={{ label: 'Submitted' }}
-                              disabled={isSubmitting}
-                              data-cy="is-fap-meeting-submitted"
-                            />
-                          )}
+                      <ToggleButton value="Number">Number</ToggleButton>
+                      <ToggleButton value="Classification">
+                        Classification
+                      </ToggleButton>
+                    </ToggleButtonGroup>
+                  )}
+                </Grid>
+                <Grid item sm={6} xs={12} sx={{ order: { sm: 3 } }}>
+                  <Field
+                    name="meetingScore"
+                    id="meetingScore"
+                    initialValue={initialData.meetingScore}
+                    label={
+                      gradeType === 'Classification'
+                        ? 'Classification'
+                        : 'Grade'
+                    }
+                    component={
+                      gradeType === 'Classification' ||
+                      scoringConfig.decimalPoints === 0
+                        ? Select
+                        : TextField
+                    }
+                    MenuProps={{ 'data-cy': 'grade-proposal-options' }}
+                    formControl={{
+                      fullWidth: true,
+                      required: true,
+                      margin: 'normal',
+                    }}
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+                      setFieldValue('meetingScore', e.target.value);
+                    }}
+                    inputProps={
+                      gradeType === 'Classification' ||
+                      scoringConfig.decimalPoints === 0
+                        ? {
+                            id: 'grade-proposal',
+                          }
+                        : {
+                            id: 'grade-proposal',
+                            step: Math.pow(
+                              10,
+                              -scoringConfig.decimalPoints
+                            ).toString(),
+                            inputMode: 'decimal',
+                            type: 'number',
+                            min: scoringConfig.minGrade.toString(),
+                            max: scoringConfig.maxGrade.toString(),
+                          }
+                    }
+                    data-cy="grade-proposal"
+                    labelId="grade-proposal-label"
+                    options={
+                      gradeType === 'Classification'
+                        ? scoringConfig.nonNumericOptions.map((option) => ({
+                            text: option,
+                            value: option,
+                          }))
+                        : scoringConfig.decimalPoints === 0
+                          ? Array.from(
+                              {
+                                length:
+                                  scoringConfig.maxGrade -
+                                  scoringConfig.minGrade +
+                                  1,
+                              },
+                              (_, i) => ({
+                                text: (scoringConfig.minGrade + i).toString(),
+                                value: (scoringConfig.minGrade + i).toString(),
+                              })
+                            )
+                          : undefined
+                    }
+                  />
+                </Grid>
+                <Grid item sm={12} sx={{ order: { sm: 4 } }}>
+                  <StyledButtonContainer
+                    style={{
+                      flexWrap: 'wrap',
+                      justifyContent: 'flex-end',
+                    }}
+                  >
+                    {hasWriteAccess && (
+                      <>
+                        {isSubmitting && (
+                          <Box
+                            display="flex"
+                            alignItems="center"
+                            sx={(theme) => ({
+                              margin: theme.spacing(0, 0, 0, 1),
+                            })}
+                          >
+                            <UOLoader buttonSized />
+                          </Box>
+                        )}
+                        {isUserOfficer && (
+                          <Field
+                            id="submitted"
+                            name="submitted"
+                            component={CheckboxWithLabel}
+                            type="checkbox"
+                            Label={{ label: 'Submitted' }}
+                            disabled={isSubmitting}
+                            data-cy="is-fap-meeting-submitted"
+                          />
+                        )}
+                        <Button
+                          type="submit"
+                          onClick={() => {
+                            setShouldClose(false);
+                            setShouldSubmit(false);
+                          }}
+                          color={isUserOfficer ? 'primary' : 'secondary'}
+                          sx={(theme) => ({
+                            margin: theme.spacing(0, 0, 0, 1),
+                          })}
+                          data-cy="save"
+                          disabled={shouldDisableForm(isSubmitting)}
+                        >
+                          Save
+                        </Button>
+                        <Button
+                          type="submit"
+                          onClick={() => {
+                            setShouldClose(true);
+                            setShouldSubmit(false);
+                          }}
+                          color={isUserOfficer ? 'primary' : 'secondary'}
+                          sx={(theme) => ({
+                            margin: theme.spacing(0, 0, 0, 1),
+                          })}
+                          data-cy="saveAndContinue"
+                          disabled={shouldDisableForm(isSubmitting)}
+                        >
+                          Save and continue
+                        </Button>
+                        {!isUserOfficer && (
                           <Button
                             type="submit"
                             onClick={() => {
                               setShouldClose(false);
-                              setShouldSubmit(false);
+                              setShouldSubmit(true);
                             }}
-                            color={isUserOfficer ? 'primary' : 'secondary'}
                             sx={(theme) => ({
                               margin: theme.spacing(0, 0, 0, 1),
                             })}
-                            data-cy="save"
+                            data-cy="submitFapMeeting"
                             disabled={shouldDisableForm(isSubmitting)}
                           >
-                            Save
+                            Submit
                           </Button>
-                          <Button
-                            type="submit"
-                            onClick={() => {
-                              setShouldClose(true);
-                              setShouldSubmit(false);
-                            }}
-                            color={isUserOfficer ? 'primary' : 'secondary'}
-                            sx={(theme) => ({
-                              margin: theme.spacing(0, 0, 0, 1),
-                            })}
-                            data-cy="saveAndContinue"
-                            disabled={shouldDisableForm(isSubmitting)}
-                          >
-                            Save and continue
-                          </Button>
-                          {!isUserOfficer && (
-                            <Button
-                              type="submit"
-                              onClick={() => {
-                                setShouldClose(false);
-                                setShouldSubmit(true);
-                              }}
-                              sx={(theme) => ({
-                                margin: theme.spacing(0, 0, 0, 1),
-                              })}
-                              data-cy="submitFapMeeting"
-                              disabled={shouldDisableForm(isSubmitting)}
-                            >
-                              Submit
-                            </Button>
-                          )}
-                        </>
-                      )}
-                    </StyledButtonContainer>
-                  </Grid>
+                        )}
+                      </>
+                    )}
+                  </StyledButtonContainer>
                 </Grid>
               </Grid>
             </Form>

@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
 
+import { FapReviewBasisConfig } from 'generated/sdk';
 import { useDataApi } from 'hooks/common/useDataApi';
 
-type FapMeetingScoringConfig = {
-  nonNumericOptions: string[];
-  minGrade: number;
-  maxGrade: number;
-  decimalPoints: number;
-};
+// Only the score-related fields of the fap_review_basis config are needed
+// for meeting scoring
+export type FapMeetingScoringConfig = Pick<
+  FapReviewBasisConfig,
+  'nonNumericOptions' | 'minGrade' | 'maxGrade' | 'decimalPoints'
+>;
 
 export function useFapMeetingScoringConfig(callId: number) {
   const [loading, setLoading] = useState(true);
@@ -21,9 +22,6 @@ export function useFapMeetingScoringConfig(callId: number) {
 
   useEffect(() => {
     let unmounted = false;
-    if (!callId) {
-      return;
-    }
 
     setLoading(true);
     api()
@@ -36,6 +34,17 @@ export function useFapMeetingScoringConfig(callId: number) {
         if (data.fapMeetingScoreConfig) {
           setScoringConfig(data.fapMeetingScoreConfig);
         }
+        setLoading(false);
+      })
+      .catch((error) => {
+        if (unmounted) {
+          return;
+        }
+
+        console.error(
+          `Could not fetch fap meeting score config for call ${callId}`,
+          error
+        );
         setLoading(false);
       });
 

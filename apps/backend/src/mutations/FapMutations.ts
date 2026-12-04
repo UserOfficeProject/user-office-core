@@ -44,9 +44,9 @@ import {
   SaveFapMeetingDecisionInput,
   SubmitFapMeetingDecisionsInput,
 } from '../resolvers/mutations/FapMeetingDecisionMutation';
-import { ReorderFapMeetingDecisionProposalsInput } from '../resolvers/mutations/ReorderFapMeetingDecisionProposalsMutation';
 import { SaveReviewerRankArg } from '../resolvers/mutations/SaveReviewerRankMutation';
 import { UpdateFapArgs } from '../resolvers/mutations/UpdateFapMutation';
+import { validateMeetingScore } from '../utils/fapMeetingScoreValidation';
 
 @injectable()
 export default class FapMutations {
@@ -566,23 +566,47 @@ export default class FapMutations {
       );
     }
 
-    if (fapProposal.fapProposalId !== args.fapProposalId) {
+    if (fapProposal.proposalPk !== args.proposalPk) {
       return rejection(
-        'Can not save FAP meeting decision because fapProposalId does not match the fapProposalId of the FAP proposal',
+        'Can not save FAP meeting decision because proposalPk does not match the FAP proposal',
         { args }
       );
+    }
+
+    if (fapProposal.fapId !== args.fapId) {
+      return rejection(
+        'Can not save FAP meeting decision because fapId does not match the FAP proposal',
+        { args }
+      );
+    }
+
+    if (
+      args.recommendedInstrumentId !== undefined &&
+      fapProposal.instrumentId !== args.recommendedInstrumentId
+    ) {
+      return rejection(
+        'Can not save FAP meeting decision because recommendedInstrumentId does not match the FAP proposal',
+        { args }
+      );
+    }
+
+    if (args.meetingScore) {
+      const scoreConfig = await this.dataSource.getFapMeetingScoreConfig(
+        proposal.callId
+      );
+      const scoreError = validateMeetingScore(args.meetingScore, scoreConfig);
+
+      if (scoreError) {
+        return rejection(
+          `Can not save FAP meeting decision because the meeting score '${args.meetingScore}' ${scoreError}`,
+          { args }
+        );
+      }
     }
 
     if (fapProposal.fapInstrumentMeetingSubmitted && !isUserOfficer) {
       return rejection(
         'Can not save FAP meeting decision because the FAP instrument meeting has already been submitted',
-        { args }
-      );
-    }
-
-    if (!proposal?.primaryKey) {
-      return rejection(
-        'Can not add Fap meeting decision to non existing proposal',
         { args }
       );
     }
@@ -596,67 +620,6 @@ export default class FapMutations {
           err
         );
       });
-  }
-
-  @Authorized([Roles.USER_OFFICER, Roles.FAP_CHAIR, Roles.FAP_SECRETARY])
-  @EventBus(Event.PROPOSAL_FAP_MEETING_REORDER)
-  async reorderFapMeetingDecisionProposals(
-    agent: UserWithRole | null,
-    args: ReorderFapMeetingDecisionProposalsInput
-  ): Promise<FapMeetingDecision | Rejection> {
-    const [{ recommendedInstrumentId, fapId, proposalPk }] = args.proposals;
-    const proposal = await this.proposalDataSource.get(proposalPk);
-    if (!proposal) {
-      return rejection('Proposal not found', { args });
-    }
-
-    const fapProposals = await this.dataSource.getFapProposalsByInstrument(
-      recommendedInstrumentId,
-      proposal.callId,
-      { fapId }
-    );
-
-    if (fapProposals.every((fp) => fp.fapInstrumentMeetingSubmitted)) {
-      return rejection(
-        'FAP instrument for selected proposals is submitted and reordering is not allowed',
-        { args }
-      );
-    }
-
-    try {
-      const allFapDecisions = await Promise.all(
-        args.proposals.map(async (proposal) => {
-          const fapProposal = await this.dataSource.getFapProposal(
-            proposal.fapId,
-            proposal.proposalPk,
-            proposal.recommendedInstrumentId
-          );
-
-          if (!fapProposal) {
-            return rejection(
-              'Can not save FAP meeting decision to non existing FAP proposal',
-              { args }
-            );
-          }
-
-          return this.dataSource.saveFapMeetingDecision({
-            ...proposal,
-            fapProposalId: fapProposal.fapProposalId,
-          });
-        })
-      );
-
-      if (allFapDecisions.length !== args.proposals.length) {
-        return rejection(
-          'Can not reorder Fap meeting decision proposals because could not find all proposals',
-          { args }
-        );
-      }
-
-      return allFapDecisions[0];
-    } catch (error) {
-      return rejection('Something went wrong', { args, error });
-    }
   }
 
   @Authorized([Roles.USER_OFFICER, Roles.FAP_CHAIR, Roles.FAP_SECRETARY])

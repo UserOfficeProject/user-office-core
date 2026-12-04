@@ -2601,8 +2601,11 @@ context('Fap meeting components tests', () => {
 
         cy.get('[data-testId="CheckIcon"]').click();
 
-        // eslint-disable-next-line cypress/no-unnecessary-waiting
-        cy.wait(2000);
+        // Wait for the save to round-trip and the score cell to re-render
+        cy.get(`[data-cy="meeting-score-${firstCreatedProposalId}"]`).should(
+          'contain.text',
+          '3'
+        );
 
         cy.get(
           `[data-cy="meeting-score-${createdProposal.proposalId}"]`
@@ -2744,14 +2747,14 @@ context('Fap meeting components tests', () => {
 
       cy.finishedLoading();
 
-      // NOTE: Proposal with higher standard deviation but same average score should be shown first on initial sort
+      // NOTE: Proposal with lower standard deviation but same average score should be shown first on initial sort
       cy.get('[data-cy="fap-instrument-proposals-table"] tbody tr')
         .first()
-        .contains(proposal2.title);
+        .contains(proposal1.title);
 
       cy.get('[data-cy="fap-instrument-proposals-table"] tbody tr')
         .last()
-        .contains(proposal1.title);
+        .contains(proposal2.title);
     });
 
     it('Officer should be able to see proposals that are marked red if they do not fit in availability time', () => {
@@ -3462,46 +3465,6 @@ context('Fap meeting components tests', () => {
       cy.get('[aria-label="Detail panel visibility toggle"]').first().click();
 
       cy.get('[aria-label="Drag proposals to reorder"]').should('not.exist');
-
-      cy.intercept({ url: '/graphql', method: 'POST' }, (req) => {
-        if (req.body.operationName === 'reorderFapMeetingDecisionProposals') {
-          req.alias = 'reorderFapMeetingDecisionProposals';
-        }
-      });
-
-      // NOTE: Trying to catch the failure of cy.reorderFapMeetingDecisionProposals because instrument is submitted
-      cy.on('fail', (err) => {
-        if (
-          err.name === 'Error' &&
-          err.message.includes('reorderFapMeetingDecisionProposals')
-        ) {
-          expect(err.message).to.include(
-            'FAP instrument for selected proposals is submitted and reordering is not allowed'
-          );
-
-          return true;
-        }
-
-        throw err;
-      });
-
-      cy.reorderFapMeetingDecisionProposals({
-        reorderFapMeetingDecisionProposalsInput: {
-          proposals: [
-            {
-              fapId: createdFapId,
-              recommendedInstrumentId: createdInstrumentId,
-              proposalPk: firstCreatedProposalPk,
-              rankOrder: 1,
-            },
-          ],
-        },
-      });
-
-      cy.wait('@reorderFapMeetingDecisionProposals').then((res) => {
-        expect(res.response?.body.data).to.eq(null);
-        expect(res.response?.body.error).to.haveOwnProperty('error');
-      });
     });
 
     it('Officer should be able to edit Fap Meeting form after instrument is submitted', () => {
@@ -3512,6 +3475,7 @@ context('Fap meeting components tests', () => {
           recommendation: ProposalEndStatus.ACCEPTED,
           recommendedInstrumentId: createdInstrumentId,
           fapId: createdFapId,
+          meetingScore: '1',
         },
       });
       cy.submitInstrumentInFap({
@@ -3801,6 +3765,7 @@ context('Fap meeting components tests', () => {
           recommendation: ProposalEndStatus.ACCEPTED,
           recommendedInstrumentId: createdInstrumentId,
           fapId: createdFapId,
+          meetingScore: '1',
         },
       });
       cy.submitInstrumentInFap({
@@ -4035,6 +4000,7 @@ context('Fap meeting components tests', () => {
           recommendation: ProposalEndStatus.ACCEPTED,
           recommendedInstrumentId: createdInstrumentId,
           fapId: createdFapId,
+          meetingScore: '1',
         },
       });
       cy.submitInstrumentInFap({

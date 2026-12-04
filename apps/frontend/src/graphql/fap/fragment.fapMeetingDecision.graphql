@@ -9,4 +9,5 @@ fragment fapMeetingDecision on FapMeetingDecision {
   fapId
   recommendedTimeAllocation
   meetingScore
+  rankOrder
 }

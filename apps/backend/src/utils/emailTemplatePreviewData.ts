@@ -223,6 +223,7 @@ const PROPOSAL_WORKFLOW_PREVIEW_DATA = {
       recommendedTimeAllocation: 1,
       fapId: 1,
       fapProposalId: 1,
+      rankOrder: 1,
     } satisfies FapMeetingDecision,
   ],
   technicalReviews: [

@@ -25,6 +25,7 @@ import {
 import { BasicUserDetails } from '../../models/User';
 import { ManagementTimeAllocationsInput } from '../../resolvers/mutations/AdministrationProposalMutation';
 import { CreateInstrumentArgs } from '../../resolvers/mutations/CreateInstrumentMutation';
+import { roundHalfDown } from '../../utils/mathFunctions';
 import { FapDataSource } from '../FapDataSource';
 import { InstrumentDataSource } from '../InstrumentDataSource';
 
@@ -592,12 +593,10 @@ export default class PostgresInstrumentDataSource
             instrument.all_faps_instrument_time_allocation > 0 &&
             instrument.fap_instrument_time_allocation !== null
           ) {
-            // NOTE: Using "-" sign to round down in .5 cases (https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Math/round)
-            calculatedInstrumentAvailabilityTimePerFap = -Math.round(
-              -(
-                instrument.availability_time /
-                instrument.all_faps_instrument_time_allocation
-              ) * instrument.fap_instrument_time_allocation
+            calculatedInstrumentAvailabilityTimePerFap = roundHalfDown(
+              (instrument.availability_time /
+                instrument.all_faps_instrument_time_allocation) *
+                instrument.fap_instrument_time_allocation
             );
           }
           if (
@@ -605,8 +604,8 @@ export default class PostgresInstrumentDataSource
             instrument.all_faps_instrument_time_allocation === 0 &&
             instrument.fap_instrument_time_allocation === 0
           ) {
-            calculatedInstrumentAvailabilityTimePerFap = -Math.round(
-              -instrument.availability_time
+            calculatedInstrumentAvailabilityTimePerFap = roundHalfDown(
+              instrument.availability_time
             );
           }
 

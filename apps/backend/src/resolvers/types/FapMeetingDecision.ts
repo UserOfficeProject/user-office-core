@@ -34,4 +34,7 @@ export class FapMeetingDecision implements Partial<FapMeetingDecisionOrigin> {
 
   @Field(() => String, { nullable: true })
   public meetingScore?: string | null;
+
+  @Field(() => Int, { nullable: true })
+  public rankOrder?: number | null;
 }

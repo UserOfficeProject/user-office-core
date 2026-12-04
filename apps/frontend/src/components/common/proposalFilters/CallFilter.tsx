@@ -25,8 +25,6 @@ const CallFilter = ({
 }: CallFilterProps) => {
   const [, setSearchParams] = useSearchParams();
 
-  console.log(callId);
-
   if (calls === undefined) {
     return null;
   }

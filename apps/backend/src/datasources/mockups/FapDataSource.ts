@@ -186,7 +186,8 @@ export const dummyFapMeetingDecision = new FapMeetingDecision(
   1,
   1,
   1,
-  '1'
+  '1',
+  1
 );
 
 export const dummyFapAssignments = [
@@ -661,9 +662,7 @@ export class FapDataSourceMock implements FapDataSource {
   ): Promise<boolean> {
     throw new Error('Method not implemented.');
   }
-  getFapMeetingScoreConfig(
-    callId: number
-  ): Promise<FapReviewBasisConfig | null> {
+  getFapMeetingScoreConfig(callId: number): Promise<FapReviewBasisConfig> {
     throw new Error('Method not implemented.');
   }
 

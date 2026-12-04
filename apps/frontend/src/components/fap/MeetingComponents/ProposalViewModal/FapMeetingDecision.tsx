@@ -55,7 +55,7 @@ const FapMeetingDecision = ({
               <TableBody>
                 <TableRow key="statusAndTime">
                   <TableCell width="25%" sx={BOLD_TEXT_STYLE}>
-                    Rank
+                    Score
                   </TableCell>
                   <TableCell width="25%">{fmd.meetingScore || '-'}</TableCell>
                   <TableCell width="25%" sx={BOLD_TEXT_STYLE}>

@@ -7,6 +7,7 @@ import Box from '@mui/material/Box';
 import IconButton from '@mui/material/IconButton';
 import { useTheme } from '@mui/material/styles';
 import Tooltip from '@mui/material/Tooltip';
+import { useSnackbar } from 'notistack';
 import React, { useContext, useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
@@ -115,6 +116,7 @@ const FapInstrumentProposalsTable = ({
   const [openProposal, setOpenProposal] = useState<Proposal | null>(null);
   const { t } = useTranslation();
   const { scoringConfig } = useFapMeetingScoringConfig(selectedCall.id);
+  const { enqueueSnackbar } = useSnackbar();
   const { api } = useDataApiWithFeedback();
 
   const getInstrumentTechnicalReview = (
@@ -146,15 +148,32 @@ const FapInstrumentProposalsTable = ({
       render: (
         rowData: FapProposal & { proposalAverageScore: number | string }
       ) => {
-        const classificationGrades = rowData.proposal.reviews
-          ?.map((rev) => rev.grade)
-          .filter((grade) => isNaN(Number(grade)));
+        const grades = (rowData.proposal.reviews ?? [])
+          .map((review) => review.grade)
+          .filter(
+            (grade): grade is string =>
+              grade !== null && grade !== undefined && grade !== ''
+          );
 
-        if (classificationGrades && classificationGrades?.length > 0) {
-          return `${rowData.proposalAverageScore} ${classificationGrades?.toString()}`;
+        const classificationCounts = new Map<string, number>();
+        for (const grade of grades) {
+          if (Number.isNaN(Number(grade))) {
+            classificationCounts.set(
+              grade,
+              (classificationCounts.get(grade) ?? 0) + 1
+            );
+          }
         }
 
-        return rowData.proposalAverageScore ?? '-';
+        const classificationPart = classificationCounts
+          .entries()
+          .toArray()
+          .map(([label, count]) => (count > 1 ? `${label}×${count}` : label))
+          .join(', ');
+
+        return classificationPart
+          ? `${rowData.proposalAverageScore} · ${classificationPart}`
+          : rowData.proposalAverageScore ?? '-';
       },
     },
     {
@@ -276,30 +295,39 @@ const FapInstrumentProposalsTable = ({
       (fmd) => fmd.recommendedInstrumentId === fapInstrument.id
     )?.meetingScore;
 
-    const aAverage = a.proposalAverageScore;
-    const bAverage = b.proposalAverageScore;
-    const scoreA = fapMeetingDecisionA ?? aAverage;
-    const scoreB = fapMeetingDecisionB ?? bAverage;
-    const numericScoreA = Number(scoreA);
-    const numericScoreB = Number(scoreB);
+    // Missing/empty meeting scores fall back to the review grade average.
+    // (proposalAverageScore is the string '-' when no grades exist,
+    // which Number() correctly turns into NaN.)
+    const scoreA = fapMeetingDecisionA || a.proposalAverageScore;
+    const scoreB = fapMeetingDecisionB || b.proposalAverageScore;
+
     const isAClassification =
-      scoreA != null && scoreA !== '' && isNaN(numericScoreA);
+      fapMeetingDecisionA != null &&
+      fapMeetingDecisionA !== '' &&
+      isNaN(Number(fapMeetingDecisionA));
     const isBClassification =
-      scoreB != null && scoreB !== '' && isNaN(numericScoreB);
+      fapMeetingDecisionB != null &&
+      fapMeetingDecisionB !== '' &&
+      isNaN(Number(fapMeetingDecisionB));
 
-    // Check if no reviews have been done
-    if (isNaN(numericScoreA) && isNaN(numericScoreB)) {
-      return 0;
-    }
-    if (isNaN(numericScoreA)) {
-      return 1;
-    }
-    if (isNaN(numericScoreB)) {
-      return -1;
+    // Proposals without a meeting score and without review grades
+    // cannot be ranked and sort last.
+    const aUnranked = !isAClassification && isNaN(Number(scoreA));
+    const bUnranked = !isBClassification && isNaN(Number(scoreB));
+    if (aUnranked || bUnranked) {
+      if (aUnranked && bUnranked) {
+        return a.proposalPk - b.proposalPk;
+      }
+
+      return aUnranked ? 1 : -1;
     }
 
+    // Classification scores sort below numeric scores; among themselves
+    // alphabetically.
     if (isAClassification && isBClassification) {
-      return String(scoreA).localeCompare(String(scoreB));
+      return String(fapMeetingDecisionA).localeCompare(
+        String(fapMeetingDecisionB)
+      );
     }
     if (isAClassification) {
       return 1;
@@ -308,20 +336,33 @@ const FapInstrumentProposalsTable = ({
       return -1;
     }
 
-    if (numericScoreA === numericScoreB) {
-      if (
-        typeof a.proposalDeviation === 'number' &&
-        typeof b.proposalDeviation === 'number'
-      ) {
-        // Do we want to sort by deviation in ascending or descending order? Currently it is descending.
-        // Lower deviation means more consistent reviews so I would have thought we would to sort that way but it is not currently the case
-        return a.proposalDeviation > b.proposalDeviation ? -1 : 1;
-      } else {
-        return 1;
-      }
+    const numericScoreA = Number(scoreA);
+    const numericScoreB = Number(scoreB);
+
+    if (numericScoreA !== numericScoreB) {
+      return numericScoreB - numericScoreA;
     }
 
-    return numericScoreB - numericScoreA;
+    // Ties: the more consistent (lower) spread of review grades ranks
+    // first. A spread that cannot be measured (fewer than 2 reviews)
+    // sorts after a measured one so the result never depends on the
+    // input order.
+    const aDeviation =
+      typeof a.proposalDeviation === 'number' ? a.proposalDeviation : NaN;
+    const bDeviation =
+      typeof b.proposalDeviation === 'number' ? b.proposalDeviation : NaN;
+    const aHasDeviation = !Number.isNaN(aDeviation);
+    const bHasDeviation = !Number.isNaN(bDeviation);
+    if (aHasDeviation && bHasDeviation && aDeviation !== bDeviation) {
+      return aDeviation < bDeviation ? -1 : 1;
+    }
+    if (aHasDeviation !== bHasDeviation) {
+      return aHasDeviation ? -1 : 1;
+    }
+
+    // Deterministic final tie-break so the order never depends on the
+    // order in which proposals were loaded.
+    return a.proposalPk - b.proposalPk;
   };
 
   const [sortedProposalsWithAverageScore, setSortedProposalsWithAverageScore] =
@@ -330,6 +371,38 @@ const FapInstrumentProposalsTable = ({
   useEffect(() => {
     const sortByRankOrAverageScore = (data: FapProposal[]) => {
       let allocationTimeSum = 0;
+
+      const getFapMeetingDecisionForInstrument = (proposal: FapProposal) =>
+        proposal.proposal.fapMeetingDecisions?.find(
+          (fmd) => fmd.recommendedInstrumentId === fapInstrument.id
+        );
+
+      // Once the instrument meeting is submitted, the final ranking is
+      // frozen in the database (rank_order) and displayed as-is. An
+      // instrument whose proposals do not all have a rank yet (e.g. a
+      // proposal assigned after submission) falls back to live scoring.
+      const isRankingFrozen =
+        fapInstrument.submitted === true &&
+        data.length > 0 &&
+        data.every((proposal) => {
+          const fmd = getFapMeetingDecisionForInstrument(proposal);
+
+          return fmd?.rankOrder != null;
+        });
+
+      const byFrozenRankOrder = (
+        a: FapProposalWithStats,
+        b: FapProposalWithStats
+      ) => {
+        const rankA =
+          getFapMeetingDecisionForInstrument(a)?.rankOrder ??
+          Number.MAX_SAFE_INTEGER;
+        const rankB =
+          getFapMeetingDecisionForInstrument(b)?.rankOrder ??
+          Number.MAX_SAFE_INTEGER;
+
+        return rankA - rankB;
+      };
 
       return data
         .map((proposalData) => {
@@ -350,7 +423,7 @@ const FapInstrumentProposalsTable = ({
               : proposalDeviation,
           };
         })
-        .sort(sortByMeetingScore)
+        .sort(isRankingFrozen ? byFrozenRankOrder : sortByMeetingScore)
         .map((proposalData) => {
           const proposalAllocationTime =
             proposalData.fapTimeAllocation !== null
@@ -481,11 +554,23 @@ const FapInstrumentProposalsTable = ({
     const newInstrumentProposalsData = instrumentProposalsData.map(
       (proposalData) => {
         if (proposalData.proposal.primaryKey === data.proposalPk) {
+          const existingDecisions =
+            proposalData.proposal.fapMeetingDecisions ?? [];
+          const decisionIndex = existingDecisions.findIndex(
+            (fmd) => fmd.recommendedInstrumentId === fapInstrument.id
+          );
+          const fapMeetingDecisions =
+            decisionIndex >= 0
+              ? existingDecisions.map((fmd, index) =>
+                  index === decisionIndex ? data : fmd
+                )
+              : [...existingDecisions, data];
+
           return {
             ...proposalData,
             proposal: {
               ...proposalData.proposal,
-              fapMeetingDecision: data,
+              fapMeetingDecisions,
             },
           };
         } else {
@@ -638,7 +723,8 @@ const FapInstrumentProposalsTable = ({
         }}
         cellEditable={{
           isCellEditable: (rowData, columnDef) =>
-            columnDef.field === 'meetingScore',
+            columnDef.field === 'meetingScore' &&
+            fapInstrument.submitted !== true,
           onCellEditApproved: (newValue, oldValue, rowData) => {
             return new Promise<void>((resolve, reject) => {
               if (isNaN(Number(newValue))) {
@@ -657,6 +743,15 @@ const FapInstrumentProposalsTable = ({
                     return resolve();
                   });
                 }
+                const message =
+                  scoringConfig.nonNumericOptions.length > 0
+                    ? 'Invalid value. Please enter a number or one of the following options: ' +
+                      scoringConfig.nonNumericOptions.join(', ')
+                    : 'Invalid value. Please enter a valid number.';
+                enqueueSnackbar(message, {
+                  variant: 'error',
+                  className: 'snackbar-error',
+                });
                 reject();
               } else {
                 const newValueNumber = Number(newValue);
@@ -678,6 +773,13 @@ const FapInstrumentProposalsTable = ({
                     return resolve();
                   });
                 }
+                const message = inRange
+                  ? `Invalid value. Score '${newValue}' can have at most ${scoringConfig.decimalPoints} decimal place(s).`
+                  : `Invalid value. Score '${newValue}' must be between ${scoringConfig.minGrade} and ${scoringConfig.maxGrade}.`;
+                enqueueSnackbar(message, {
+                  variant: 'error',
+                  className: 'snackbar-error',
+                });
                 reject();
               }
             });

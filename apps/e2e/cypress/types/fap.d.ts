@@ -16,8 +16,6 @@ import {
   UpdateReviewMutation,
   GetProposalReviewsQueryVariables,
   GetProposalReviewsQuery,
-  ReorderFapMeetingDecisionProposalsMutationVariables,
-  ReorderFapMeetingDecisionProposalsMutation,
   UpdateFapMutationVariables,
 } from '@user-office-software-libs/shared-types';
 
@@ -136,18 +134,6 @@ declare global {
           >;
         }>
       ) => Cypress.Chainable<SaveFapMeetingDecisionMutation>;
-
-      /**
-       * Reorder FAP meeting decision proposals.
-       *
-       * @returns {typeof reorderFapMeetingDecisionProposals}
-       * @memberof Chainable
-       * @example
-       *    cy.reorderFapMeetingDecisionProposals(reorderFapMeetingDecisionProposalsInput: ReorderFapMeetingDecisionProposalsMutationVariables)
-       */
-      reorderFapMeetingDecisionProposals: (
-        reorderFapMeetingDecisionProposalsInput: ReorderFapMeetingDecisionProposalsMutationVariables
-      ) => Cypress.Chainable<ReorderFapMeetingDecisionProposalsMutation>;
     }
   }
 }

@@ -76,19 +76,15 @@ const ProposalDetails = ({ proposal, instrumentId }: ProposalDetailsProps) => {
                 <TableCell>{proposal.call?.shortCode}</TableCell>
               </TableRow>
               <TableRow key="ranking">
-                <TableCell sx={BOLD_TEXT_STYLE}>
-                  Initial Rank (by average score)
-                </TableCell>
+                <TableCell sx={BOLD_TEXT_STYLE}>Average review score</TableCell>
                 <TableCell>
                   {average(getGradesFromReviews(proposal.reviews ?? [])) || '-'}
                 </TableCell>
-                <TableCell sx={BOLD_TEXT_STYLE}>Current Rank</TableCell>
+                <TableCell sx={BOLD_TEXT_STYLE}>Meeting score</TableCell>
                 <TableCell>
-                  {
-                    proposal.fapMeetingDecisions?.find(
-                      (fmd) => fmd.recommendedInstrumentId === instrumentId
-                    )?.meetingScore
-                  }
+                  {proposal.fapMeetingDecisions?.find(
+                    (fmd) => fmd.recommendedInstrumentId === instrumentId
+                  )?.meetingScore ?? '-'}
                 </TableCell>
               </TableRow>
               <TableRow key="instrumentAndPdf">

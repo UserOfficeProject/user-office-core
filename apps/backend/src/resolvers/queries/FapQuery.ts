@@ -87,11 +87,11 @@ export class FapQuery {
     return context.queries.fap.getFapReviewVisibilityOptions(context.user);
   }
 
-  @Query(() => FapReviewBasisConfig, { nullable: true })
+  @Query(() => FapReviewBasisConfig)
   async fapMeetingScoreConfig(
     @Arg('callId', () => Int) callId: number,
     @Ctx() context: ResolverContext
-  ): Promise<FapReviewBasisConfig | null> {
+  ): Promise<FapReviewBasisConfig> {
     return context.queries.fap.getFapMeetingScoreConfig(context.user, callId);
   }
 }

@@ -12,6 +12,7 @@ export class FapMeetingDecision {
     public fapId: number,
     public recommendedTimeAllocation: number | null,
     public fapProposalId: number,
-    public meetingScore: string | null
+    public meetingScore: string | null,
+    public rankOrder: number | null
   ) {}
 }

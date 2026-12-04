@@ -14,8 +14,6 @@ import {
   SaveFapMeetingDecisionMutation,
   UpdateReviewMutation,
   UpdateReviewMutationVariables,
-  ReorderFapMeetingDecisionProposalsMutation,
-  ReorderFapMeetingDecisionProposalsMutationVariables,
   UpdateFapMutation,
   UpdateFapMutationVariables,
   SaveFapMeetingDecisionInput,
@@ -121,16 +119,6 @@ const saveFapMeetingDecision = (
   );
 };
 
-const reorderFapMeetingDecisionProposals = (
-  reorderFapMeetingDecisionProposalsInput: ReorderFapMeetingDecisionProposalsMutationVariables
-): Cypress.Chainable<ReorderFapMeetingDecisionProposalsMutation> => {
-  const request = api.reorderFapMeetingDecisionProposals(
-    reorderFapMeetingDecisionProposalsInput
-  );
-
-  return cy.wrap(request);
-};
-
 Cypress.Commands.add('createFap', createFap);
 Cypress.Commands.add('updateFap', updateFap);
 Cypress.Commands.add('assignChairOrSecretary', assignChairOrSecretary);
@@ -143,7 +131,3 @@ Cypress.Commands.add(
 Cypress.Commands.add('getProposalReviews', getProposalReviews);
 Cypress.Commands.add('updateReview', updateReview);
 Cypress.Commands.add('saveFapMeetingDecision', saveFapMeetingDecision);
-Cypress.Commands.add(
-  'reorderFapMeetingDecisionProposals',
-  reorderFapMeetingDecisionProposals
-);

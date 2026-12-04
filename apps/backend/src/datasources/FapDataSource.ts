@@ -183,7 +183,5 @@ export interface FapDataSource {
   ): Promise<FapProposal[]>;
   getFapReviewVisibility(fapId: number): Promise<FapReviewVisibility | null>;
   getFapReviewVisibilityOptions(): Promise<ReviewVisibility[]>;
-  getFapMeetingScoreConfig(
-    callId: number
-  ): Promise<FapReviewBasisConfig | null>;
+  getFapMeetingScoreConfig(callId: number): Promise<FapReviewBasisConfig>;
 }

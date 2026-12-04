@@ -434,37 +434,45 @@ export default class InstrumentMutations {
         submittedFapInstrumentFapProposalIds
       );
 
-    const allFapMeetingsHasRankings = fapProposalsWithReviewsAndRanking.every(
-      (fapProposalWithReviewsAndRanking) =>
-        fapProposalWithReviewsAndRanking.meetingScore !== null
-    );
-
-    if (!allFapMeetingsHasRankings) {
-      const sortedFapProposals = sortByGradeOrAverageScore(
-        fapProposalsWithReviewsAndRanking
+    const proposalsMissingMeetingScore =
+      fapProposalsWithReviewsAndRanking.filter(
+        (fapProposalWithReviewsAndRanking) =>
+          fapProposalWithReviewsAndRanking.meetingScore === null ||
+          fapProposalWithReviewsAndRanking.meetingScore === ''
       );
 
-      // const allProposalsWithRankings = sortedFapProposals.map(
-      //   (sortedFapProposal, index) => {
-      //     if (!sortedFapProposal.rankOrder) {
-      //       sortedFapProposal.rankOrder = index + 1;
-      //     }
-
-      //     return sortedFapProposal;
-      //   }
-      // );
-
-      await Promise.all(
-        sortedFapProposals.map((proposalWithRanking) => {
-          return this.fapDataSource.saveFapMeetingDecision({
-            proposalPk: proposalWithRanking.proposalPk,
-            recommendedInstrumentId: args.instrumentId,
-            fapId: args.fapId,
-            fapProposalId: proposalWithRanking.fapProposalId,
-          });
-        })
+    if (proposalsMissingMeetingScore.length > 0) {
+      return rejection(
+        'Could not submit instrument in FAP because all proposals must have a meeting score',
+        { agent, args }
       );
     }
+
+    if (
+      fapProposalsWithReviewsAndRanking.length !== allInstrumentProposals.length
+    ) {
+      return rejection(
+        'Could not submit instrument in FAP because not all proposals could be ranked',
+        { agent, args }
+      );
+    }
+
+    // Freeze the final ranking based on the meeting scores set during the meeting
+    const sortedFapProposals = sortByGradeOrAverageScore(
+      fapProposalsWithReviewsAndRanking
+    );
+
+    await Promise.all(
+      sortedFapProposals.map((sortedFapProposal, index) => {
+        return this.fapDataSource.saveFapMeetingDecision({
+          proposalPk: sortedFapProposal.proposalPk,
+          recommendedInstrumentId: args.instrumentId,
+          fapId: args.fapId,
+          fapProposalId: sortedFapProposal.fapProposalId,
+          rankOrder: index + 1,
+        });
+      })
+    );
 
     return this.dataSource
       .submitInstrumentInFap(

@@ -33,7 +33,7 @@ export class SaveFapMeetingDecisionInput {
   @Field(() => Boolean, { nullable: true })
   public submitted?: boolean;
 
-  @Field(() => Int, { nullable: true })
+  @Field(() => Int)
   public recommendedInstrumentId: number;
 
   @Field(() => Int)
