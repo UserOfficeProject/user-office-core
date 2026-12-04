@@ -182,7 +182,7 @@ const fapReviewColumns = (t: TFunction<'translation', undefined>) => [
 ];
 
 const PREFETCH_SIZE = 200;
-const SELECT_ALL_ACTION_TOOLTIP = 'select-all-prefetched-proposals';
+const SELECT_ALL_ACTION_TOOLTIP = 'Select all prefetched proposals';
 /**
  * NOTE: This toolbar "select all" option works only with all prefetched proposals. Currently that value is set to "PREFETCH_SIZE=200"
  * For example if we change the PREFETCH_SIZE to 100, that would mean that it can select up to 100 prefetched proposals at once.
@@ -826,7 +826,7 @@ const ProposalTableInstrumentScientist = ({
     });
     tableActions.push({
       icon: ReduceCapacityIconComponent,
-      tooltip: 'Reassign selected Techniqual Reviews',
+      tooltip: 'Reassign selected technical reviews',
       onClick: handleBulkTechnicalReviewsReassign,
       position: 'toolbarOnSelect',
     });
