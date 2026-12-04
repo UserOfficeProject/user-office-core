@@ -337,6 +337,19 @@ context('Template Basic tests', () => {
       cy.contains('Save').click();
       /* --- */
 
+      /* Date range */
+      cy.createDateTimeRangeQuestion('When to plant foxgloves?');
+
+      cy.contains('When to plant foxgloves?')
+        .closest('[data-cy=question-container]')
+        .find("[data-cy='proposal-question-id']")
+        .invoke('html');
+
+      cy.contains('When to plant foxgloves?').click();
+      cy.get('[data-cy=natural-key]').click();
+      cy.contains('Save').click();
+      /* --- */
+
       /* Date */
       cy.createDateQuestion(dateQuestion.title, {
         includeTime: false,
@@ -804,9 +817,7 @@ context('Template Basic tests', () => {
       cy.logout();
 
       cy.login('user1', initialDBData.roles.user);
-      cy.visit('/');
-
-      cy.contains('New Proposal').click();
+      cy.visit('/ProposalSelectType');
       cy.get('[data-cy=call-list]').find('li:first-child').click();
 
       /* Test questions exist */
@@ -1631,6 +1642,39 @@ context('Template Basic tests', () => {
     });
   });
 
+  describe('Date range picker tests', () => {
+    const createProposalAndOpenDateTimeRangeQuestion = () => {
+      cy.login('user1', initialDBData.roles.user);
+      cy.visit('/');
+
+      cy.contains('New Proposal').click();
+      cy.get('[data-cy=call-list]').find('li:first-child').click();
+
+      cy.finishedLoading();
+
+      cy.get('[data-cy=title] input').type('title');
+      cy.get('[data-cy=abstract] textarea').first().type('abstract');
+    };
+
+    beforeEach(() => {
+      cy.login('officer');
+      cy.visit(`/QuestionaryEditor/${initialDBData.template.id}`);
+      cy.finishedLoading();
+    });
+
+    it('Should display date range selector', () => {
+      cy.createDateTimeRangeQuestion(
+        'What range of years do osprey come to Britain?'
+      );
+
+      createProposalAndOpenDateTimeRangeQuestion();
+
+      cy.contains('What range of years do osprey come to Britain?').should(
+        'exist'
+      );
+    });
+  });
+
   describe('File upload tests', () => {
     beforeEach(() => {
       cy.login('officer');
@@ -2128,8 +2172,11 @@ context('Template Basic tests', () => {
         .parent()
         .find('[aria-label="Edit"]')
         .click();
-      cy.get('[data-cy="name"]').type(emailTemplateName2);
-      cy.get('[data-cy="description"]').first().type(emailTemplateDescription2);
+      cy.get('[name="name"]').clear().type(emailTemplateName2);
+      cy.get('[data-cy="description"]')
+        .first()
+        .clear()
+        .type(emailTemplateDescription2);
       cy.get('[data-cy="submit"]').click();
       cy.notification({ variant: 'success', text: 'updated successfully' });
       cy.contains(emailTemplateName2);
@@ -2153,7 +2200,10 @@ context('Template Basic tests', () => {
         .find('[aria-label="Edit"]')
         .click();
 
-      cy.get('[data-cy="body"] .cm-content').first().type('{selectall}{del}');
+      cy.get('[data-cy="body"] .cm-content')
+        .first()
+        .clear()
+        .type('{selectall}{del}');
       cy.get('[data-cy="body"] .cm-content')
         .first()
         .type('p Proposal: #{proposalTitle}', {
@@ -2162,7 +2212,6 @@ context('Template Basic tests', () => {
         .should('contain.text', 'proposalTitle');
 
       cy.contains('Preview').click();
-      cy.wait('@emailTemplatePreview');
 
       cy.get('[data-cy="email-template-preview-frame"]')
         .its('0.contentDocument.body')
@@ -2188,20 +2237,22 @@ context('Template Basic tests', () => {
         .find('[aria-label="Edit"]')
         .click();
 
-      cy.get('[data-cy="body"] .cm-content').first().type('{selectall}{del}');
+      cy.get('[data-cy="body"] .cm-content')
+        .first()
+        .clear()
+        .type('{selectall}{del}');
       cy.get('[data-cy="body"] .cm-content')
         .first()
         .type('p #{', { parseSpecialCharSequences: false });
 
       cy.contains('Preview').click();
-      cy.wait('@emailTemplatePreview');
 
       cy.get('[data-cy="email-template-preview-error"]').should('be.visible');
 
       cy.get('.snackbar-error #notistack-snackbar').should('not.exist');
     });
 
-    it('Non-officer requests an email template preview → query resolves to null', () => {
+    it('N on-officer requests an email template preview → query resolves to null', () => {
       cy.login('user1').then((result) => {
         const token = result.externalTokenLogin;
 
@@ -2308,6 +2359,65 @@ context('Template Basic tests', () => {
         variant: 'error',
         text: 'Could not delete email template',
       });
+    });
+
+    it('User officer can see email template version history', () => {
+      cy.login('officer');
+      cy.visit('/');
+
+      cy.navigateToTemplatesSubmenu('Email');
+
+      cy.contains(initialDBData.emailTemplates.template1.name)
+        .parent()
+        .find('[aria-label="Edit"]')
+        .click();
+
+      cy.get('[data-cy="body"] .cm-content').first().type('<p> New line </p> ');
+      cy.get('[data-cy="submit"]').click();
+
+      cy.contains(initialDBData.emailTemplates.template1.name)
+        .parent()
+        .find('[aria-label="Edit"]')
+        .click();
+
+      cy.contains('Version History').click();
+
+      cy.get('#version-select').click();
+
+      cy.get('[data-cy="version-select-1"]').click();
+      cy.get('[data-cy="email-template-version-code"]').should(
+        'contain',
+        initialDBData.emailTemplates.template1.body
+      );
+    });
+
+    it('User officer create an email version with an update comment', () => {
+      cy.login('officer');
+      cy.visit('/');
+
+      cy.navigateToTemplatesSubmenu('Email');
+
+      cy.contains(initialDBData.emailTemplates.template1.name)
+        .parent()
+        .find('[aria-label="Edit"]')
+        .click();
+
+      cy.get('[data-cy="body"] .cm-content').first().type('<p> New line </p> ');
+      cy.get('[data-cy="update-comment"]').type('Update comment');
+      cy.get('[data-cy="submit"]').click();
+
+      cy.contains(initialDBData.emailTemplates.template1.name)
+        .parent()
+        .find('[aria-label="Edit"]')
+        .click();
+
+      cy.contains('Version History').click();
+      cy.get('#version-select').click();
+
+      cy.get('[data-cy="version-select-1"]').should(
+        'contain',
+        'Update comment'
+      );
     });
   });
 });

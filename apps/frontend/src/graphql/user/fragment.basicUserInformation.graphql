@@ -3,8 +3,12 @@ fragment basicUserDetails on BasicUserDetails {
   firstname
   lastname
   preferredname
+  userTitle
   institution
+  institutionName
   institutionId
+  institutionRorId
+  institutionCountry
   created
   email
   country

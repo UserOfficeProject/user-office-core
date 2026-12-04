@@ -57,7 +57,7 @@ const AssignProposalsToInstruments = ({
           close();
         }}
       >
-        {({ isSubmitting, values }): JSX.Element => (
+        {({ isSubmitting, values }) => (
           <Form>
             <Typography variant="h6" component="h1">
               {`Assign proposal/s to ${i18n.format(
@@ -89,6 +89,17 @@ const AssignProposalsToInstruments = ({
                 />
               </Grid>
             </Grid>
+            <Alert severity="error" data-cy="remove-instrument-alert">
+              {`Removing instruments from proposals with `}
+              <strong>{'technical reviews'}</strong>
+              {', '}
+              <strong>{`${t('fap')} reviews`}</strong>
+              {' or '}
+              <strong>{'management time allocation'}</strong>
+              {' will permanently delete the corresponding data. '}
+              <strong>{`This action is irreversible.`}</strong>
+            </Alert>
+
             {!values.selectedInstrumentIds.length && (
               <Alert severity="warning" data-cy="remove-instrument-alert">
                 {`Be aware that leaving ${i18n.format(

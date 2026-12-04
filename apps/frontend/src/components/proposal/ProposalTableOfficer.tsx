@@ -82,7 +82,7 @@ import {
 } from 'utils/helperFunctions';
 import { tableIcons } from 'utils/materialIcons';
 import useDataApiWithFeedback from 'utils/useDataApiWithFeedback';
-import { getFullUserName, getPreferredName } from 'utils/user';
+import { getFullUserName, getPreferredNameWithLastname } from 'utils/user';
 import withConfirm, { WithConfirmType } from 'utils/withConfirm';
 
 import CallSelectModalOnProposalsClone from './CallSelectModalOnProposalClone';
@@ -136,13 +136,13 @@ let columns: Column<ProposalViewData>[] = [
     sorting: false,
     emptyValue: '-',
     render: (proposalView) =>
-      proposalView.principalInvestigator?.lastname ? (
+      proposalView.principalInvestigator ? (
         <RoleBasedLink
           roleRoutes={{
             [UserRole.USER_OFFICER]: `/People/${proposalView.principalInvestigator.id}`,
           }}
         >
-          {`${proposalView.principalInvestigator.lastname}, ${getPreferredName(proposalView.principalInvestigator)}`}
+          {getPreferredNameWithLastname(proposalView.principalInvestigator)}
         </RoleBasedLink>
       ) : (
         ''
@@ -268,7 +268,7 @@ const fapReviewColumns = (t: TFunction<'translation', undefined>) => [
       ),
   },
 ];
-const SELECT_ALL_ACTION_TOOLTIP = 'select-all-prefetched-proposals';
+const SELECT_ALL_ACTION_TOOLTIP = 'Select all prefetched proposals';
 const DEFAULT_PAGE_SIZE = 10;
 
 /**
@@ -445,7 +445,7 @@ const ProposalTableOfficer = ({
   setProposalFilter,
   confirm,
 }: ProposalTableOfficerProps) => {
-  const tableRef = React.useRef<MaterialTableCore<ProposalViewData>>();
+  const tableRef = React.useRef<MaterialTableCore<ProposalViewData>>(undefined);
   const [openAssignment, setOpenAssignment] = useState(false);
   const [openInstrumentAssignment, setOpenInstrumentAssignment] =
     useState(false);
@@ -484,20 +484,18 @@ const ProposalTableOfficer = ({
     tableRef.current?.onQueryChange({});
   };
 
-  const GetAppIconComponent = (): JSX.Element => (
-    <GetAppIcon data-cy="download-proposals" />
-  );
-  const DeleteIcon = (): JSX.Element => <Delete />;
-  const GroupWorkIcon = (): JSX.Element => <GroupWork />;
-  const EmailIcon = (): JSX.Element => <Email />;
-  const ScienceIconComponent = (): JSX.Element => (
+  const GetAppIconComponent = () => <GetAppIcon data-cy="download-proposals" />;
+  const DeleteIcon = () => <Delete />;
+  const GroupWorkIcon = () => <GroupWork />;
+  const EmailIcon = () => <Email />;
+  const ScienceIconComponent = () => (
     <ScienceIcon data-cy="assign-remove-instrument" />
   );
-  const ChangeProposalStatusIcon = (): JSX.Element => (
+  const ChangeProposalStatusIcon = () => (
     <ListStatusIcon data-cy="change-proposal-status" />
   );
-  const ExportIcon = (): JSX.Element => <GridOnIcon />;
-  const ReduceCapacityIconComponent = (): JSX.Element => (
+  const ExportIcon = () => <GridOnIcon />;
+  const ReduceCapacityIconComponent = () => (
     <ReduceCapacityIcon data-cy="bulk-reassign-reviews" />
   );
 
@@ -718,7 +716,7 @@ const ProposalTableOfficer = ({
       }
 
       await api({
-        toastSuccessMessage: `Proposal/s assigned to the selected ${t('Fap')} successfully!`,
+        toastSuccessMessage: `Proposal/s assigned to the selected ${t('fap')} successfully!`,
       }).assignProposalsToFaps({
         proposalPks: getSelectedProposalPks(),
         fapInstruments: fapInstsruments,
@@ -850,11 +848,22 @@ const ProposalTableOfficer = ({
   const reviewModal = searchParams.get('reviewModal');
   const proposalId = searchParams.get('proposalId');
 
+  const parsedReviewModalPk = reviewModal != null ? parseInt(reviewModal) : NaN;
+  const reviewModalPk = Number.isInteger(parsedReviewModalPk)
+    ? parsedReviewModalPk
+    : null;
+
+  // when we receive a link redirect, this table may not have the proposal data
   const proposalToReview = tableData.find(
     (proposal) =>
-      (reviewModal != null && proposal.primaryKey === +reviewModal) ||
+      (reviewModalPk != null && proposal.primaryKey === reviewModalPk) ||
       (proposalId != null && proposal.proposalId === proposalId)
   );
+
+  // The proposal can live outside the currently loaded page of results, so fall
+  // back to the primary key from the URL. ProposalReviewContent fetches the
+  // proposal by primary key itself, it does not rely on the table data.
+  const proposalPkToReview = proposalToReview?.primaryKey ?? reviewModalPk;
 
   const userOfficerProposalReviewTabs = [
     PROPOSAL_MODAL_TAB_NAMES.PROPOSAL_INFORMATION,
@@ -1006,7 +1015,7 @@ const ProposalTableOfficer = ({
   const tableActions: Action<ProposalViewData>[] = [
     {
       icon: ApprovalIcon,
-      tooltip: 'Submit Management Decision',
+      tooltip: 'Submit management decision',
       onClick: () => {
         confirm(
           () => {
@@ -1039,7 +1048,7 @@ const ProposalTableOfficer = ({
     },
     {
       icon: ExportIcon,
-      tooltip: 'Export proposals in Excel',
+      tooltip: 'Export proposals in excel',
       onClick: (): void => {
         downloadXLSXProposal(
           searchParams
@@ -1153,7 +1162,7 @@ const ProposalTableOfficer = ({
   isTechnicalReviewEnabled &&
     tableActions.push({
       icon: ReduceCapacityIconComponent,
-      tooltip: 'Reassign selected Techniqual Reviews',
+      tooltip: 'Reassign selected technical reviews',
       onClick: () => {
         runWithMultiSelectConfirm(handleBulkTechnicalReviewsReassign);
       },
@@ -1255,6 +1264,7 @@ const ProposalTableOfficer = ({
           <CallSelectModalOnProposalsClone
             cloneProposalsToCall={cloneProposalsToCall}
             close={(): void => setOpenCallSelection(false)}
+            isUserOfficeView={true}
           />
         </DialogContent>
       </Dialog>
@@ -1309,8 +1319,12 @@ const ProposalTableOfficer = ({
         handleClose={handleClose}
       />
       <ProposalReviewModal
-        title={`View proposal: ${proposalToReview?.title} (${proposalToReview?.proposalId})`}
-        proposalReviewModalOpen={!!proposalToReview}
+        title={
+          proposalToReview
+            ? `View proposal: ${proposalToReview.title} (${proposalToReview.proposalId})`
+            : 'View proposal'
+        }
+        proposalReviewModalOpen={proposalPkToReview != null}
         setProposalReviewModalOpen={() => {
           const from = searchParams.get('from');
 
@@ -1341,7 +1355,7 @@ const ProposalTableOfficer = ({
         }}
       >
         <ProposalReviewContent
-          proposalPk={proposalToReview?.primaryKey as number}
+          proposalPk={proposalPkToReview}
           tabNames={userOfficerProposalReviewTabs}
         />
       </ProposalReviewModal>

@@ -33,15 +33,15 @@ context('Proposal administration tests', () => {
   let createdInstrumentId: number;
 
   const instrument1 = {
-    name: `0000. ${faker.random.words(2)}`,
-    shortCode: faker.random.alphaNumeric(15),
-    description: faker.random.words(5),
+    name: `0000. ${faker.lorem.words(2)}`,
+    shortCode: faker.string.alphanumeric(15),
+    description: faker.lorem.words(5),
     managerUserId: existingUserId,
   };
   const instrument2 = {
-    name: `1111. ${faker.random.words(2)}`,
-    shortCode: faker.random.alphaNumeric(15),
-    description: faker.random.words(5),
+    name: `1111. ${faker.lorem.words(2)}`,
+    shortCode: faker.string.alphanumeric(15),
+    description: faker.lorem.words(5),
     managerUserId: existingUserId,
   };
 
@@ -155,9 +155,10 @@ context('Proposal administration tests', () => {
         .clear()
         .type('-123')
         .blur();
-      cy.get<JQuery<HTMLInputElement>>(
+      cy.get(
         `[data-cy="managementTimeAllocation-${createdInstrumentId}"] input`
-      ).then(($input) => {
+      ).then(($el) => {
+        const $input = $el as JQuery<HTMLInputElement>;
         expect($input[0].validity.valid).to.be.false;
         expect($input[0].validationMessage).to.include(
           'Value must be greater than or equal to 0'
@@ -170,9 +171,10 @@ context('Proposal administration tests', () => {
         .clear()
         .type('987654321')
         .blur();
-      cy.get<JQuery<HTMLInputElement>>(
+      cy.get(
         `[data-cy="managementTimeAllocation-${createdInstrumentId}"] input`
-      ).then(($input) => {
+      ).then(($el) => {
+        const $input = $el as JQuery<HTMLInputElement>;
         expect($input[0].validity.valid).to.be.false;
         expect($input[0].validationMessage).to.include(
           `Value must be less than or equal to ${1e5}`
@@ -1264,6 +1266,7 @@ context('Proposal administration tests', () => {
 
       cy.login('officer');
       cy.visit('/');
+      cy.finishedLoading();
     });
 
     it('Should be able to download proposal pdf with valid API token', function () {

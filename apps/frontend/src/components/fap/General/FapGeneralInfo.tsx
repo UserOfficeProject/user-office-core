@@ -44,7 +44,7 @@ const FapGeneralInfo = ({ data, onFapUpdate }: FapPageProps) => {
 
   const sendFapUpdate = async (values: Fap): Promise<void> => {
     await api({
-      toastSuccessMessage: `${t('Fap')} updated successfully!`,
+      toastSuccessMessage: `${t('FAP')} updated successfully!`,
     }).updateFap(values);
     onFapUpdate(values);
   };
@@ -70,7 +70,7 @@ const FapGeneralInfo = ({ data, onFapUpdate }: FapPageProps) => {
         handleChange,
         setFieldValue,
         setValues,
-      }): JSX.Element => (
+      }) => (
         <Form>
           <Typography variant="h6" component="h2" gutterBottom>
             {`${fap.code} ${t('Facility access panel')}`}

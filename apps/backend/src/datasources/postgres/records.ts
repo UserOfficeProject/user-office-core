@@ -9,6 +9,7 @@ import {
 } from '../../models/ConditionEvaluator';
 import { CoProposerClaim } from '../../models/CoProposerClaim';
 import { Country } from '../../models/Country';
+import { DataAccessClaim } from '../../models/DataAccessClaim';
 import { EmailTemplate } from '../../models/EmailTemplate';
 import { Experiment, ExperimentStatus } from '../../models/Experiment';
 import { ExperimentSafetyPdfTemplate } from '../../models/ExperimentSafetyPdfTemplate';
@@ -65,6 +66,7 @@ import {
   TemplateGroupId,
   Topic,
 } from '../../models/Template';
+import { TemplateVersion } from '../../models/TemplateVersion';
 import { Unit } from '../../models/Unit';
 import { BasicUserDetails, User } from '../../models/User';
 import { Visit } from '../../models/Visit';
@@ -354,8 +356,20 @@ export interface EmailTemplateRecord {
   readonly body?: string | null;
 }
 
+export interface TemplateVersionRecord {
+  readonly template_version_pk: number;
+  readonly template_type: string;
+  readonly template_id: number;
+  readonly version_number: number;
+  readonly template: string;
+  readonly created_at: Date;
+  readonly update_comment: string;
+}
+
 export interface PageTextRecord {
   readonly pagetext_id: number;
+  readonly page_id: number;
+  readonly role_id: number;
   readonly content: string;
 }
 
@@ -363,7 +377,7 @@ export interface InstitutionRecord {
   readonly institution_id: number;
   readonly institution: string;
   readonly country_id: number;
-  readonly ror_id: string;
+  readonly ror_id: string | null;
 }
 
 export interface UnitRecord {
@@ -661,7 +675,12 @@ export interface SettingsRecord {
 }
 
 export const createPageObject = (record: PageTextRecord) => {
-  return new Page(record.pagetext_id, record.content);
+  return new Page(
+    record.pagetext_id,
+    record.page_id,
+    record.role_id,
+    record.content
+  );
 };
 
 export interface TokensAndPermissionsRecord {
@@ -970,7 +989,8 @@ export const createBasicUserObject = (
     user.email,
     user.country,
     user.user_title,
-    user.oidc_sub
+    user.oidc_sub,
+    user.ror_id
   );
 };
 
@@ -1038,6 +1058,22 @@ export const createEmailTemplateObject = (
     emailTemplate.use_template_file,
     emailTemplate.subject,
     emailTemplate.body
+  );
+};
+
+export const createEmailVersionsObject = (
+  templateVersions: TemplateVersionRecord
+) => {
+  const template = JSON.stringify(templateVersions.template);
+
+  return new TemplateVersion(
+    templateVersions.template_version_pk,
+    templateVersions.template_id,
+    template,
+    templateVersions.version_number,
+    templateVersions.template_type,
+    templateVersions.created_at.toUTCString(),
+    templateVersions.update_comment
   );
 };
 
@@ -1190,7 +1226,10 @@ export const createFapAssignmentObject = (fapAssignment: ReviewRecord) => {
     fapAssignment.reassigned,
     fapAssignment.date_reassigned,
     fapAssignment.email_sent,
-    fapAssignment.rank
+    fapAssignment.rank,
+    fapAssignment.comment,
+    fapAssignment.grade,
+    fapAssignment.status
   );
 };
 
@@ -1255,7 +1294,7 @@ export const createInstitutionObject = (institution: InstitutionRecord) => {
     institution.institution_id,
     institution.institution,
     institution.country_id,
-    institution.ror_id
+    institution.ror_id ?? undefined
   );
 };
 
@@ -1463,6 +1502,14 @@ export interface CoProposerClaimRecord {
 
 export const createCoProposerClaimRecord = (invite: CoProposerClaimRecord) =>
   new CoProposerClaim(invite.invite_id, invite.proposal_pk);
+
+export interface DataAccessClaimRecord {
+  readonly invite_id: number;
+  readonly proposal_pk: number;
+}
+
+export const createDataAccessClaimObject = (claim: DataAccessClaimRecord) =>
+  new DataAccessClaim(claim.invite_id, claim.proposal_pk);
 
 export interface TagRecord {
   readonly tag_id: number;

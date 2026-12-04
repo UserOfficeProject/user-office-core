@@ -1,6 +1,9 @@
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import FormControl from '@mui/material/FormControl';
 import InputLabel from '@mui/material/InputLabel';
+import MenuItem from '@mui/material/MenuItem';
+import Select from '@mui/material/Select';
 import Typography from '@mui/material/Typography';
 import CodeMirror from '@uiw/react-codemirror';
 import {
@@ -8,7 +11,7 @@ import {
   updateEmailTemplateValidationSchema,
 } from '@user-office-software/duo-validation';
 import { Field, FieldProps, Form, Formik } from 'formik';
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 
@@ -19,10 +22,11 @@ import CheckboxWithLabel from 'components/common/FormikUICheckboxWithLabel';
 import TextField from 'components/common/FormikUITextField';
 import SimpleTabs from 'components/common/SimpleTabs';
 import UOLoader from 'components/common/UOLoader';
-import { EmailTemplateFragment } from 'generated/sdk';
+import { EmailTemplateFragment, TemplateVersion } from 'generated/sdk';
 import useDataApiWithFeedback from 'utils/useDataApiWithFeedback';
 
 import EmailTemplatePreview from './EmailTemplatePreview';
+import EmailTemplateVersionViewer from './EmailTemplateVersions';
 
 type CreateUpdateEmailTemplateProps = {
   close: (emailTemplateAdded: EmailTemplateFragment | null) => void;
@@ -37,6 +41,35 @@ const CreateUpdateEmailTemplate = ({
   const { api, isExecutingCall } = useDataApiWithFeedback();
   const [, setSearchParams] = useSearchParams();
   const didResetModalTab = useRef(false);
+  const [versionNumber, setVersionNumber] = useState('');
+  const [emailTemplatesVersions, setEmailTemplatesVersions] = useState<
+    TemplateVersion[]
+  >([]);
+
+  useEffect(() => {
+    let unmounted = false;
+    if (emailTemplate?.id) {
+      api()
+        .getTemplateVersions({
+          templateId: emailTemplate?.id,
+          templateType: 'EMAIL',
+        })
+        .then((data) => {
+          if (unmounted) {
+            return;
+          }
+
+          if (data.templateVersions) {
+            setEmailTemplatesVersions(data.templateVersions?.versions);
+          }
+        });
+    }
+
+    return () => {
+      // used to avoid unmounted component state update error
+      unmounted = true;
+    };
+  }, [api]);
 
   useEffect(() => {
     if (didResetModalTab.current) {
@@ -68,6 +101,7 @@ const CreateUpdateEmailTemplate = ({
         useTemplateFile: false,
         subject: '',
         body: '',
+        updateComment: '',
       };
 
   return (
@@ -78,7 +112,10 @@ const CreateUpdateEmailTemplate = ({
           try {
             const { updateEmailTemplate } = await api({
               toastSuccessMessage: 'Email template updated successfully!',
-            }).updateEmailTemplate({ id: emailTemplate.id, ...values });
+            }).updateEmailTemplate({
+              id: emailTemplate.id,
+              ...values,
+            });
 
             close(updateEmailTemplate);
           } catch {
@@ -113,7 +150,7 @@ const CreateUpdateEmailTemplate = ({
             </Typography>
 
             <SimpleTabs
-              tabNames={['Edit', 'Preview']}
+              tabNames={['Edit', 'Preview', 'Version History']}
               isInsideModal
               tabPanelPadding={1}
             >
@@ -182,6 +219,18 @@ const CreateUpdateEmailTemplate = ({
                     </Box>
                   )}
                 </Field>
+                <Field
+                  name="updateComment"
+                  id="updateComment"
+                  label="Update comment (optional)"
+                  type="text"
+                  component={TextField}
+                  fullWidth
+                  inputProps={{ maxLength: '200' }}
+                  variant="outlined"
+                  data-cy="update-comment"
+                  disabled={isExecutingCall || values.useTemplateFile}
+                />
               </Box>
 
               <EmailTemplatePreview
@@ -190,6 +239,46 @@ const CreateUpdateEmailTemplate = ({
                 body={values.body ?? ''}
                 useTemplateFile={values.useTemplateFile}
               />
+              <Box>
+                <FormControl fullWidth>
+                  <InputLabel id="version-select-label" shrink>
+                    Version Number
+                  </InputLabel>
+
+                  <Select
+                    id="version-select"
+                    aria-labelledby="version-select-label"
+                    onChange={(version) => {
+                      setVersionNumber(version.target.value);
+                    }}
+                    value={versionNumber}
+                    data-cy="version-select"
+                    disabled={!emailTemplatesVersions.length}
+                  >
+                    {emailTemplatesVersions.map((version) => (
+                      <MenuItem
+                        key={version.versionNumber}
+                        value={version.versionNumber}
+                        data-cy={`version-select-${version.versionNumber}`}
+                      >
+                        {`${version.versionNumber}  : ${version.createdTimeStamp}`}
+                        {version.updateComment
+                          ? `     :     ${version.updateComment}`
+                          : ``}
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+
+                {versionNumber ? (
+                  <EmailTemplateVersionViewer
+                    emailTemplateId={emailTemplate?.id}
+                    emailTemplateVersionNumber={Number(versionNumber)}
+                  ></EmailTemplateVersionViewer>
+                ) : (
+                  <Typography>Please select a version number</Typography>
+                )}
+              </Box>
             </SimpleTabs>
 
             <Button

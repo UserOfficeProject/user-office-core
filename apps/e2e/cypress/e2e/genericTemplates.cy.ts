@@ -36,8 +36,8 @@ context('GenericTemplates tests', () => {
     faker.lorem.words(3),
   ];
   const proposalWorkflow = {
-    name: faker.random.words(3),
-    description: faker.random.words(5),
+    name: faker.lorem.words(3),
+    description: faker.lorem.words(5),
     entityType: WorkflowType.PROPOSAL,
   };
   const selectQuestion = 'Select option';
@@ -750,7 +750,10 @@ context('GenericTemplates tests', () => {
         `Value must be at most ${genericTemplateTextMax} characters`
       ).should('not.exist');
 
-      cy.get('body').type('{esc}');
+      cy.get('[data-cy="genericTemplate-declaration-modal"]').type('{esc}');
+      cy.get('[data-cy="genericTemplate-declaration-modal"]').should(
+        'not.exist'
+      );
 
       cy.finishedLoading();
 

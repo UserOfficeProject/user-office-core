@@ -1,6 +1,7 @@
 import { Country } from '../../models/Country';
 import { Institution } from '../../models/Institution';
 import { Role, Roles } from '../../models/Role';
+import { Tag } from '../../models/Tag';
 import {
   BasicUserDetails,
   User,
@@ -44,6 +45,70 @@ export const basicDummyUserNotOnProposal = new BasicUserDetails(
   ''
 );
 
+const basicUserDetailsFor = (id: number) =>
+  new BasicUserDetails(
+    id,
+    'john',
+    'doe',
+    'john',
+    'org',
+    1,
+    new Date('2019-07-17 08:25:12.23043+00'),
+    'test@email.com',
+    '',
+    '',
+    ''
+  );
+
+// The people taking part in visit 5, see VisitDataSourceMock.
+export const basicDummyVisitor = basicUserDetailsFor(102);
+export const basicDummyVisitTeamLead = basicUserDetailsFor(110);
+export const basicDummySecondVisitor = basicUserDetailsFor(111);
+export const basicDummyThirdVisitor = basicUserDetailsFor(112);
+
+const allBasicUserDetails = [
+  basicDummyUser,
+  basicDummyUserNotOnProposal,
+  basicDummyVisitor,
+  basicDummyVisitTeamLead,
+  basicDummySecondVisitor,
+  basicDummyThirdVisitor,
+];
+
+export const tags: Tag[] = [
+  { name: 'tag 1', shortCode: 'tag 1', id: 1 },
+  { name: 'tag 2', shortCode: 'tag 2', id: 2 },
+];
+
+export const roles: Role[] = [
+  {
+    id: 1,
+    shortCode: 'user',
+    title: 'Base User',
+    description: '',
+    config: {},
+    isRootRole: true,
+  },
+  {
+    id: 4,
+    shortCode: 'user_officer',
+    title: 'Derived User Officer 1',
+    description: '',
+    config: {},
+    isRootRole: false,
+    tags: [tags[0]],
+  },
+  {
+    id: 3,
+    shortCode: 'user',
+    title: 'Derived User 2',
+    description: '',
+    config: {},
+    isRootRole: false,
+    tags: [tags[1]],
+  },
+];
+
 export const dummyUserOfficer = new User(
   4,
   'Mr.',
@@ -70,6 +135,12 @@ export const dummyUserOfficerWithRole: UserWithRole = {
     config: {},
     isRootRole: true,
   },
+  externalTokenValid: true,
+};
+
+export const dummyUserOfficerWithDerivedRole: UserWithRole = {
+  ...dummyUserOfficer,
+  currentRole: roles[1],
   externalTokenValid: true,
 };
 
@@ -112,6 +183,20 @@ export const dummyUserWithRole: UserWithRole = {
     description: '',
     config: {},
     isRootRole: true,
+  },
+  externalTokenValid: true,
+};
+
+export const derivedDummyUserWithRole: UserWithRole = {
+  ...dummyUser,
+  currentRole: {
+    id: 1,
+    title: 'User',
+    shortCode: 'user',
+    description: '',
+    config: {},
+    isRootRole: false,
+    tags: [tags[0]],
   },
   externalTokenValid: true,
 };
@@ -192,6 +277,18 @@ export const dummyInstrumentScientist: UserWithRole = {
     isRootRole: true,
   },
   externalTokenValid: true,
+};
+
+export const dummyInstrumentScientistWithDerivedRole: UserWithRole = {
+  ...dummyInstrumentScientist,
+  currentRole: {
+    id: 12,
+    title: 'Derived Instrument Scientist',
+    shortCode: 'instrument_scientist',
+    description: '',
+    config: {},
+    isRootRole: false,
+  },
 };
 
 export const dummyProposalReaderWithLogAccess: UserWithRole = {
@@ -341,6 +438,73 @@ export const dummyVisitorWithRole: UserWithRole = {
   externalTokenValid: true,
 };
 
+/*
+ * The users below are on the visitor list of a visit but are not members of the
+ * underlying proposal, so they isolate the team lead / visitor authorization
+ * paths from proposal membership. See visit 5 in VisitDataSourceMock.
+ */
+export const dummyVisitTeamLeadWithRole: UserWithRole = {
+  ...dummyUser,
+  id: 110,
+  currentRole: {
+    id: 1,
+    title: 'Visit team lead',
+    shortCode: 'user',
+    description: '',
+    config: {},
+    isRootRole: true,
+  },
+  externalTokenValid: true,
+};
+
+export const dummySecondVisitorWithRole: UserWithRole = {
+  ...dummyUser,
+  id: 111,
+  currentRole: {
+    id: 1,
+    title: 'Visitor',
+    shortCode: 'user',
+    description: '',
+    config: {},
+    isRootRole: true,
+  },
+  externalTokenValid: true,
+};
+
+export const dummyThirdVisitorWithRole: UserWithRole = {
+  ...dummyUser,
+  id: 112,
+  currentRole: {
+    id: 1,
+    title: 'Visitor',
+    shortCode: 'user',
+    description: '',
+    config: {},
+    isRootRole: true,
+  },
+  externalTokenValid: true,
+};
+
+/*
+ * A member of proposal 1 (see proposalMembers in VisitDataSourceMock) who is
+ * deliberately neither a FAP member nor an internal reviewer, so that tests can
+ * show read access being granted by the visit relationship itself rather than
+ * by one of the blanket roles that short circuit listReadableUsers.
+ */
+export const dummyProposalMemberWithRole: UserWithRole = {
+  ...dummyUser,
+  id: 113,
+  currentRole: {
+    id: 1,
+    title: 'User',
+    shortCode: 'user',
+    description: '',
+    config: {},
+    isRootRole: true,
+  },
+  externalTokenValid: true,
+};
+
 export const dummyPlaceHolderUser = new User(
   5,
   'Dr.',
@@ -426,7 +590,7 @@ export class UserDataSourceMock implements UserDataSource {
     return null;
   }
   async getBasicUsersInfo(ids: readonly number[]): Promise<BasicUserDetails[]> {
-    throw new Error('Method not implemented.');
+    return allBasicUserDetails.filter((user) => ids.includes(user.id));
   }
 
   async getBasicUserDetailsByEmail(
@@ -538,24 +702,19 @@ export class UserDataSourceMock implements UserDataSource {
   }
 
   async getRoles(): Promise<Role[]> {
-    return [
-      {
-        id: 1,
-        shortCode: 'user_officer',
-        title: 'User Officer',
-        description: '',
-        config: {},
-        isRootRole: true,
-      },
-      {
-        id: 2,
-        shortCode: 'user',
-        title: 'User',
-        description: '',
-        config: {},
-        isRootRole: true,
-      },
-    ];
+    return roles;
+  }
+
+  async getRolesByTags(roleTags?: number[]): Promise<Role[]> {
+    const tag = roleTags == null ? undefined : roleTags[0];
+    switch (tag) {
+      case undefined:
+        return roles;
+      case 1:
+        return [roles[1]];
+      default:
+        return [];
+    }
   }
 
   async update(user: UpdateUserByIdArgs): Promise<User> {

@@ -6,6 +6,7 @@ import {
 
 import featureFlags from '../support/featureFlags';
 import initialDBData from '../support/initialDBData';
+import { getE2EApi } from '../support/utils';
 
 /*
  * Tests relating to the InviteUser component that is
@@ -21,6 +22,59 @@ context('Invites tests', () => {
       cy.visit('/');
       cy.contains('New Proposal').click();
       cy.get('[data-cy=call-list]').find('li:first-child').click();
+    });
+
+    it('Should show a compact co-proposer table with the add button above it', () => {
+      cy.get('[data-cy="co-proposers"]').within(() => {
+        cy.get('input[type="search"]').should('not.exist');
+        cy.get('[aria-label="Search"]').should('not.exist');
+        cy.get('tbody tr').should('have.length', 1);
+        cy.get('[data-cy="add-participant-button"]')
+          .should('be.visible')
+          .and('have.text', 'Add co-proposer')
+          .then(($button) => {
+            cy.get('table').then(($table) => {
+              expect($button[0].getBoundingClientRect().bottom).to.be.at.most(
+                $table[0].getBoundingClientRect().top
+              );
+            });
+          });
+      });
+      cy.get('[data-cy="add-participant-button"]').click();
+      cy.get('[data-cy="participant-selector"]').should(
+        'contain.text',
+        'Add co-proposers'
+      );
+      cy.get(
+        '[data-cy="invite-user-autocomplete"] .MuiOutlinedInput-root'
+      ).then(($input) => {
+        const inputBounds = $input[0].getBoundingClientRect();
+        cy.get('[data-cy="invite-user-submit-button"]').then(($button) => {
+          const buttonBounds = $button[0].getBoundingClientRect();
+          expect(buttonBounds.top).to.be.closeTo(inputBounds.top, 1);
+          expect(buttonBounds.height).to.be.closeTo(inputBounds.height, 1);
+        });
+      });
+    });
+
+    it('Should show search guidance matching the enabled search mode', () => {
+      const emailSearchOnly = featureFlags
+        .getEnabledFeatures()
+        .get(FeatureId.EMAIL_SEARCH);
+
+      cy.get('[data-cy="add-participant-button"]').click();
+      cy.get('[data-cy="invite-user-autocomplete"] label').should(
+        'have.text',
+        emailSearchOnly
+          ? 'Search by email address'
+          : 'Search by name or email address'
+      );
+      cy.get('[data-cy="invite-user-autocomplete"]').should(
+        'contain.text',
+        emailSearchOnly
+          ? 'Search users by email address: ex. john@gmail.com'
+          : 'Search users by name or email address: ex. John or john@gmail.com'
+      );
     });
 
     it('Should be able to delete invite', function () {
@@ -62,10 +116,11 @@ context('Invites tests', () => {
       cy.get('#title-input').type(faker.lorem.words(2));
       cy.get('#abstract-input').type(faker.lorem.words(3));
       cy.get('[data-cy="save-and-continue-button"]').click();
+      // Invitees are listed in the row for the role they were invited to, with
+      // an "(invited)" marker after the email.
       cy.get('[data-cy="questionary-details-view"]')
-        .contains('Invited')
-        .closest('tr')
-        .contains(email);
+        .contains('tr', 'Co-Proposers')
+        .should('contain.text', `${email} (invited)`);
     });
 
     it('Should be able to invite user by email', function () {
@@ -98,6 +153,7 @@ context('Invites tests', () => {
         .click();
 
       cy.get('[data-cy="co-proposers"]').contains(lastName);
+      cy.get('[data-cy="co-proposers"] tbody tr').should('have.length', 1);
       cy.get('[data-cy="invites-chips"]').should('not.exist');
     });
 
@@ -268,6 +324,42 @@ context('Invites tests', () => {
         'PROPOSAL_CO_PROPOSER_INVITE_ACCEPTED'
       );
     });
+
+    it('Should log sent and accepted data access invites', function () {
+      if (!featureFlags.getEnabledFeatures().get(FeatureId.EMAIL_INVITE)) {
+        this.skip();
+      }
+
+      cy.login('user1', initialDBData.roles.user).then(() => {
+        const api = getE2EApi(window.localStorage.getItem('token'));
+
+        return api.setDataAccessInvites({
+          input: {
+            emails: [initialDBData.users.user3.email],
+            proposalPk: initialDBData.proposal.id,
+          },
+        });
+      });
+
+      cy.login('user3', initialDBData.roles.user).then(() => {
+        const api = getE2EApi(window.localStorage.getItem('token'));
+
+        return api.acceptDataAccessInvite({
+          proposalId: initialDBData.proposal.shortCode,
+        });
+      });
+
+      cy.login('officer', initialDBData.roles.userOfficer);
+      cy.visit('/');
+      cy.get('[data-testid="VisibilityIcon"] > path').first().click();
+      cy.get('[data-cy="proposal-review-tabs"]').contains('Logs').click();
+      cy.get('[data-cy="event-logs-table"]').contains(
+        'PROPOSAL_DATA_ACCESS_INVITE_SENT'
+      );
+      cy.get('[data-cy="event-logs-table"]').contains(
+        'PROPOSAL_DATA_ACCESS_INVITE_ACCEPTED'
+      );
+    });
   });
 
   describe('Previous collaborators', () => {
@@ -381,6 +473,20 @@ context('Invites tests', () => {
       cy.visit('/');
       cy.contains('New Proposal').click();
       cy.get('[data-cy=call-list]').find('li:first-child').click();
+    });
+
+    it('Should describe email-only search without suggesting names', () => {
+      cy.get('[data-cy="add-participant-button"]').click();
+      cy.get('[data-cy="invite-user-autocomplete"] label').should(
+        'have.text',
+        'Search by email address'
+      );
+      cy.get('[data-cy="invite-user-autocomplete"]')
+        .should(
+          'contain.text',
+          'Search users by email address: ex. john@gmail.com'
+        )
+        .and('not.contain.text', 'Search users by name');
     });
 
     it('Should be able to add user by knowing exact email', function () {
@@ -509,11 +615,93 @@ context('Invites tests', () => {
       );
       cy.get(`[data-testid=accept-invite-btn-1]`).click();
       // Success snackbar and dialog closes
-      cy.get('.SnackbarItem-variantSuccess').should('exist');
+      cy.get('.notistack-MuiContent-success').should('exist');
       // Proposal should now be in the table after accepting
       cy.get('[data-cy="proposal-table"]').should(
         'contain.text',
         initialDBData.proposal.title
+      );
+    });
+  });
+
+  describe('Inviting data access users', () => {
+    // Not a seeded user: an email that already belongs to one is resolved by
+    // the selector and added as a data access user outright, so no invite is
+    // created.
+    const email = 'jane@example.com';
+
+    // Scoped twice over: the upcoming experiments table above this one also has
+    // a Proposal ID column, and the seed leaves user1 as PI on two accepted
+    // proposals, so neither the table nor the row can be left implicit.
+    const openDataAccessUsers = () =>
+      cy
+        .get('[data-cy="proposal-table"]')
+        .contains('tr', initialDBData.proposal.shortCode)
+        .find('[data-cy="view-data-access-users-icon"]')
+        .click();
+
+    beforeEach(function () {
+      cy.resetDB(true);
+      // DATA_ACCESS_USERS defaults to disabled, so it has to be turned on
+      // explicitly rather than assumed.
+      cy.updateFeature({
+        action: FeatureUpdateAction.ENABLE,
+        featureIds: [FeatureId.DATA_ACCESS_USERS],
+      });
+      cy.getAndStoreFeaturesEnabled().then(() => {
+        if (!featureFlags.getEnabledFeatures().get(FeatureId.EMAIL_INVITE)) {
+          this.skip();
+        }
+      });
+
+      // "View data access users" is only offered to the PI of a proposal whose
+      // public status is ACCEPTED, which needs the proposal submitted and its
+      // final status accepted. The seeded proposal is already all three —
+      // proposer_id 1 (user1), submitted, final_status ACCEPTED — so setting it
+      // up again here only earns a "Proposal has been submitted already".
+      cy.login('user1', initialDBData.roles.user);
+      cy.visit('/');
+      cy.finishedLoading();
+    });
+
+    it('PI should be able to invite a data access user by email', () => {
+      openDataAccessUsers();
+
+      cy.get('[data-cy="add-participant-button"]').click();
+      cy.get('[data-cy="invite-user-autocomplete"]').type(email);
+      cy.contains(`Invite ${email} via email`).should('exist');
+      cy.get('[data-cy="invite-user-autocomplete"]').type('{enter}');
+      cy.get('[data-cy="invite-user-submit-button"]').click();
+
+      cy.get('[data-cy="invites-chips"]').should('contain.text', email);
+
+      cy.get('[data-cy="save-data-access-users-modal"]').click();
+      cy.notification({
+        variant: 'success',
+        text: 'Data access users updated successfully!',
+      });
+
+      // Reopening reads the invite back off the proposal, so this is what
+      // proves it was persisted rather than only held in component state.
+      openDataAccessUsers();
+      cy.get('[data-cy="invites-chips"]').should('contain.text', email);
+      cy.get('[data-cy="close-data-access-users-modal"]').click();
+
+      // It should also reach the proposal summary, listed under data access
+      // users rather than co-proposers.
+      cy.get('[data-cy="proposal-table"]')
+        .contains('tr', initialDBData.proposal.shortCode)
+        .find('[data-testid="VisibilityIcon"]')
+        .click();
+
+      // The seeded proposal is notified, so it opens behind Comment/Proposal
+      // tabs and lands on Comment.
+      cy.contains('[role="tab"]', 'Proposal').click();
+
+      cy.get('[data-cy="questionary-details-view"]').should('exist');
+      cy.get('[data-cy="data-access-users-list"]').should(
+        'contain.text',
+        `${email} (invited)`
       );
     });
   });

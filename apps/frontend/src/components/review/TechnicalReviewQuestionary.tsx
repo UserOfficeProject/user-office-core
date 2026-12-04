@@ -88,6 +88,7 @@ export function createTechnicalReviewStub(
       submitted: false,
       users: [],
       coProposerInvites: [],
+      dataAccessInvites: [],
       samples: [],
       genericTemplates: [],
       commentForManagement: '',
@@ -179,9 +180,9 @@ export default function TechnicalReviewQuestionary(
 
   return (
     <>
-      <QuestionaryContext.Provider value={{ state, dispatch }}>
+      <QuestionaryContext value={{ state, dispatch }}>
         <Questionary title="Technical Review" previewMode={previewMode} />
-      </QuestionaryContext.Provider>
+      </QuestionaryContext>
     </>
   );
 }

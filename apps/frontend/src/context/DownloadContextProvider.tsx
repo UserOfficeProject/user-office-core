@@ -118,11 +118,19 @@ export enum PREPARE_DOWNLOAD_TYPE {
   XLSX_PROPOSAL,
   XLSX_FAP,
   XLSX_CALL_FAP,
+  XLSX_FAP_REVIEWS,
   XLSX_PROPOSAL_TECHNIQUE,
+  XLSX_MANAGEMENT_DECISION,
 }
+
+export type ReviewerProposalData = {
+  proposalPks: number[];
+  role: string | null;
+};
 
 export type DownloadOptions = {
   questionIds?: string;
+  reviewerProposals?: Record<number, number[]>;
 };
 
 export interface DownloadContextData {
@@ -173,6 +181,14 @@ function generateLink(
       const [fapId, callId] = params;
 
       return `/download/xlsx/fap/${fapId}/call/${callId}`;
+    case PREPARE_DOWNLOAD_TYPE.XLSX_FAP_REVIEWS: {
+      const [fapId, callId] = ids;
+      const reviewerProposals = encodeURIComponent(
+        JSON.stringify(options?.reviewerProposals ?? {})
+      );
+
+      return `/download/xlsx/fap_reviews/${fapId}/call/${callId}?reviewerProposals=${reviewerProposals}`;
+    }
     case PREPARE_DOWNLOAD_TYPE.ZIP_ATTACHMENT:
       if (!options?.questionIds) {
         throw new Error('Question ids are require');
@@ -183,6 +199,8 @@ function generateLink(
       return '/download/zip/proposal/' + ids;
     case PREPARE_DOWNLOAD_TYPE.ZIP_EXPERIMENT_SAFETY:
       return '/download/zip/experiment-safety/' + ids;
+    case PREPARE_DOWNLOAD_TYPE.XLSX_MANAGEMENT_DECISION:
+      return '/download/xlsx/management-decision/' + ids;
     default:
       throw new Error('Unknown type:' + type);
   }
@@ -281,11 +299,11 @@ export const DownloadContextProvider = ({
   };
 
   return (
-    <DownloadContext.Provider value={{ prepareDownload }}>
+    <DownloadContext value={{ prepareDownload }}>
       {children}
       {isLoggedIn && inProgress.length > 0 && (
         <DownloadMonitorDialog items={inProgress} cancel={cancelDownload} />
       )}
-    </DownloadContext.Provider>
+    </DownloadContext>
   );
 };

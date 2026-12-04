@@ -1,6 +1,5 @@
 import { Autocomplete, TextField, Typography } from '@mui/material';
 import Button from '@mui/material/Button';
-import PropTypes from 'prop-types';
 import React, { useContext, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -46,7 +45,7 @@ const FapSelectionComponent = ({
       options={fapOptions}
       isOptionEqualToValue={(option, value) => option.value === value.value}
       renderInput={(params) => (
-        <TextField {...params} label={t('Fap')} margin="none" />
+        <TextField {...params} label={t('FAP')} margin="none" />
       )}
       onChange={(_event, newValue) => {
         onChange(id, newValue?.value || null);
@@ -172,12 +171,6 @@ const AssignInstrumentsToCall = ({
       </ActionButtonContainer>
     </>
   );
-};
-
-AssignInstrumentsToCall.propTypes = {
-  assignInstrumentsToCall: PropTypes.func.isRequired,
-  callId: PropTypes.number.isRequired,
-  assignedInstruments: PropTypes.array,
 };
 
 export default AssignInstrumentsToCall;

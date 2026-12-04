@@ -136,6 +136,7 @@ export interface FapDataSource {
   updateTimeAllocation(
     fapId: number,
     proposalPk: number,
+    instrumentId: number,
     fapTimeAllocation: number | null
   ): Promise<FapProposal>;
   isChairOrSecretaryOfFap(userId: number, fapId: number): Promise<boolean>;
@@ -164,12 +165,17 @@ export interface FapDataSource {
     proposalPk: number,
     instrumentId?: number | null
   ): Promise<boolean>;
+  getInstrumentCodes(fapId: number, proposalPk: number): Promise<string>;
   setReviewerRank(
     fapReviewId: number,
     reviewerId: number,
     rank: number
   ): Promise<boolean>;
-  getFapReviewData(callId: number, fapId: number): Promise<FapReviewsRecord[]>;
+  getFapReviewData(
+    callId: number,
+    fapId: number,
+    instrumentId?: number | null
+  ): Promise<FapReviewsRecord[]>;
   submitFapMeetings(
     callId: number,
     fapId: number,

@@ -9,6 +9,7 @@ import { AllocationTimeUnitConverter } from '../config/base/allocationTimeUnitCo
 import { Tokens } from '../config/Tokens';
 import { CallDataSource } from '../datasources/CallDataSource';
 import { CoProposerClaimDataSource } from '../datasources/CoProposerClaimDataSource';
+import { DataAccessClaimDataSource } from '../datasources/DataAccessClaimDataSource';
 import {
   DataAccessUsersDataSource,
   UserWithInstitution,
@@ -16,6 +17,7 @@ import {
 import { ExperimentDataSource } from '../datasources/ExperimentDataSource';
 import { InstrumentDataSource } from '../datasources/InstrumentDataSource';
 import { ProposalDataSource } from '../datasources/ProposalDataSource';
+import { QuestionaryDataSource } from '../datasources/QuestionaryDataSource';
 import { SampleDataSource } from '../datasources/SampleDataSource';
 import { StatusDataSource } from '../datasources/StatusDataSource';
 import { TemplateDataSource } from '../datasources/TemplateDataSource';
@@ -29,11 +31,16 @@ import { Country } from '../models/Country';
 import { Experiment } from '../models/Experiment';
 import { Institution } from '../models/Institution';
 import { Proposal } from '../models/Proposal';
+import { areDependenciesSatisfied } from '../models/ProposalModelFunctions';
 import { Sample } from '../models/Sample';
+import { TemplateGroupId } from '../models/Template';
 import { Visit } from '../models/Visit';
-import { VisitRegistrationStatus } from '../models/VisitRegistration';
-import { WorkflowEngine } from '../workflowEngine';
+import {
+  VisitRegistration,
+  VisitRegistrationStatus,
+} from '../models/VisitRegistration';
 import proposalWorkflowEntity from './workflowEntities/proposal';
+import { startWorkflow } from './workflowHandler';
 
 export const QUEUE_NAME =
   (process.env.RABBITMQ_CORE_QUEUE_NAME as Queue) ||
@@ -86,6 +93,11 @@ type ExperimentMessageData = {
   instrument?: { id: number; name: string; shortCode: string };
 };
 
+type VisitRegistrationAnswerMessageData = {
+  questionNaturalKey: string;
+  value: unknown;
+};
+
 let rabbitMQCachedBroker: null | RabbitMQMessageBroker = null;
 
 export const getRabbitMQMessageBroker = async () => {
@@ -121,7 +133,7 @@ export function createListenToQueueHandler() {
   );
 }
 
-export const getProposalMessageData = async (proposal: Proposal) => {
+const buildProposalMessageData = async (proposal: Proposal) => {
   const userDataSource = container.resolve<UserDataSource>(
     Tokens.UserDataSource
   );
@@ -231,7 +243,21 @@ export const getProposalMessageData = async (proposal: Proposal) => {
     );
   }
 
+  return messageData;
+};
+
+export const getProposalMessageData = async (proposal: Proposal) => {
+  const messageData = await buildProposalMessageData(proposal);
+
   return JSON.stringify(messageData);
+};
+
+export const getProposalsMessageData = async (proposals: Proposal[]) => {
+  const proposalsMessageData = await Promise.all(
+    proposals.map(buildProposalMessageData)
+  );
+
+  return JSON.stringify(proposalsMessageData);
 };
 
 export const getExperimentMessageData = async (experiment: Experiment) => {
@@ -295,6 +321,75 @@ export const getExperimentMessageData = async (experiment: Experiment) => {
   return JSON.stringify(messageData);
 };
 
+export const getVisitMessageData = async (
+  visitRegistration: VisitRegistration
+) => {
+  const proposalDataSource = container.resolve<ProposalDataSource>(
+    Tokens.ProposalDataSource
+  );
+  const questionaryDataSource = container.resolve<QuestionaryDataSource>(
+    Tokens.QuestionaryDataSource
+  );
+  const templateDataSource = container.resolve<TemplateDataSource>(
+    Tokens.TemplateDataSource
+  );
+
+  const userDataSource = container.resolve<UserDataSource>(
+    Tokens.UserDataSource
+  );
+
+  const [proposal, visitor] = await Promise.all([
+    proposalDataSource.getProposalByVisitId(visitRegistration.visitId),
+    userDataSource.getUser(visitRegistration.userId),
+  ]);
+
+  if (!visitor) {
+    throw new Error(`Visitor with id ${visitRegistration.userId} not found`);
+  }
+
+  const proposalPayload = await getProposalMessageData(proposal);
+
+  const registrationAnswers: VisitRegistrationAnswerMessageData[] = [];
+  if (visitRegistration.registrationQuestionaryId !== null) {
+    const questionary = await questionaryDataSource.getQuestionary(
+      visitRegistration.registrationQuestionaryId
+    );
+    const template = questionary
+      ? await templateDataSource.getTemplate(questionary.templateId)
+      : null;
+
+    if (template?.groupId === TemplateGroupId.VISIT_REGISTRATION) {
+      const questionarySteps = await questionaryDataSource.getQuestionarySteps(
+        visitRegistration.registrationQuestionaryId
+      );
+
+      registrationAnswers.push(
+        ...questionarySteps.flatMap((step) =>
+          step.fields
+            .filter((field) =>
+              areDependenciesSatisfied(questionarySteps, field.question.id)
+            )
+            .map((field) => ({
+              questionNaturalKey: field.question.naturalKey,
+              value: field.value,
+            }))
+        )
+      );
+    }
+  }
+
+  const visitJsonMessage = JSON.stringify({
+    id: visitRegistration.id,
+    startAt: visitRegistration.startsAt,
+    endAt: visitRegistration.endsAt,
+    visitorId: visitor.oidcSub,
+    proposal: JSON.parse(proposalPayload),
+    registrationAnswers,
+  });
+
+  return visitJsonMessage;
+};
+
 export async function createPostToRabbitMQHandler() {
   const rabbitMQ = await getRabbitMQMessageBroker();
 
@@ -309,6 +404,11 @@ export async function createPostToRabbitMQHandler() {
   const coProposerClaimDataSource =
     container.resolve<CoProposerClaimDataSource>(
       Tokens.CoProposerClaimDataSource
+    );
+
+  const dataAccessClaimDataSource =
+    container.resolve<DataAccessClaimDataSource>(
+      Tokens.DataAccessClaimDataSource
     );
 
   const userDataSource = container.resolve<UserDataSource>(
@@ -327,6 +427,19 @@ export async function createPostToRabbitMQHandler() {
     }
 
     switch (event.type) {
+      case Event.PROPOSAL_STATUS_CHANGED_BY_USER: {
+        const jsonMessage = await getProposalsMessageData(
+          event.proposals.proposals
+        );
+        await rabbitMQ.sendMessageToExchange(
+          event.exchange || EXCHANGE_NAME,
+          event.type,
+          jsonMessage
+        );
+        break;
+      }
+      case Event.PROPOSAL_MANAGEMENT_DECISION_UPDATED:
+      case Event.PROPOSAL_MANAGEMENT_DECISION_SUBMITTED:
       case Event.PROPOSAL_CREATED:
       case Event.PROPOSAL_UPDATED:
       case Event.PROPOSAL_SUBMITTED:
@@ -367,6 +480,29 @@ export async function createPostToRabbitMQHandler() {
           const proposal = await proposalDataSource.get(claim.proposalPk);
           if (!proposal) {
             return;
+          }
+
+          const jsonMessage = await getProposalMessageData(proposal);
+          await rabbitMQ.sendMessageToExchange(
+            EXCHANGE_NAME,
+            Event.PROPOSAL_UPDATED,
+            jsonMessage
+          );
+        }
+
+        break;
+      }
+      case Event.PROPOSAL_DATA_ACCESS_INVITE_ACCEPTED: {
+        const { invite } = event;
+
+        const claims = await dataAccessClaimDataSource.findByInviteId(
+          invite.id
+        );
+
+        for (const claim of claims) {
+          const proposal = await proposalDataSource.get(claim.proposalPk);
+          if (!proposal) {
+            continue;
           }
 
           const jsonMessage = await getProposalMessageData(proposal);
@@ -495,7 +631,6 @@ export async function createPostToRabbitMQHandler() {
           break;
         }
 
-        const jsonMessage = await getExperimentMessageData(experiment);
         let rabbitMQVisitEventType = RABBITMQ_VISIT_EVENT_TYPE.VISIT_UPDATED;
         if (event.type === Event.VISIT_REGISTRATION_APPROVED) {
           rabbitMQVisitEventType = RABBITMQ_VISIT_EVENT_TYPE.VISIT_CREATED;
@@ -503,17 +638,21 @@ export async function createPostToRabbitMQHandler() {
           rabbitMQVisitEventType = RABBITMQ_VISIT_EVENT_TYPE.VISIT_DELETED;
         }
 
+        const visitJsonMessage = await getVisitMessageData(visitRegistration);
         await rabbitMQ.sendMessageToExchange(
           EXCHANGE_NAME,
           rabbitMQVisitEventType,
-          jsonMessage
+          visitJsonMessage
         );
 
+        const experimentJsonMessage =
+          await getExperimentMessageData(experiment);
         await rabbitMQ.sendMessageToExchange(
           EXCHANGE_NAME,
           Event.EXPERIMENT_UPDATED,
-          jsonMessage
+          experimentJsonMessage
         );
+
         break;
       }
       case Event.DATA_ACCESS_USERS_UPDATED: {
@@ -553,8 +692,6 @@ export async function createListenToRabbitMQHandler() {
     Tokens.VisitDataSource
   );
 
-  const workflowEngine = container.resolve(WorkflowEngine);
-
   const handleProposalWorkflowEngineChange = async (
     eventType: Event,
     proposalPk: number | null
@@ -563,11 +700,9 @@ export async function createListenToRabbitMQHandler() {
       throw new Error('Proposal id not found in the message');
     }
 
-    await workflowEngine.run(
-      {
-        event: eventType,
-        entities: [proposalPk],
-      },
+    await startWorkflow(
+      { type: eventType },
+      proposalPk,
       proposalWorkflowEntity
     );
   };

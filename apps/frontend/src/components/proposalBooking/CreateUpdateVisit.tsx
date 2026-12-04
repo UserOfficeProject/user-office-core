@@ -1,4 +1,4 @@
-import { Button, Typography } from '@mui/material';
+import { Box, Button, Typography } from '@mui/material';
 import { Form, Formik } from 'formik';
 import React, { useContext, useState } from 'react';
 import * as Yup from 'yup';
@@ -8,16 +8,24 @@ import ErrorMessage from 'components/common/ErrorMessage';
 import FormikUIAutocomplete from 'components/common/FormikUIAutocomplete';
 import UserManagementTable from 'components/common/UserManagementTable';
 import { FeatureContext } from 'context/FeatureContextProvider';
+import { UserContext } from 'context/UserContextProvider';
 import { BasicUserDetails, FeatureId, Invite } from 'generated/sdk';
 import { UserExperiment } from 'hooks/experiment/useUserExperiments';
 import useDataApiWithFeedback from 'utils/useDataApiWithFeedback';
 import { getFullUserName } from 'utils/user';
+import withConfirm, { WithConfirmProps } from 'utils/withConfirm';
 
 interface CreateUpdateVisitProps {
   event: UserExperiment;
   close: (updatedEvent: UserExperiment) => void;
 }
-function CreateUpdateVisit({ event, close }: CreateUpdateVisitProps) {
+
+function CreateUpdateVisit({
+  event,
+  close,
+  confirm,
+}: CreateUpdateVisitProps & WithConfirmProps) {
+  const { user } = useContext(UserContext);
   const { api } = useDataApiWithFeedback();
   const [visitInvites, setVisitInvites] = useState<Invite[]>(
     event.visit?.registrationInvites || []
@@ -25,9 +33,14 @@ function CreateUpdateVisit({ event, close }: CreateUpdateVisitProps) {
 
   const { visit } = event;
 
+  // editing an existing visit needs write rights; creating one needs create rights
+  const readonly = visit
+    ? !event.visitPerms.writeable
+    : !event.visitPerms.createable;
+
   const initialValues = {
     team: visit?.registrations.map((registration) => registration.user!) || [],
-    teamLeadUserId: visit?.teamLead.id || null,
+    teamLeadUserId: visit?.teamLead?.id || null,
     inviteEmails: visit?.registrationInvites || [],
   };
 
@@ -59,18 +72,42 @@ function CreateUpdateVisit({ event, close }: CreateUpdateVisitProps) {
       })}
       onSubmit={async (values): Promise<void> => {
         if (visit) {
-          api({ toastSuccessMessage: 'Visit updated' })
-            .updateVisit({
-              visitId: visit.id,
-              team: values.team.map((user) => user.id),
-              teamLeadUserId: values.teamLeadUserId,
-              inviteEmails: visitInvites.map((invite) => invite.email),
-            })
-            .then(({ updateVisit }) => {
-              if (updateVisit) {
-                close({ ...event, visit: updateVisit });
+          const afterConfirm = () => {
+            api({ toastSuccessMessage: 'Visit updated' })
+              .updateVisit({
+                visitId: visit.id,
+                team: values.team.map((user) => user.id),
+                teamLeadUserId: values.teamLeadUserId,
+                inviteEmails: visitInvites.map((invite) => invite.email),
+              })
+              .then(({ updateVisit }) => {
+                if (updateVisit) {
+                  close({ ...event, visit: updateVisit });
+                }
+              });
+          };
+
+          const teamLeadChanged = () => {
+            return (
+              user.id === visit.teamLead?.id &&
+              values.teamLeadUserId !== visit.teamLead?.id
+            );
+          };
+
+          if (teamLeadChanged()) {
+            confirm(
+              async () => {
+                afterConfirm();
+              },
+              {
+                title: 'Please Confirm',
+                description:
+                  'Changing the Team Lead means you will no longer be the team lead. Only the PI and Team Lead can change the visitor list.',
               }
-            });
+            )();
+          } else {
+            afterConfirm();
+          }
         } else {
           api({ toastSuccessMessage: 'Visit created' })
             .createVisit({
@@ -88,12 +125,13 @@ function CreateUpdateVisit({ event, close }: CreateUpdateVisitProps) {
     >
       {({ values, isSubmitting, setFieldValue }) => (
         <Form>
-          <Typography variant="h6">
+          <Typography variant="h6" sx={{ mb: 1 }}>
             {visit ? 'Update the visit' : 'Create new visit'}
           </Typography>
           <UserManagementTable
             title="Visitors"
-            addModalTitle="Add Visitors"
+            addModalTitle={readonly ? 'View Visitors' : 'Edit Visitors'}
+            readonly={readonly}
             setInvites={setVisitInvites}
             invites={visitInvites}
             setUsers={(team: BasicUserDetails[]) => {
@@ -101,24 +139,30 @@ function CreateUpdateVisit({ event, close }: CreateUpdateVisitProps) {
             }}
             users={values.team || []}
             allowInviteByEmail={allowInviteByEmail}
+            addButtonLabel="Add visitor"
+            addButtonTooltip="Add a visitor"
+            compact
           />
           <ErrorMessage name="team" />
 
-          <FormikUIAutocomplete
-            items={values.team.map((user) => ({
-              text: getFullUserName(user),
-              value: user.id,
-            }))}
-            label="Team lead"
-            name="teamLeadUserId"
-            InputProps={{
-              'data-cy': 'team-lead-user-dropdown',
-              margin: 'dense',
-            }}
-          />
-          <ErrorMessage name="teamLeadUserId" />
+          <Box sx={{ mt: 2 }}>
+            <FormikUIAutocomplete
+              items={values.team.map((user) => ({
+                text: getFullUserName(user, true),
+                value: user.id,
+              }))}
+              label="Team lead"
+              name="teamLeadUserId"
+              disabled={readonly}
+              InputProps={{
+                'data-cy': 'team-lead-user-dropdown',
+                margin: 'dense',
+              }}
+            />
+            <ErrorMessage name="teamLeadUserId" />
+          </Box>
 
-          <ActionButtonContainer>
+          <ActionButtonContainer sx={{ mt: 3 }}>
             <Button
               disabled={isSubmitting}
               variant="text"
@@ -127,7 +171,7 @@ function CreateUpdateVisit({ event, close }: CreateUpdateVisitProps) {
               Close
             </Button>
             <Button
-              disabled={isSubmitting}
+              disabled={isSubmitting || readonly}
               type="submit"
               data-cy="create-update-visit-button"
             >
@@ -140,4 +184,4 @@ function CreateUpdateVisit({ event, close }: CreateUpdateVisitProps) {
   );
 }
 
-export default CreateUpdateVisit;
+export default withConfirm(CreateUpdateVisit);

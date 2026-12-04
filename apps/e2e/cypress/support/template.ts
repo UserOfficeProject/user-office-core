@@ -28,15 +28,40 @@ import {
 
 import { getE2EApi } from './utils';
 
+const templatePaths: Record<string, string> = {
+  Proposal: '/ProposalTemplates',
+  'PDF (Proposal)': '/PdfTemplates/proposal',
+  'PDF (Experiment Safety)': '/PdfTemplates/experimentSafety',
+  'Sub Template': '/GenericTemplates',
+  'Sample declaration': '/SampleDeclarationTemplates',
+  Email: '/EmailTemplates',
+  'Shipment declaration templates': '/ShipmentDeclarationTemplates',
+  'Visit registration': '/VisitTemplates',
+};
+
 const navigateToTemplatesSubmenu = (submenuName: string) => {
+  cy.finishedLoading();
+
+  const submenuSelector = `[data-cy="officer-menu-items"] a[href="${templatePaths[submenuName]}"]`;
+
   cy.get('body').then(($body) => {
-    if ($body.find(`[aria-label='${submenuName}']`).length) {
-      cy.get(`[aria-label='${submenuName}']`).children().first().click();
-    } else {
-      cy.get('[aria-label="Templates"]').click();
-      cy.get(`[aria-label='${submenuName}']`).children().first().click();
+    if (!$body.find(submenuSelector).is(':visible')) {
+      cy.contains(
+        '[data-cy="officer-menu-items"] .MuiListItemButton-root',
+        'Templates'
+      ).click();
     }
   });
+
+  cy.get(submenuSelector)
+    .parents('.MuiCollapse-root')
+    .should(($panels) => {
+      for (const panel of $panels.toArray()) {
+        expect(panel).to.have.class('MuiCollapse-entered');
+      }
+    });
+
+  cy.get(submenuSelector).scrollIntoView().should('be.visible').click();
 };
 
 const createTopic = (
@@ -477,6 +502,36 @@ function createDynamicMultipleChoiceQuestion(
   closeQuestionsMenu();
 }
 
+function createDateTimeRangeQuestion(
+  question: string,
+  options?: {
+    key?: string;
+    firstTopic?: boolean;
+  }
+) {
+  openQuestionsMenu({
+    firstTopic: options?.firstTopic ?? true,
+  });
+
+  cy.contains('Add Date Time Range').click();
+
+  if (options?.key) {
+    cy.get('[data-cy=natural_key]').clear().type(options.key);
+  }
+
+  cy.get('[data-cy=question]').clear().type(question);
+
+  cy.contains('Save').click({ force: true });
+
+  cy.contains(question)
+    .parent()
+    .dragElement([{ direction: 'left', length: 1 }]);
+
+  cy.finishedLoading();
+
+  closeQuestionsMenu();
+}
+
 function createFileUploadQuestion(question: string, fileTypes: string[]) {
   openQuestionsMenu();
 
@@ -803,6 +858,11 @@ Cypress.Commands.add(
 Cypress.Commands.add(
   'createDynamicMultipleChoiceQuestion',
   createDynamicMultipleChoiceQuestion
+);
+
+Cypress.Commands.add(
+  'createDateTimeRangeQuestion',
+  createDateTimeRangeQuestion
 );
 
 Cypress.Commands.add('createFileUploadQuestion', createFileUploadQuestion);

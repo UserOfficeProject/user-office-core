@@ -13,8 +13,8 @@ import { getQuestionaryComponentDefinition } from './QuestionaryComponentRegistr
 import { StepView } from './StepView';
 
 export interface TableRowData {
-  label: JSX.Element | string | null;
-  value: JSX.Element | string | null;
+  label: React.ReactNode;
+  value: React.ReactNode;
 }
 export interface QuestionaryDetailsProps
   extends TableProps<(props: unknown) => ReactElement> {
@@ -22,7 +22,7 @@ export interface QuestionaryDetailsProps
   questionaryData?: Questionary; // If provided, it will be used instead of fetching the questionary
   additionalDetails?: Array<TableRowData>;
   title?: string;
-  answerRenderer?: (answer: Answer) => JSX.Element | null;
+  answerRenderer?: (answer: Answer) => React.ReactNode;
 }
 
 function QuestionaryDetails(props: QuestionaryDetailsProps) {
