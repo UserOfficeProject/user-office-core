@@ -2,6 +2,7 @@ import MaterialTable, {
   Action,
   Column,
   MaterialTableProps,
+  Options
 } from '@material-table/core';
 import { ScheduleSend } from '@mui/icons-material';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
@@ -22,11 +23,21 @@ import { getFullUserName } from 'utils/user';
 
 import ProposalPeopleSelectorModal from '../proposal/ProposalPeopleSelectorModal';
 
-export type UserManagementTableProps = {
+async function basicConvertToExtended< T extends BasicUserDetails>(user: BasicUserDetails){
+  return user as T;
+}
+
+export type TableColumn<T = any>= {
+  title: string;
+  field: keyof T | string;
+}
+
+export type UserManagementTableProps< T extends BasicUserDetails> = {
   /** Basic user details array to be shown in the table. */
-  users: BasicUserDetails[];
+  users: T[];
   /** Function for setting up the users. */
-  setUsers: (users: BasicUserDetails[]) => void;
+  convertUserToExtendedUser?: (user: BasicUserDetails) => Promise<T>;
+  setUsers: (users: T[]) => void;
   invites?: Invite[];
   setInvites?: (invites: Invite[]) => void;
   sx?: SxProps<Theme>;
@@ -35,21 +46,23 @@ export type UserManagementTableProps = {
   addButtonLabel?: string;
   addButtonTooltip?: string;
   addButtonPosition?: 'top' | 'bottom';
-  mtOptions?: MaterialTableProps<BasicUserDetails>['options'];
+  mtOptions?: Options<T>;
   compact?: boolean;
   /** Header shown at the top of the invite/selector modal */
   addModalTitle?: string;
   /** Disable the add button */
   disabled?: boolean;
   /** Custom actions to be passed to PeopleTable */
-  onUserAction?: (action: string, user: BasicUserDetails) => void;
+  onUserAction?: (action: string, user: T) => void;
   /** Additional excluded user IDs for invite flow */
   excludeUserIds?: number[];
   allowInviteByEmail?: boolean;
+  columnsToShow?: Column<T>[];
 };
 
-const UserManagementTable = ({
+const UserManagementTable = < T extends BasicUserDetails>({
   users,
+  convertUserToExtendedUser = basicConvertToExtended,
   setUsers,
   readonly,
   invites = [],
@@ -66,7 +79,13 @@ const UserManagementTable = ({
   onUserAction,
   excludeUserIds = [],
   allowInviteByEmail = false,
-}: UserManagementTableProps) => {
+  columnsToShow = [
+              { title: 'Firstname', field: 'firstname' },
+              { title: 'Lastname', field: 'lastname' },
+              { title: 'Preferred name', field: 'preferredname' },
+              { title: 'Institution', field: 'institution' },
+            ]
+}: UserManagementTableProps<T>) => {
   const theme = useTheme();
   const [modalOpen, setOpen] = useState(false);
   const currentUser = useContext(UserContext)?.user;
@@ -75,16 +94,24 @@ const UserManagementTable = ({
     setOpen(true);
   };
 
-  const removeUser = (user: BasicUserDetails) => {
+  const removeUser = async (user: T) => {
     const newUsers = users.filter((u) => u.id !== user.id);
     setUsers(newUsers);
   };
 
-  const handleAddParticipants = (props: {
+const handleAddParticipants = async (props: {
     users: BasicUserDetails[];
     invites: Invite[];
   }) => {
-    setUsers([...users, ...props.users]);
+    const extendedUsers = await Promise.all(
+      users.map((u) => convertUserToExtendedUser(u))
+    );
+    
+    const extendedUsers2 = await Promise.all(
+      props.users.map((u) => convertUserToExtendedUser(u))
+    );
+
+    setUsers([...extendedUsers, ...extendedUsers2]);
     setInvites?.([...invites, ...props.invites]);
     setOpen(false);
   };
@@ -96,7 +123,7 @@ const UserManagementTable = ({
   // material-table decides whether to render the actions column from the
   // registered actions, not from their `hidden` flag, so in readonly mode we
   // register none at all to drop the column altogether
-  const rowActions: Action<BasicUserDetails>[] = !!readonly
+  const rowActions: Action<T>[] = !!readonly
     ? []
     : [
         {
@@ -114,14 +141,15 @@ const UserManagementTable = ({
           tooltip: 'Set Principal Investigator',
           onClick: (
             event: React.MouseEvent<HTMLElement>,
-            rowData: BasicUserDetails | BasicUserDetails[]
+            rowData: T | T[]
           ) => {
             event.preventDefault();
 
-            return new Promise<void>(() => {
+            return new Promise<void>((resolve) => {
               const user = Array.isArray(rowData) ? rowData[0] : rowData;
               removeUser(user);
               onUserAction?.('setPrincipalInvestigator', user);
+              resolve();
             });
           },
         },
@@ -132,14 +160,14 @@ const UserManagementTable = ({
                 tooltip: 'Remove',
                 onClick: (
                   _event: React.MouseEvent<HTMLElement>,
-                  rowData: BasicUserDetails | BasicUserDetails[]
+                  rowData: T | T[]
                 ) => removeUser(Array.isArray(rowData) ? rowData[0] : rowData),
               },
             ]
           : []),
       ];
 
-  const editable: MaterialTableProps<BasicUserDetails>['editable'] =
+  const editable: MaterialTableProps<T>['editable'] =
     !!readonly || compact
       ? {}
       : {
@@ -150,19 +178,9 @@ const UserManagementTable = ({
             }),
         };
 
-  const columns: Column<BasicUserDetails>[] = compact
-    ? [
-        { title: 'Name', render: (user) => getFullUserName(user) },
-        { title: 'Institution', field: 'institution' },
-      ]
-    : [
-        { title: 'Firstname', field: 'firstname' },
-        { title: 'Lastname', field: 'lastname' },
-        { title: 'Preferred name', field: 'preferredname' },
-        { title: 'Institution', field: 'institution' },
-      ];
+  const columns: Column<T>[] = columnsToShow;
 
-  const tableOptions: MaterialTableProps<BasicUserDetails>['options'] = compact
+    const tableOptions: Options<T> = compact
     ? {
         showTitle: false,
         search: false,
@@ -281,7 +299,7 @@ const UserManagementTable = ({
           )}
           {addButtonAtTop && addButton}
         </Box>
-        <MaterialTable
+        <MaterialTable<T>
           data={users}
           columns={columns}
           options={{ ...tableOptions, ...mtOptions }}
