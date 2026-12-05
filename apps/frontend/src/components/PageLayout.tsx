@@ -151,7 +151,14 @@ const PageLayout = ({
             }}
           >
             {isTabletOrMobile && (
-              <Typography component="h1" variant="h6" color="inherit" noWrap>
+              <Typography
+                component="h1"
+                variant="h6"
+                noWrap
+                sx={{
+                  color: 'inherit',
+                }}
+              >
                 {header}
               </Typography>
             )}
