@@ -479,7 +479,6 @@ export default class PostgresUserDataSource implements UserDataSource {
             `CASE WHEN (${exactNames}) OR LOWER(??) = LOWER(?) OR LOWER(??) = LOWER(?) THEN 0 ELSE 1 END`,
             [...nameBindings, 'email', searchText, 'oidc_sub', searchText]
           );
-          query.orderBy('users.user_id');
         }
         if (sortField && sortDirection) {
           if (!fieldMap.hasOwnProperty(sortField)) {
@@ -488,6 +487,7 @@ export default class PostgresUserDataSource implements UserDataSource {
           sortField = fieldMap[sortField];
           query.orderByRaw(`LOWER(??::text) ${sortDirection}`, [sortField]);
         }
+        query.orderBy('users.user_id');
       })
       .then(
         (
