@@ -383,7 +383,7 @@ export default class PostgresUserDataSource implements UserDataSource {
     subtractUsers,
     sortField = 'created_at',
     sortDirection,
-    collaboratorSearch,
+    useUserSearchMode,
     includeUsers,
     preferredUserIds,
   }: UsersArgs): Promise<{ totalCount: number; users: BasicUserDetails[] }> {
@@ -394,7 +394,7 @@ export default class PostgresUserDataSource implements UserDataSource {
       .modify((query) => {
         if (searchText) {
           query.andWhere((qb) => {
-            if (collaboratorSearch) {
+            if (useUserSearchMode) {
               qb.where((names) => {
                 for (const term of searchText.trim().split(/\s+/)) {
                   names.andWhere((name) => {
@@ -434,7 +434,7 @@ export default class PostgresUserDataSource implements UserDataSource {
         if (includeUsers) {
           query.whereIn('users.user_id', includeUsers);
         }
-        if (collaboratorSearch && searchText) {
+        if (useUserSearchMode && searchText) {
           if (preferredUserIds?.length) {
             query.orderByRaw('CASE WHEN ?? = ANY(?::int[]) THEN 0 ELSE 1 END', [
               'users.user_id',

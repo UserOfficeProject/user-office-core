@@ -13,6 +13,11 @@ import invariant from 'tiny-warning';
 
 import { Option } from 'utils/utilTypes';
 
+import {
+  LISTBOX_MAX_HEIGHT,
+  ListboxWithLoadMore,
+  LoadMoreContext,
+} from './LoadMoreListbox';
 export type { AutocompleteRenderInputParams } from '@mui/material/Autocomplete';
 
 export interface AutocompleteProps<
@@ -105,6 +110,7 @@ type FormikUIAutocompleteProps = {
   multiple?: boolean;
   'data-cy'?: string;
   onChange?: (_: React.SyntheticEvent<Element, Event>, value: number) => void;
+  loadMore?: { hasMore: boolean; loading: boolean; onLoadMore: () => void };
 };
 
 const FormikUIAutocomplete = ({
@@ -118,59 +124,72 @@ const FormikUIAutocomplete = ({
   InputProps,
   TextFieldProps,
   multiple = false,
+  loadMore,
   ...props
 }: FormikUIAutocompleteProps) => {
   const [adornmentVisible, setAdornmentVisible] = useState(false);
   const options = items.map((item) => item.value);
 
   return (
-    <Field
-      id={name + '-input'}
-      name={name}
-      component={Autocomplete}
-      loading={loading}
-      // disable the autocomplete itself, not just the text field it renders,
-      // so the popup, clear button and keyboard interactions are off too
-      disabled={disabled}
-      multiple={multiple}
-      options={options}
-      noOptionsText={noOptionsText}
-      getOptionLabel={(option: number | string) => {
-        const foundOption = items.find((item) => item.value === option);
-
-        return foundOption?.text || '';
+    <LoadMoreContext.Provider
+      value={{
+        canLoadMore: !!loadMore?.hasMore,
+        isLoadingMore: !!loadMore?.loading,
+        onLoadMore: loadMore?.onLoadMore ?? (() => {}),
       }}
-      renderInput={(params: MUITextFieldProps) => (
-        <MuiTextField
-          {...params}
-          {...TextFieldProps}
-          label={label}
-          required={required}
-          disabled={disabled}
-          InputProps={{
-            ...params.InputProps,
-            ...InputProps,
-            endAdornment: (
-              <InputAdornment position="start">
-                {InputProps?.endAdornment && adornmentVisible
-                  ? InputProps.endAdornment
-                  : null}{' '}
-                {params.InputProps?.endAdornment}
-              </InputAdornment>
-            ),
-          }}
-          onFocus={() => {
-            setAdornmentVisible(true);
-          }}
-          onBlur={() => {
-            setAdornmentVisible(false);
-          }}
-        />
-      )}
-      ListboxProps={{ 'data-cy': props['data-cy'] + '-options' }}
-      data-cy={props['data-cy']}
-      {...(props.onChange && { onChange: props.onChange })}
-    />
+    >
+      <Field
+        id={name + '-input'}
+        name={name}
+        component={Autocomplete}
+        loading={loading}
+        // disable the autocomplete itself, not just the text field it renders,
+        // so the popup, clear button and keyboard interactions are off too
+        disabled={disabled}
+        multiple={multiple}
+        options={options}
+        noOptionsText={noOptionsText}
+        getOptionLabel={(option: number | string) => {
+          const foundOption = items.find((item) => item.value === option);
+
+          return foundOption?.text || '';
+        }}
+        renderInput={(params: MUITextFieldProps) => (
+          <MuiTextField
+            {...params}
+            {...TextFieldProps}
+            label={label}
+            required={required}
+            disabled={disabled}
+            InputProps={{
+              ...params.InputProps,
+              ...InputProps,
+              endAdornment: (
+                <InputAdornment position="start">
+                  {InputProps?.endAdornment && adornmentVisible
+                    ? InputProps.endAdornment
+                    : null}{' '}
+                  {params.InputProps?.endAdornment}
+                </InputAdornment>
+              ),
+            }}
+            onFocus={() => {
+              setAdornmentVisible(true);
+            }}
+            onBlur={() => {
+              setAdornmentVisible(false);
+            }}
+          />
+        )}
+        ListboxProps={{
+          'data-cy': props['data-cy'] + '-options',
+          ...(loadMore && { style: { maxHeight: LISTBOX_MAX_HEIGHT } }),
+        }}
+        {...(loadMore && { ListboxComponent: ListboxWithLoadMore })}
+        data-cy={props['data-cy']}
+        {...(props.onChange && { onChange: props.onChange })}
+      />
+    </LoadMoreContext.Provider>
   );
 };
 

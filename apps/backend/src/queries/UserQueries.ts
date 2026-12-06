@@ -16,9 +16,12 @@ import {
   UserRole,
   AuthJwtApiTokenPayload,
 } from '../models/User';
-import { UsersArgs } from '../resolvers/queries/UsersQuery';
+import { FindUsersArgs, UsersArgs } from '../resolvers/queries/UsersQuery';
 import { verifyToken } from '../utils/jwt';
 import { PaginationSortDirection } from '../utils/pagination';
+
+const DEFAULT_PAGE_SIZE = 20;
+const MAX_PAGE_SIZE = 100;
 
 @injectable()
 export default class UserQueries {
@@ -118,81 +121,171 @@ export default class UserQueries {
     return this.dataSource.checkEmailExist(email);
   }
 
-  @Authorized()
+  @Authorized([Roles.USER_OFFICER])
   async getAll(agent: UserWithRole | null, args: UsersArgs) {
-    if (this.userAuth.isApiToken(agent)) {
+    return this.listDirectory(args);
+  }
+
+  @Authorized()
+  async findAll(agent: UserWithRole | null, args: FindUsersArgs) {
+    if (!agent || this.userAuth.isApiToken(agent)) {
       return null;
     }
 
-    if (agent && this.userAuth.isUser(agent) && args.searchText?.trim()) {
-      const searchText = args.searchText.trim();
-      const features = await this.adminDataSource.getFeatures();
-      if (searchText.length < 3) {
-        return { totalCount: 0, users: [] };
-      }
+    const searchText = args.searchText?.trim() || undefined;
+    const pagedArgs = { ...args, first: this.toPageSize(args.first) };
 
-      if (
-        features.find((feature) => feature.id === FeatureId.EMAIL_SEARCH)
-          ?.isEnabled
-      ) {
-        const user = await this.dataSource.getBasicUserDetailsByEmail(
-          searchText,
-          UserRole.USER,
-          agent?.currentRole?.id
-        );
-        const matches =
-          user &&
-          user.email.toLowerCase() === searchText.toLowerCase() &&
-          !args.subtractUsers?.includes(user.id);
-
-        return {
-          totalCount: matches ? 1 : 0,
-          users: matches && !args.offset ? [user] : [],
-        };
-      }
-
-      const previousCollaborators =
-        await this.dataSource.getPreviousCollaborators(agent.id);
-
-      return this.dataSource.getUsers({
-        ...args,
-        searchText,
-        userRole: UserRole.USER,
-        first: Math.max(1, Math.min(args.first || 20, 20)),
-        collaboratorSearch: true,
-        preferredUserIds: previousCollaborators.users
-          .map((user) => user.id)
-          .filter((id) => id !== agent.id),
-      });
+    if (this.userAuth.isUserOfficer(agent)) {
+      return this.listDirectory(pagedArgs);
     }
 
-    const collaboratorSearch =
-      !!args.searchText && args.userRole === UserRole.USER;
-    const previousCollaborators =
-      collaboratorSearch && agent
-        ? await this.dataSource.getPreviousCollaborators(agent.id)
-        : null;
-    const userData = await this.dataSource.getUsers({
+    if (this.userAuth.isUser(agent)) {
+      return this.findAllForUser(agent, pagedArgs, searchText);
+    }
+
+    return this.findAllForOtherRoles(agent, pagedArgs, searchText);
+  }
+
+  /** Falls back to the default page size and never exceeds the maximum. */
+  private toPageSize(first?: number) {
+    if (!first) {
+      return DEFAULT_PAGE_SIZE;
+    }
+
+    return Math.max(1, Math.min(first, MAX_PAGE_SIZE));
+  }
+
+  /**
+   * Plain directory listing used by user officers and API tokens: no
+   * readability restriction, no email-only mode and no collaborator ranking.
+   */
+  private listDirectory(args: UsersArgs) {
+    const searchText = args.searchText?.trim() || undefined;
+
+    return this.dataSource.getUsers({
       ...args,
-      collaboratorSearch,
-      preferredUserIds: previousCollaborators?.users
-        .map((user) => user.id)
-        .filter((id) => id !== agent?.id),
+      searchText,
+      first: this.toPageSize(args.first),
+      useUserSearchMode: this.isUserSearchMode(args, searchText),
     });
+  }
 
-    const returnableUserIds = await this.userAuth.listReadableUsers(
-      agent,
-      userData.users.map((u) => u.id)
+  /**
+   * Search for regular users. Without search text they see only users they
+   * are allowed to read. With text they find anyone holding the user role:
+   * by exact email when email-only mode is on, otherwise by name (at least
+   * three characters) with their previous collaborators ranked first.
+   */
+  private async findAllForUser(
+    agent: UserWithRole,
+    args: UsersArgs,
+    searchText?: string
+  ) {
+    if (!searchText) {
+      return this.getReadableUsers(agent, args, searchText);
+    }
+
+    if (await this.isEmailSearchEnabled()) {
+      return this.findUserByEmail(agent, args, searchText, UserRole.USER);
+    }
+
+    if (searchText.length < 3) {
+      return { totalCount: 0, users: [] };
+    }
+
+    const previousCollaborators =
+      await this.dataSource.getPreviousCollaborators(agent.id);
+
+    return this.dataSource.getUsers({
+      ...args,
+      searchText,
+      userRole: UserRole.USER,
+      useUserSearchMode: true,
+      preferredUserIds: previousCollaborators.users
+        .map((user) => user.id)
+        .filter((id) => id !== agent.id),
+    });
+  }
+
+  /**
+   * Search for roles that are neither user officer nor regular user. Search
+   * text switches to an exact email lookup when email-only mode is on;
+   * everything else lists the requested role among the users the agent can
+   * read.
+   */
+  private async findAllForOtherRoles(
+    agent: UserWithRole,
+    args: UsersArgs,
+    searchText?: string
+  ) {
+    if (searchText && (await this.isEmailSearchEnabled())) {
+      return this.findUserByEmail(agent, args, searchText, args.userRole);
+    }
+
+    return this.getReadableUsers(agent, args, searchText);
+  }
+
+  /** User search mode matches names term by term, and applies to the user role only. */
+  private isUserSearchMode(args: UsersArgs, searchText?: string) {
+    return !!searchText && args.userRole === UserRole.USER;
+  }
+
+  /** Whether non-officers may only find users by their full email address. */
+  private async isEmailSearchEnabled() {
+    const features = await this.adminDataSource.getFeatures();
+
+    return features.some(
+      (feature) => feature.id === FeatureId.EMAIL_SEARCH && feature.isEnabled
     );
+  }
 
-    const returnableUsers = userData.users.filter((u) =>
-      returnableUserIds.includes(u.id)
+  /**
+   * Exact email lookup. A match must equal the search text ignoring case, not
+   * be excluded by subtractUsers and, except for regular users, be readable by
+   * the agent. The result holds at most one user, and none on later pages.
+   */
+  private async findUserByEmail(
+    agent: UserWithRole,
+    args: UsersArgs,
+    email: string,
+    role?: UserRole
+  ) {
+    const user = await this.dataSource.getBasicUserDetailsByEmail(
+      email,
+      role,
+      agent.currentRole?.id
+    );
+    const matches = !!(
+      user &&
+      user.email.toLowerCase() === email.toLowerCase() &&
+      !args.subtractUsers?.includes(user.id) &&
+      (this.userAuth.isUser(agent) ||
+        (await this.userAuth.canReadUser(agent, user.id)))
     );
 
     return {
-      totalCount: userData.totalCount,
-      users: returnableUsers,
+      totalCount: matches ? 1 : 0,
+      users: user && matches && !args.offset ? [user] : [],
     };
+  }
+
+  /**
+   * Lists users the agent may read. Restricted agents are limited in the query
+   * itself, so paging and totalCount only cover readable users.
+   */
+  private async getReadableUsers(
+    agent: UserWithRole,
+    args: UsersArgs,
+    searchText?: string
+  ) {
+    const readableUserIds = await this.userAuth.getReadableUserIds(agent);
+
+    return this.dataSource.getUsers({
+      ...args,
+      searchText,
+      useUserSearchMode: this.isUserSearchMode(args, searchText),
+      ...(readableUserIds && { includeUsers: readableUserIds }),
+    });
   }
 
   @Authorized([Roles.USER, Roles.USER_OFFICER])

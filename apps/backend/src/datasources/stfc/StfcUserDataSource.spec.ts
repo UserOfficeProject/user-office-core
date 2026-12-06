@@ -364,7 +364,7 @@ describe('Collaborator search', () => {
 
     const result = await userDataSource.getUsers({
       searchText: 'Alex',
-      collaboratorSearch: true,
+      useUserSearchMode: true,
       first: 20,
     });
 
@@ -411,7 +411,7 @@ describe('Collaborator search', () => {
 
     const result = await userDataSource.getUsers({
       searchText: 'Alex Smith',
-      collaboratorSearch: true,
+      useUserSearchMode: true,
       preferredUserIds: [1],
       first: 1,
     });
@@ -420,11 +420,57 @@ describe('Collaborator search', () => {
 
     const preferredNameResult = await userDataSource.getUsers({
       searchText: 'Smith Ally',
-      collaboratorSearch: true,
+      useUserSearchMode: true,
     });
     expect(preferredNameResult.users.map((user) => user.id)).toEqual([1]);
 
     search.mockRestore();
+    getUsers.mockReset();
+  });
+});
+
+describe('Paging and readable-user restriction', () => {
+  test('pages a plain search and keeps only the readable users', async () => {
+    const userDataSource = new StfcUserDataSource();
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const client = require('./UOWSClient').createUOWSClient();
+    const search = jest
+      .spyOn(client.basicPersonDetails, 'getBasicPersonDetails')
+      .mockResolvedValue([
+        { userNumber: '1', givenName: 'Alex', familyName: 'Smith' },
+        { userNumber: '2', givenName: 'Alex', familyName: 'Jones' },
+        { userNumber: '3', givenName: 'Alex', familyName: 'Brown' },
+        { userNumber: '4', givenName: 'Alex', familyName: 'Green' },
+      ]);
+
+    const result = await userDataSource.getUsers({
+      searchText: 'Alex',
+      includeUsers: [1, 2, 3],
+      first: 1,
+      offset: 1,
+    });
+
+    expect(result.users.map((user) => user.id)).toEqual([2]);
+    expect(result.totalCount).toBe(3);
+    search.mockRestore();
+  });
+
+  test('reports the database total and passes includeUsers when listing without search text', async () => {
+    const userDataSource = new StfcUserDataSource();
+    const postgres = jest.mocked(PostgresUserDataSource).mock.instances[0];
+    const getUsers = jest.mocked(postgres.getUsers);
+    getUsers.mockResolvedValue({ totalCount: 57, users: [] });
+
+    const result = await userDataSource.getUsers({
+      includeUsers: [1, 2],
+      first: 20,
+      offset: 20,
+    });
+
+    expect(getUsers).toHaveBeenCalledWith(
+      expect.objectContaining({ includeUsers: [1, 2], first: 20, offset: 20 })
+    );
+    expect(result.totalCount).toBe(57);
     getUsers.mockReset();
   });
 });

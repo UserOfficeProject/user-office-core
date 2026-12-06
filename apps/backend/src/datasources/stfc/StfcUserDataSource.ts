@@ -582,17 +582,19 @@ export class StfcUserDataSource implements UserDataSource {
     first,
     offset,
     subtractUsers,
-    collaboratorSearch,
+    useUserSearchMode,
+    includeUsers,
     preferredUserIds,
   }: UsersArgs): Promise<{ totalCount: number; users: BasicUserDetails[] }> {
     let userDetails: BasicUserDetails[] = [];
+    let databaseTotalCount = 0;
 
     if (searchText) {
       userDetails = [];
 
       const terms = searchText.trim().split(/\s+/);
       const searchVariants =
-        collaboratorSearch && terms.length > 1
+        useUserSearchMode && terms.length > 1
           ? [...new Set([searchText, ...terms.slice(0, 3)])]
           : [searchText];
       const results = await Promise.all(
@@ -624,7 +626,7 @@ export class StfcUserDataSource implements UserDataSource {
         toEssBasicUserDetails(person)
       );
 
-      if (collaboratorSearch) {
+      if (useUserSearchMode) {
         const search = searchText.trim().toLowerCase();
         const searchTerms = search.split(/\s+/);
         userDetails = userDetails.filter(
@@ -649,15 +651,22 @@ export class StfcUserDataSource implements UserDataSource {
         const usersToRemove = new Set(subtractUsers);
         userDetails = userDetails.filter((user) => !usersToRemove.has(user.id));
       }
+
+      if (includeUsers) {
+        const usersToKeep = new Set(includeUsers);
+        userDetails = userDetails.filter((user) => usersToKeep.has(user.id));
+      }
     } else {
-      const { users } = await postgresUserDataSource.getUsers({
+      const { users, totalCount } = await postgresUserDataSource.getUsers({
         searchText: undefined,
         first: first,
         offset: offset,
         userRole: undefined,
         subtractUsers: subtractUsers,
+        includeUsers,
         sortDirection: PaginationSortDirection.asc,
       });
+      databaseTotalCount = totalCount;
 
       if (users[0]) {
         const userNumbers: string[] = users.map((record) => String(record.id));
@@ -683,7 +692,7 @@ export class StfcUserDataSource implements UserDataSource {
         user.email.toLowerCase() === search ||
         user.oidcSub?.toLowerCase() === search);
     const sortedUsers = userDetails.sort((firstUser, secondUser) => {
-      if (collaboratorSearch) {
+      if (useUserSearchMode) {
         const preferredDifference =
           Number(preferredIds.has(secondUser.id)) -
           Number(preferredIds.has(firstUser.id));
@@ -699,10 +708,10 @@ export class StfcUserDataSource implements UserDataSource {
     });
 
     return {
-      users: collaboratorSearch
+      users: searchText
         ? sortedUsers.slice(offset ?? 0, (offset ?? 0) + (first ?? 20))
         : sortedUsers,
-      totalCount: sortedUsers.length,
+      totalCount: searchText ? sortedUsers.length : databaseTotalCount,
     };
   }
 

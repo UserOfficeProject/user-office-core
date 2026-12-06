@@ -31,6 +31,7 @@ import {
   BasicUserDetailsFragment,
   PaginationSortDirection,
 } from 'generated/sdk';
+import { useCheckAccess } from 'hooks/common/useCheckAccess';
 import { useDataApi } from 'hooks/common/useDataApi';
 import { setSortDirectionOnSortField } from 'utils/helperFunctions';
 import { tableIcons } from 'utils/materialIcons';
@@ -91,10 +92,11 @@ const localColumns = [
 
 async function getUserByEmail(
   email: string,
-  api: () => ReturnType<typeof getSdk>
+  api: () => ReturnType<typeof getSdk>,
+  requiredRole?: UserRole
 ) {
   return api()
-    .getBasicUserDetailsByEmail({ email: email, role: UserRole.USER })
+    .getBasicUserDetailsByEmail({ email: email, role: requiredRole })
     .then((user: GetBasicUserDetailsByEmailQuery) => {
       const userDetails = user?.basicUserDetailsByEmail;
 
@@ -169,6 +171,7 @@ const PeopleTable = ({
   )?.isEnabled;
 
   const api = useDataApi();
+  const isUserOfficer = useCheckAccess([UserRole.USER_OFFICER]);
   const [currentPageIds, setCurrentPageIds] = useState<number[]>([]);
   const [invitedUsers, setInvitedUsers] = useState<BasicUserDetails[]>([]);
   const [tableEmails, setTableEmails] = useState<string[]>([]);
@@ -269,24 +272,35 @@ const PeopleTable = ({
     new Promise<QueryResult<BasicUserDetailsWithRole>>((resolve, reject) => {
       try {
         const [orderBy] = tableQuery.orderByCollection;
-        api()
-          .getUsers({
-            first: tableQuery.pageSize,
-            offset: tableQuery.page * tableQuery.pageSize,
-            subtractUsers: query.subtractUsers,
-            userRole: query.userRole,
-            sortField: orderBy?.orderByField,
-            sortDirection:
-              orderBy?.orderDirection == PaginationSortDirection.ASC
-                ? PaginationSortDirection.ASC
-                : orderBy?.orderDirection == PaginationSortDirection.DESC
-                  ? PaginationSortDirection.DESC
-                  : undefined,
-            searchText: persistUrlQueryParams
-              ? searchParams.get('search') ?? tableQuery.search
-              : tableQuery.search,
-          })
-          .then(({ users }) => {
+        const searchText = persistUrlQueryParams
+          ? searchParams.get('search') ?? tableQuery.search
+          : tableQuery.search;
+        const page = {
+          first: tableQuery.pageSize,
+          offset: tableQuery.page * tableQuery.pageSize,
+          subtractUsers: query.subtractUsers,
+          userRole: query.userRole,
+          searchText,
+        };
+        const fetchUsers = isUserOfficer
+          ? api()
+              .getUsers({
+                ...page,
+                sortField: orderBy?.orderByField,
+                sortDirection:
+                  orderBy?.orderDirection == PaginationSortDirection.ASC
+                    ? PaginationSortDirection.ASC
+                    : orderBy?.orderDirection == PaginationSortDirection.DESC
+                      ? PaginationSortDirection.DESC
+                      : undefined,
+              })
+              .then(({ users }) => users)
+          : api()
+              .findUsers(page)
+              .then(({ findUsers }) => findUsers);
+
+        fetchUsers
+          .then((users) => {
             const filteredData = data
               ? data.filter((user) =>
                   tableQuery.search
@@ -359,7 +373,13 @@ const PeopleTable = ({
         onSubmit={async (values, { setFieldError, setFieldValue }) => {
           // If there is an email and it has not already been searched
           if (values.email && !tableEmails.includes(values.email)) {
-            const userDetails = await getUserByEmail(values.email, api);
+            // Pickers that assign a role (reviewer, instrument scientist) must
+            // find anyone, since people do not hold that role before they are added.
+            const userDetails = await getUserByEmail(
+              values.email,
+              api,
+              userRole ? undefined : UserRole.USER
+            );
 
             if (!userDetails) {
               setFieldError('email', 'No user found for the given email');

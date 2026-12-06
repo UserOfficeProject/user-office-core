@@ -25,6 +25,7 @@ import {
   InstrumentFragment,
   UserRole,
 } from 'generated/sdk';
+import { usePagedUserOptions } from 'hooks/user/usePagedUserOptions';
 import useDataApiWithFeedback from 'utils/useDataApiWithFeedback';
 import { getFullUserName, getFullUserNameWithEmail } from 'utils/user';
 import withConfirm, { WithConfirmType } from 'utils/withConfirm';
@@ -46,8 +47,23 @@ const CreateUpdateInstrument = ({
   )?.isEnabled;
   const { t } = useTranslation();
   const { api, isExecutingCall } = useDataApiWithFeedback();
-  const [usersData, setUsersData] = useState(
-    instrument?.instrumentContact ? [instrument?.instrumentContact] : []
+  const {
+    users: usersData,
+    loading: isLoadingUsers,
+    load: loadUsers,
+    loadMore: loadMoreUsers,
+    hasMore: hasMoreUsers,
+  } = usePagedUserOptions<BasicUserDetailsFragment>(
+    async (searchText, offset) => {
+      const { users } = await api().getUsers({
+        userRole: UserRole.INSTRUMENT_SCIENTIST,
+        searchText,
+        offset,
+      });
+
+      return { users: users?.users ?? [], totalCount: users?.totalCount ?? 0 };
+    },
+    instrument?.instrumentContact ? [instrument.instrumentContact] : []
   );
   const [isReviewerUpdateChecked, setIsReviewerUpdateChecked] = useState(false);
 
@@ -65,13 +81,9 @@ const CreateUpdateInstrument = ({
 
   useEffect(() => {
     if (!isUserSurnameSearchEnabled) {
-      api()
-        .getUsers({ userRole: UserRole.INSTRUMENT_SCIENTIST })
-        .then((data) => {
-          setUsersData(data.users?.users || []);
-        });
+      loadUsers();
     }
-  }, [isUserSurnameSearchEnabled, api]);
+  }, [isUserSurnameSearchEnabled, loadUsers]);
 
   const findUserBySurname = async (
     value: string,
@@ -82,23 +94,16 @@ const CreateUpdateInstrument = ({
     }
 
     try {
-      await api()
-        .getUsers({
-          userRole: UserRole.INSTRUMENT_SCIENTIST,
-          searchText: value,
-        })
-        .then((data) => {
-          if (data.users?.totalCount == 0) {
-            setFieldError(
-              'surname',
-              'No ' +
-                i18n.format(t('instrumentSci'), 'plural') +
-                ' found with that surname'
-            );
-          } else {
-            setUsersData(data.users?.users || []);
-          }
-        });
+      const page = await loadUsers(value);
+
+      if (page.totalCount == 0) {
+        setFieldError(
+          'surname',
+          'No ' +
+            i18n.format(t('instrumentSci'), 'plural') +
+            ' found with that surname'
+        );
+      }
     } catch {
       close(null);
     }
@@ -311,7 +316,7 @@ const CreateUpdateInstrument = ({
             name="managerUserId"
             label={t('Instrument Contact')}
             noOptionsText="No one"
-            items={usersData
+            items={[...usersData]
               .sort(
                 (a: BasicUserDetailsFragment, b: BasicUserDetailsFragment) =>
                   a.firstname > b.firstname ? 1 : -1
@@ -322,6 +327,11 @@ const CreateUpdateInstrument = ({
               }))}
             data-cy="instrument-contact"
             required
+            loadMore={{
+              hasMore: hasMoreUsers,
+              loading: isLoadingUsers,
+              onLoadMore: loadMoreUsers,
+            }}
           />
 
           {instrument &&

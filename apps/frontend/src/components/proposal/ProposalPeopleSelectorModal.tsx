@@ -2,9 +2,11 @@ import { Info } from '@mui/icons-material';
 import AddIcon from '@mui/icons-material/Add';
 import {
   Autocomplete,
+  Box,
   Button,
   CircularProgress,
   DialogContent,
+  FormHelperText,
   IconButton,
   MenuItem,
   TextField,
@@ -18,8 +20,14 @@ import React, {
   useState,
 } from 'react';
 
+import {
+  LISTBOX_MAX_HEIGHT,
+  ListboxWithLoadMore,
+  LoadMoreContext,
+} from 'components/common/LoadMoreListbox';
 import StyledDialog from 'components/common/StyledDialog';
 import { FeatureContext } from 'context/FeatureContextProvider';
+import { UserContext } from 'context/UserContextProvider';
 import { BasicUserDetails, FeatureId, Invite, UserRole } from 'generated/sdk';
 import { useDataApi } from 'hooks/common/useDataApi';
 import { isValidEmail, ValidEmailAddress } from 'utils/net';
@@ -61,6 +69,7 @@ const categorizeSelectedItems = (items: UserOrEmail[]) => ({
 });
 
 const MIN_SEARCH_LENGTH = 3;
+const SEARCH_PAGE_SIZE = 20;
 
 function ProposalPeopleSelectorModal({
   modalOpen,
@@ -77,72 +86,101 @@ function ProposalPeopleSelectorModal({
   const api = useDataApi();
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(false);
-  const [options, setOptions] = useState<BasicUserDetails[]>([]);
-  const [exactEmailMatch, setExactEmailMatch] = useState<
-    BasicUserDetails | undefined
+  const [searchOptions, setSearchOptions] = useState<BasicUserDetails[]>([]);
+  const [searchTotalCount, setSearchTotalCount] = useState(0);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [previousCollaborators, setPreviousCollaborators] = useState<
+    BasicUserDetails[] | null
   >();
+  const [exactEmailMatch, setExactEmailMatch] =
+    useState<BasicUserDetails | null>();
   const [selectedItems, setSelectedItems] = useState<UserOrEmail[]>(preset);
   const isPendingSearch = useRef(false);
   const searchVersion = useRef(0);
   const featureContext = useContext(FeatureContext);
-  const isEmailSearchOnly = !!featureContext.featuresMap.get(
-    FeatureId.EMAIL_SEARCH
-  )?.isEnabled;
+  const { currentRole } = useContext(UserContext);
+  const isEmailSearchOnly =
+    currentRole !== UserRole.USER_OFFICER &&
+    !!featureContext.featuresMap.get(FeatureId.EMAIL_SEARCH)?.isEnabled;
+  const canInviteUnmatchedEmail =
+    allowInviteByEmail &&
+    !!featureContext.featuresMap.get(FeatureId.EMAIL_INVITE)?.isEnabled &&
+    exactEmailMatch === null;
+  const excludedInviteEmails = [
+    ...(excludeEmails ?? []),
+    ...categorizeSelectedItems(selectedItems).invites,
+  ].map((email) => email.toLowerCase());
 
   const labelText = isEmailSearchOnly
-    ? 'Enter a full email address'
+    ? 'Collaborator name or full email address'
     : 'Name, email or username';
+
+  const searchText = query.trim();
+  const isEmailQuery = isValidEmail(query);
+  const isNameQuery =
+    searchText.length >= MIN_SEARCH_LENGTH && !searchText.includes('@');
+  const showPreviousCollaborators =
+    !searchText || (isEmailSearchOnly && isNameQuery);
+  const shouldSearchUsers = isEmailQuery || (!isEmailSearchOnly && isNameQuery);
+  const isSearchingUsers =
+    shouldSearchUsers && (loading || isPendingSearch.current);
+  const showLocalMatches =
+    showPreviousCollaborators || (isNameQuery && isSearchingUsers);
+  const nameTerms = searchText ? searchText.toLowerCase().split(/\s+/) : [];
+  const options = showLocalMatches
+    ? (previousCollaborators ?? []).filter(
+        (user) =>
+          !excludeUserIds?.includes(user.id) &&
+          !selectedItems.some(
+            (item) => typeof item !== 'string' && item.id === user.id
+          ) &&
+          nameTerms.every((term) =>
+            [user.firstname, user.preferredname, user.lastname].some((name) =>
+              name?.toLowerCase().includes(term)
+            )
+          )
+      )
+    : searchOptions;
+  const isLoading = showPreviousCollaborators
+    ? previousCollaborators === undefined
+    : isSearchingUsers;
+  const canLoadMore =
+    !showLocalMatches &&
+    !isEmailQuery &&
+    !isSearchingUsers &&
+    searchOptions.length < searchTotalCount;
+
+  useEffect(() => {
+    if (!modalOpen) {
+      setPreviousCollaborators(undefined);
+
+      return;
+    }
+
+    let active = true;
+    api()
+      .getPreviousCollaborators()
+      .then(({ previousCollaborators }) => {
+        if (active) {
+          setPreviousCollaborators(previousCollaborators?.users ?? []);
+        }
+      })
+      .catch(() => {
+        // useDataApi reports the request error to the user.
+        if (active) {
+          setPreviousCollaborators(null);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [api, modalOpen]);
 
   const fetchUserSearchResults = useCallback(
     async (version: number) => {
-      setExactEmailMatch(undefined);
-
-      if (!query.trim().length) {
-        const excludedUserIds = [
-          ...(excludeUserIds ?? []),
-          ...categorizeSelectedItems(selectedItems).users.map(
-            (user) => user.id
-          ),
-        ];
-
-        try {
-          const { previousCollaborators } =
-            await api().getPreviousCollaborators({
-              subtractUsers: excludedUserIds,
-            });
-          if (version === searchVersion.current) {
-            setOptions(previousCollaborators?.users || []);
-          }
-        } catch {
-          if (version === searchVersion.current) {
-            setOptions([]);
-          }
-        } finally {
-          if (version === searchVersion.current) {
-            isPendingSearch.current = false;
-            setLoading(false);
-          }
-        }
-
-        return;
-      }
-
-      if (
-        query.trim().length < MIN_SEARCH_LENGTH ||
-        (query.includes('@') && !isValidEmail(query))
-      ) {
-        setOptions([]);
-        setLoading(false);
-        isPendingSearch.current = false;
-
-        return;
-      }
-
-      setOptions([]);
-      setLoading(true);
       try {
         if (isValidEmail(query)) {
-          setExactEmailMatch(undefined);
           const { basicUserDetailsByEmail } =
             await api().getBasicUserDetailsByEmail({
               email: query,
@@ -160,15 +198,10 @@ function ProposalPeopleSelectorModal({
               .concat(excludeUserIds ?? [])
               .includes(basicUserDetailsByEmail.id);
 
-          if (userAlreadyExists === false) {
-            setExactEmailMatch(basicUserDetailsByEmail || undefined);
+          if (!userAlreadyExists) {
+            setExactEmailMatch(basicUserDetailsByEmail ?? null);
           }
         } else {
-          if (isEmailSearchOnly) {
-            // Disallow partial name search
-            return;
-          }
-
           const excludedUserIds = [
             ...(excludeUserIds ?? []),
             ...categorizeSelectedItems(selectedItems).users.map(
@@ -176,20 +209,22 @@ function ProposalPeopleSelectorModal({
             ),
           ];
 
-          const { users } = await api().getUsers({
+          const { findUsers } = await api().findUsers({
             subtractUsers: excludedUserIds,
             searchText: query,
             userRole: UserRole.USER,
-            first: 20,
+            first: SEARCH_PAGE_SIZE,
           });
 
           if (version === searchVersion.current) {
-            setOptions(users?.users || []);
+            setSearchOptions(findUsers?.users || []);
+            setSearchTotalCount(findUsers?.totalCount ?? 0);
           }
         }
       } catch {
         if (version === searchVersion.current) {
-          setOptions([]);
+          setSearchOptions([]);
+          setSearchTotalCount(0);
         }
       } finally {
         if (version === searchVersion.current) {
@@ -198,19 +233,50 @@ function ProposalPeopleSelectorModal({
         }
       }
     },
-    [api, query, excludeUserIds, selectedItems, isEmailSearchOnly]
+    [api, query, excludeUserIds, selectedItems]
   );
+
+  const loadMoreSearchResults = async () => {
+    const version = searchVersion.current;
+    setLoadingMore(true);
+    try {
+      const { findUsers } = await api().findUsers({
+        subtractUsers: [
+          ...(excludeUserIds ?? []),
+          ...categorizeSelectedItems(selectedItems).users.map(
+            (user) => user.id
+          ),
+        ],
+        searchText: query,
+        userRole: UserRole.USER,
+        first: SEARCH_PAGE_SIZE,
+        offset: searchOptions.length,
+      });
+
+      if (version === searchVersion.current) {
+        setSearchOptions((previous) => [
+          ...previous,
+          ...(findUsers?.users ?? []).filter(
+            (user) => !previous.some((option) => option.id === user.id)
+          ),
+        ]);
+        setSearchTotalCount(findUsers?.totalCount ?? 0);
+      }
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   // Debounce effect for search queries
   useEffect(() => {
-    if (!modalOpen) {
+    if (!modalOpen || !shouldSearchUsers) {
       return;
     }
 
     const version = ++searchVersion.current;
     isPendingSearch.current = true;
     setLoading(true);
-    setOptions([]);
+    setSearchOptions([]);
     setExactEmailMatch(undefined);
 
     const debounceFetch = setTimeout(
@@ -222,30 +288,21 @@ function ProposalPeopleSelectorModal({
       clearTimeout(debounceFetch);
       searchVersion.current++;
     };
-  }, [modalOpen, fetchUserSearchResults]);
+  }, [modalOpen, shouldSearchUsers, fetchUserSearchResults]);
 
   const addToSelectedItems = (user: UserOrEmail) => {
     setSelectedItems((prev) => (multiple ? [...prev, user] : [user]));
 
     setExactEmailMatch(undefined);
-    setOptions([]);
+    setSearchOptions([]);
     setQuery('');
   };
 
   const addValidEmailToSelection = (email: string) => {
-    if (isValidEmail(email)) {
+    if (canInviteUnmatchedEmail && email === query && isValidEmail(email)) {
       const lowerCaseEmail = email.toLowerCase();
 
-      /*
-       * Duplicate invites are still possible at this point, as invites are
-       * not fetched and therefore do not go through the associated duplicate
-       * filtering.
-       */
-      if (
-        excludeEmails
-          ?.concat(categorizeSelectedItems(selectedItems).invites)
-          .includes(lowerCaseEmail)
-      ) {
+      if (excludedInviteEmails.includes(lowerCaseEmail)) {
         return;
       }
 
@@ -307,7 +364,7 @@ function ProposalPeopleSelectorModal({
     ) {
       event.preventDefault();
 
-      if (isPendingSearch.current) {
+      if (isLoading) {
         return;
       }
 
@@ -316,7 +373,7 @@ function ProposalPeopleSelectorModal({
         setExactEmailMatch(undefined);
       } else if (options.length === 1) {
         addToSelectedItems(options[0]);
-      } else if (isValidEmail(query) && !isEmailSearchOnly) {
+      } else if (canInviteUnmatchedEmail) {
         addValidEmailToSelection(query);
       }
     }
@@ -330,8 +387,6 @@ function ProposalPeopleSelectorModal({
   const getOptionKey = (option: UserOrEmail) =>
     isValidEmail(option) ? option : option.id;
 
-  const isLoading = loading || isPendingSearch.current;
-
   return (
     <StyledDialog
       open={modalOpen}
@@ -344,9 +399,8 @@ function ProposalPeopleSelectorModal({
           <Tooltip
             title={
               <span>
-                Click to see your previous collaborators or start typing to
-                search by email address. Click a user to add them to the
-                proposal.
+                Search previous collaborators by name. Enter a full email
+                address to find someone else.
               </span>
             }
           >
@@ -358,120 +412,122 @@ function ProposalPeopleSelectorModal({
       }
       data-cy="participant-selector"
     >
-      <DialogContent
-        dividers
-        sx={{ display: 'flex', flexDirection: 'row', gap: 2 }}
-      >
-        <Autocomplete
-          multiple={multiple}
-          fullWidth
-          clearOnBlur={false}
-          options={options}
-          loading={isLoading}
-          getOptionLabel={getOptionLabel}
-          filterOptions={(availableOptions) => availableOptions}
-          inputValue={multiple ? query : undefined}
-          value={
-            multiple
-              ? selectedItems
-              : selectedItems.length
-                ? selectedItems[0]
-                : undefined
-          }
-          onChange={(_, newValue) =>
-            setSelectedItems(
-              newValue
-                ? multiple
-                  ? (newValue as UserOrEmail[])
-                  : [newValue as UserOrEmail]
-                : []
-            )
-          }
-          filterSelectedOptions
-          onInputChange={(_, newValue) => {
-            if (newValue !== query) {
-              searchVersion.current++;
-              isPendingSearch.current = true;
-              setOptions([]);
-              setExactEmailMatch(undefined);
-              setQuery(newValue);
-            }
-          }}
-          onKeyDown={handleKeyDown}
-          data-cy="invite-user-autocomplete"
-          renderInput={(params) => (
-            <TextField
-              {...params}
-              label={labelText}
-              helperText={
-                isEmailSearchOnly
-                  ? undefined
-                  : 'Enter at least 3 characters of a name, or a full email address or username.'
-              }
-              variant="outlined"
-              onKeyDown={(event: React.KeyboardEvent<HTMLInputElement>) => {
-                if (event.key === 'Backspace') {
-                  event.stopPropagation();
-                }
-              }}
-              InputProps={{
-                ...params.InputProps,
-                endAdornment: (
-                  <>
-                    {isLoading && (
-                      <CircularProgress color="inherit" size={20} />
-                    )}
-                    {params.InputProps.endAdornment}
-                  </>
-                ),
-              }}
-            />
-          )}
-          renderOption={(props, option) => (
-            <MenuItem {...props} key={getOptionKey(option)}>
-              {getOptionLabel(option)}
-            </MenuItem>
-          )}
-          noOptionsText={
-            !isLoading ? (
-              <NoOptionsText
-                query={query}
-                onAddEmail={(email) =>
-                  allowInviteByEmail
-                    ? addValidEmailToSelection(email)
+      <DialogContent dividers>
+        <Box sx={{ display: 'flex', gap: 2 }}>
+          <LoadMoreContext.Provider
+            value={{
+              canLoadMore,
+              isLoadingMore: loadingMore,
+              onLoadMore: loadMoreSearchResults,
+            }}
+          >
+            <Autocomplete
+              ListboxComponent={ListboxWithLoadMore}
+              ListboxProps={{ style: { maxHeight: LISTBOX_MAX_HEIGHT } }}
+              multiple={multiple}
+              fullWidth
+              clearOnBlur={false}
+              options={options}
+              loading={isLoading}
+              getOptionLabel={getOptionLabel}
+              filterOptions={(availableOptions) => availableOptions}
+              inputValue={multiple ? query : undefined}
+              value={
+                multiple
+                  ? selectedItems
+                  : selectedItems.length
+                    ? selectedItems[0]
                     : undefined
+              }
+              onChange={(_, newValue) =>
+                setSelectedItems(
+                  newValue
+                    ? multiple
+                      ? (newValue as UserOrEmail[])
+                      : [newValue as UserOrEmail]
+                    : []
+                )
+              }
+              filterSelectedOptions
+              onInputChange={(_, newValue) => {
+                if (newValue !== query) {
+                  searchVersion.current++;
+                  isPendingSearch.current = true;
+                  setSearchOptions([]);
+                  setExactEmailMatch(undefined);
+                  setQuery(newValue);
                 }
-                exactEmailMatch={exactEmailMatch}
-                onAddUser={(user) => {
-                  multiple
-                    ? addToSelectedItems(user)
-                    : setSelectedItems([user]);
-                }}
-                excludeEmails={
-                  excludeEmails?.concat(
-                    categorizeSelectedItems(selectedItems).invites
-                  ) || []
-                }
-                isEmailSearchOnly={isEmailSearchOnly}
-                allowInviteByEmail={allowInviteByEmail}
-              />
-            ) : null
-          }
-        />
+              }}
+              onKeyDown={handleKeyDown}
+              data-cy="invite-user-autocomplete"
+              renderInput={(params) => (
+                <TextField
+                  {...params}
+                  label={labelText}
+                  variant="outlined"
+                  onKeyDown={(event: React.KeyboardEvent<HTMLInputElement>) => {
+                    if (event.key === 'Backspace') {
+                      event.stopPropagation();
+                    }
+                  }}
+                  InputProps={{
+                    ...params.InputProps,
+                    endAdornment: (
+                      <>
+                        {isLoading && (
+                          <CircularProgress color="inherit" size={20} />
+                        )}
+                        {params.InputProps.endAdornment}
+                      </>
+                    ),
+                  }}
+                />
+              )}
+              renderOption={(props, option) => (
+                <MenuItem {...props} key={getOptionKey(option)}>
+                  {getOptionLabel(option)}
+                </MenuItem>
+              )}
+              noOptionsText={
+                !isLoading ? (
+                  <NoOptionsText
+                    query={query}
+                    onAddEmail={addValidEmailToSelection}
+                    exactEmailMatch={exactEmailMatch ?? undefined}
+                    onAddUser={(user) => {
+                      multiple
+                        ? addToSelectedItems(user)
+                        : setSelectedItems([user]);
+                    }}
+                    excludeEmails={excludedInviteEmails}
+                    isEmailSearchOnly={isEmailSearchOnly}
+                    allowInviteByEmail={canInviteUnmatchedEmail}
+                  />
+                ) : null
+              }
+            />
+          </LoadMoreContext.Provider>
 
-        <Button
-          variant="contained"
-          onClick={handleSubmit}
-          sx={{ margin: '16px 0 8px 0' }}
-          startIcon={<AddIcon />}
-          disabled={
-            !selectedItems.length ||
-            isSameParticipants(selectedItems, preset || [])
-          }
-          data-cy="invite-user-submit-button"
-        >
-          {multiple ? 'Add' : 'Select'}
-        </Button>
+          <Button
+            variant="contained"
+            onClick={handleSubmit}
+            sx={{ margin: '16px 0 8px 0' }}
+            startIcon={<AddIcon />}
+            disabled={
+              !selectedItems.length ||
+              isSameParticipants(selectedItems, preset || [])
+            }
+            data-cy="invite-user-submit-button"
+          >
+            {multiple ? 'Add' : 'Select'}
+          </Button>
+        </Box>
+        {!isEmailSearchOnly && (
+          <FormHelperText sx={{ mx: '14px', mt: 0 }}>
+            Enter at least 3 characters of a name, or a full email address or
+            username.
+          </FormHelperText>
+        )}
       </DialogContent>
     </StyledDialog>
   );
