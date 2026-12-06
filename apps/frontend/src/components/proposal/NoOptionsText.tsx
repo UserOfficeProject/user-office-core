@@ -1,4 +1,5 @@
-import { ListItemButton, Typography } from '@mui/material';
+import ListItemButton from '@mui/material/ListItemButton';
+import Typography from '@mui/material/Typography';
 import React, { useContext } from 'react';
 
 import { FeatureContext } from 'context/FeatureContextProvider';

@@ -1,15 +1,13 @@
-import { Info } from '@mui/icons-material';
 import AddIcon from '@mui/icons-material/Add';
-import {
-  Autocomplete,
-  Button,
-  CircularProgress,
-  DialogContent,
-  IconButton,
-  ListItemButton,
-  TextField,
-  Tooltip,
-} from '@mui/material';
+import Info from '@mui/icons-material/Info';
+import Autocomplete from '@mui/material/Autocomplete';
+import Button from '@mui/material/Button';
+import CircularProgress from '@mui/material/CircularProgress';
+import DialogContent from '@mui/material/DialogContent';
+import IconButton from '@mui/material/IconButton';
+import ListItemButton from '@mui/material/ListItemButton';
+import TextField from '@mui/material/TextField';
+import Tooltip from '@mui/material/Tooltip';
 import React, {
   useCallback,
   useContext,
