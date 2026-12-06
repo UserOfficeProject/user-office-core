@@ -586,40 +586,25 @@ export class StfcUserDataSource implements UserDataSource {
     first,
     offset,
     subtractUsers,
-    useUserSearchMode,
-    includeUsers,
-    preferredUserIds,
   }: UsersArgs): Promise<{ totalCount: number; users: BasicUserDetails[] }> {
     let userDetails: BasicUserDetails[] = [];
-    let databaseTotalCount = 0;
 
     if (searchText) {
       userDetails = [];
 
-      const terms = searchText.trim().split(/\s+/);
-      const searchVariants =
-        useUserSearchMode && terms.length > 1
-          ? [...new Set([searchText, ...terms.slice(0, 3)])]
-          : [searchText];
-      const results = await Promise.all(
-        searchVariants.map((surname) =>
-          UOWSClient.basicPersonDetails
-            .getBasicPersonDetails(undefined, [surname], undefined)
-            .catch((error) => {
-              logger.logError(
-                'An error occurred while fetching searchable person details using getBasicPersonDetails',
-                error
-              );
+      const BasicPeopleByLastName: BasicPersonDetailsDTO[] | null =
+        await UOWSClient.basicPersonDetails
+          .getBasicPersonDetails(undefined, [searchText], undefined)
+          .catch((error) => {
+            logger.logError(
+              'An error occurred while fetching searchable person details using getBasicPersonDetails',
+              error
+            );
 
-              return [];
-            })
-        )
-      );
-      const BasicPeopleByLastName: BasicPersonDetailsDTO[] = Array.from(
-        new Map(
-          results.flat().map((person) => [person.userNumber, person])
-        ).values()
-      );
+            return null;
+          });
+
+      if (!BasicPeopleByLastName) return { totalCount: 0, users: [] };
 
       const stfcBasicPeopleByLastName: StfcBasicPersonDetails[] =
         BasicPeopleByLastName.map(toStfcBasicPersonDetails).filter(
@@ -630,47 +615,19 @@ export class StfcUserDataSource implements UserDataSource {
         toEssBasicUserDetails(person)
       );
 
-      if (useUserSearchMode) {
-        const search = searchText.trim().toLowerCase();
-        const searchTerms = search.split(/\s+/);
-        userDetails = userDetails.filter(
-          (user) =>
-            searchTerms.every((term) =>
-              [user.firstname, user.lastname, user.preferredname].some((name) =>
-                name?.toLowerCase().includes(term)
-              )
-            ) ||
-            user.email.toLowerCase() === search ||
-            user.oidcSub?.toLowerCase() === search
-        );
-        const { users } = await postgresUserDataSource.getUsers({
-          includeUsers: userDetails.map((user) => user.id),
-          subtractUsers,
-        });
-        const allowedIds = new Set(users.map((user) => user.id));
-        userDetails = userDetails.filter((user) => allowedIds.has(user.id));
-      }
-
       if (subtractUsers && subtractUsers.length > 0) {
         const usersToRemove = new Set(subtractUsers);
         userDetails = userDetails.filter((user) => !usersToRemove.has(user.id));
       }
-
-      if (includeUsers) {
-        const usersToKeep = new Set(includeUsers);
-        userDetails = userDetails.filter((user) => usersToKeep.has(user.id));
-      }
     } else {
-      const { users, totalCount } = await postgresUserDataSource.getUsers({
+      const { users } = await postgresUserDataSource.getUsers({
         searchText: undefined,
         first: first,
         offset: offset,
         userRole: undefined,
         subtractUsers: subtractUsers,
-        includeUsers,
         sortDirection: PaginationSortDirection.asc,
       });
-      databaseTotalCount = totalCount;
 
       if (users[0]) {
         const userNumbers: string[] = users.map((record) => String(record.id));
@@ -683,39 +640,9 @@ export class StfcUserDataSource implements UserDataSource {
       }
     }
 
-    const preferredIds = new Set(preferredUserIds);
-    const search = searchText?.trim().toLowerCase();
-    const searchTerms = search?.split(/\s+/) ?? [];
-    const isExactMatch = (user: BasicUserDetails) =>
-      search &&
-      (searchTerms.every((term) =>
-        [user.firstname, user.lastname, user.preferredname].some(
-          (name) => name?.toLowerCase() === term
-        )
-      ) ||
-        user.email.toLowerCase() === search ||
-        user.oidcSub?.toLowerCase() === search);
-    const sortedUsers = userDetails.sort((firstUser, secondUser) => {
-      if (useUserSearchMode) {
-        const preferredDifference =
-          Number(preferredIds.has(secondUser.id)) -
-          Number(preferredIds.has(firstUser.id));
-        if (preferredDifference) return preferredDifference;
-
-        const exactDifference =
-          Number(!!isExactMatch(secondUser)) -
-          Number(!!isExactMatch(firstUser));
-        if (exactDifference) return exactDifference;
-      }
-
-      return firstUser.id - secondUser.id;
-    });
-
     return {
-      users: searchText
-        ? sortedUsers.slice(offset ?? 0, (offset ?? 0) + (first ?? 20))
-        : sortedUsers,
-      totalCount: searchText ? sortedUsers.length : databaseTotalCount,
+      users: userDetails.sort((a, b) => a.id - b.id),
+      totalCount: userDetails.length,
     };
   }
 
