@@ -108,7 +108,9 @@ const SetStatusChangingEventsOnConnection = ({
                 e.preventDefault();
               }
             }}
-            inputProps={{ 'data-cy': 'status-changing-events-filter' }}
+            slotProps={{
+              htmlInput: { 'data-cy': 'status-changing-events-filter' },
+            }}
             sx={{ marginTop: 1 }}
           />
 
@@ -133,7 +135,7 @@ const SetStatusChangingEventsOnConnection = ({
             {loadingEvents ? (
               <UOLoader style={{ marginLeft: '50%', marginTop: '100px' }} />
             ) : filteredEvents.length === 0 ? (
-              <Grid item xs={12}>
+              <Grid size={{ xs: 12 }}>
                 <Typography
                   color="text.secondary"
                   data-cy="status-changing-events-no-match"
@@ -147,7 +149,12 @@ const SetStatusChangingEventsOnConnection = ({
                 render={(arrayHelpers) => (
                   <>
                     {filteredEvents.map((event) => (
-                      <Grid key={event.name} item sm={6}>
+                      <Grid
+                        key={event.name}
+                        size={{
+                          sm: 6,
+                        }}
+                      >
                         <FormControlLabel
                           control={
                             <Checkbox
@@ -169,8 +176,10 @@ const SetStatusChangingEventsOnConnection = ({
                                   arrayHelpers.remove(idx);
                                 }
                               }}
-                              inputProps={{
-                                'aria-label': 'primary checkbox',
+                              slotProps={{
+                                input: {
+                                  'aria-label': 'primary checkbox',
+                                },
                               }}
                             />
                           }
@@ -193,11 +202,22 @@ const SetStatusChangingEventsOnConnection = ({
               />
             )}
           </Grid>
-          <Grid container justifyContent="flex-end" spacing={1} paddingTop={1}>
-            <Grid item marginTop={1}>
+          <Grid
+            container
+            spacing={1}
+            sx={{
+              justifyContent: 'flex-end',
+              paddingTop: 1,
+            }}
+          >
+            <Grid
+              sx={{
+                marginTop: 1,
+              }}
+            >
               <ErrorMessage name="selectedStatusChangingEvents" />
             </Grid>
-            <Grid item>
+            <Grid>
               <Button
                 variant="outlined"
                 color="error"

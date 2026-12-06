@@ -1,4 +1,4 @@
-import MenuItem from '@mui/material/MenuItem';
+import ListItemButton from '@mui/material/ListItemButton';
 import Typography from '@mui/material/Typography';
 import React, { useContext } from 'react';
 
@@ -42,9 +42,9 @@ function NoOptionsText({
 
   if (exactEmailMatch) {
     return (
-      <MenuItem onClick={() => onAddUser(exactEmailMatch)}>
+      <ListItemButton onClick={() => onAddUser(exactEmailMatch)}>
         {getFullUserNameWithInstitution(exactEmailMatch)}
-      </MenuItem>
+      </ListItemButton>
     );
   }
 
