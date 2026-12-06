@@ -538,7 +538,7 @@ context('Experiment Safety Review tests', () => {
           .contains('td', TEST_CONSTANTS.EXPERIMENT.ID)
           .parent()
           .find('td')
-          .eq(6)
+          .eq(7)
           .should('contain', TEST_CONSTANTS.STATUS_LABELS.ESF_IS_REVIEW);
       });
     });
@@ -752,7 +752,7 @@ context('Experiment Safety Review tests', () => {
           .contains('td', TEST_CONSTANTS.EXPERIMENT.ID)
           .parent()
           .find('td')
-          .eq(6)
+          .eq(7)
           .should('contain', TEST_CONSTANTS.STATUS_LABELS.ESF_APPROVED);
       });
 
@@ -777,7 +777,7 @@ context('Experiment Safety Review tests', () => {
           .contains('td', TEST_CONSTANTS.EXPERIMENT.ID)
           .parent()
           .find('td')
-          .eq(6)
+          .eq(7)
           .should('contain', TEST_CONSTANTS.STATUS_LABELS.ESF_REJECTED);
       });
     });
@@ -842,7 +842,7 @@ context('Experiment Safety Review tests', () => {
           .contains('td', TEST_CONSTANTS.EXPERIMENT.ID)
           .parent()
           .find('td')
-          .eq(6)
+          .eq(7)
           .should('contain', TEST_CONSTANTS.STATUS_LABELS.ESF_ESR_REVIEW);
       });
     });
@@ -925,7 +925,7 @@ context('Experiment Safety Review tests', () => {
           .contains('td', TEST_CONSTANTS.EXPERIMENT.ID)
           .parent()
           .find('td')
-          .eq(6)
+          .eq(7)
           .should('contain', 'ESF APPROVED');
       });
 
@@ -948,7 +948,7 @@ context('Experiment Safety Review tests', () => {
           .contains('td', TEST_CONSTANTS.EXPERIMENT.ID)
           .parent()
           .find('td')
-          .eq(6)
+          .eq(7)
           .should('contain', 'ESF REJECTED');
       });
 
@@ -991,7 +991,7 @@ context('Experiment Safety Review tests', () => {
           .contains('td', TEST_CONSTANTS.EXPERIMENT.ID)
           .parent()
           .find('td')
-          .eq(6)
+          .eq(7)
           .should('contain', 'ESF ESR REVIEW');
       });
     });
@@ -1031,7 +1031,7 @@ context('Experiment Safety Review tests', () => {
           .contains('td', TEST_CONSTANTS.EXPERIMENT.ID)
           .parent()
           .find('td')
-          .eq(6)
+          .eq(7)
           .should('contain', 'ESF ESR REVIEW');
 
         // Now let ESR approve (should enable download and change status)
@@ -1067,7 +1067,7 @@ context('Experiment Safety Review tests', () => {
           .contains('td', TEST_CONSTANTS.EXPERIMENT.ID)
           .parent()
           .find('td')
-          .eq(6)
+          .eq(7)
           .should('contain', 'ESF APPROVED');
       });
     });
