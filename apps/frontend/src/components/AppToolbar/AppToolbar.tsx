@@ -1,12 +1,11 @@
 import MenuIcon from '@mui/icons-material/Menu';
-import { Box } from '@mui/material';
 import AppBar from '@mui/material/AppBar';
+import Box from '@mui/material/Box';
 import IconButton from '@mui/material/IconButton';
 import { useTheme } from '@mui/material/styles';
 import Toolbar from '@mui/material/Toolbar';
 import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
-import PropTypes from 'prop-types';
 import React, { useContext, useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 
@@ -14,6 +13,7 @@ import { SettingsContext } from 'context/SettingsContextProvider';
 import { SettingsId } from 'generated/sdk';
 
 import AccountActionButton from './AccountActionButton';
+
 const drawerWidth = 250;
 
 type AppToolbarProps = {
@@ -103,11 +103,6 @@ const AppToolbar = ({ open, handleDrawerOpen, header }: AppToolbarProps) => {
       </Toolbar>
     </AppBar>
   );
-};
-
-AppToolbar.propTypes = {
-  open: PropTypes.bool.isRequired,
-  handleDrawerOpen: PropTypes.func.isRequired,
 };
 
 export default AppToolbar;

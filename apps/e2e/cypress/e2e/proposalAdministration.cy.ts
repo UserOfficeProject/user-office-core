@@ -155,9 +155,10 @@ context('Proposal administration tests', () => {
         .clear()
         .type('-123')
         .blur();
-      cy.get<JQuery<HTMLInputElement>>(
+      cy.get(
         `[data-cy="managementTimeAllocation-${createdInstrumentId}"] input`
-      ).then(($input) => {
+      ).then(($el) => {
+        const $input = $el as JQuery<HTMLInputElement>;
         expect($input[0].validity.valid).to.be.false;
         expect($input[0].validationMessage).to.include(
           'Value must be greater than or equal to 0'
@@ -170,9 +171,10 @@ context('Proposal administration tests', () => {
         .clear()
         .type('987654321')
         .blur();
-      cy.get<JQuery<HTMLInputElement>>(
+      cy.get(
         `[data-cy="managementTimeAllocation-${createdInstrumentId}"] input`
-      ).then(($input) => {
+      ).then(($el) => {
+        const $input = $el as JQuery<HTMLInputElement>;
         expect($input[0].validity.valid).to.be.false;
         expect($input[0].validationMessage).to.include(
           `Value must be less than or equal to ${1e5}`
@@ -1264,6 +1266,7 @@ context('Proposal administration tests', () => {
 
       cy.login('officer');
       cy.visit('/');
+      cy.finishedLoading();
     });
 
     it('Should be able to download proposal pdf with valid API token', function () {

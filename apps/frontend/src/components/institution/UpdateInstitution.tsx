@@ -1,9 +1,9 @@
-import { Check, MergeType } from '@mui/icons-material';
-import { Tooltip } from '@mui/material';
+import Check from '@mui/icons-material/Check';
+import MergeType from '@mui/icons-material/MergeType';
 import Button from '@mui/material/Button';
+import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import { Field, Form, Formik } from 'formik';
-import PropTypes from 'prop-types';
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import * as Yup from 'yup';
@@ -130,18 +130,6 @@ const UpdateInstitution = ({ close, institution }: UpdateInstitutionProps) => {
       )}
     </Formik>
   );
-};
-
-UpdateInstitution.propTypes = {
-  institution: PropTypes.shape({
-    id: PropTypes.number.isRequired,
-    name: PropTypes.string.isRequired,
-    country: PropTypes.shape({
-      id: PropTypes.number.isRequired,
-      value: PropTypes.string.isRequired,
-    }).isRequired,
-  }),
-  close: PropTypes.func.isRequired,
 };
 
 export default UpdateInstitution;

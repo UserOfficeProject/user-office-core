@@ -1,17 +1,13 @@
-import { Info } from '@mui/icons-material';
 import AddIcon from '@mui/icons-material/Add';
-import {
-  Autocomplete,
-  Box,
-  Button,
-  CircularProgress,
-  DialogContent,
-  FormHelperText,
-  IconButton,
-  MenuItem,
-  TextField,
-  Tooltip,
-} from '@mui/material';
+import Info from '@mui/icons-material/Info';
+import Autocomplete from '@mui/material/Autocomplete';
+import Button from '@mui/material/Button';
+import CircularProgress from '@mui/material/CircularProgress';
+import DialogContent from '@mui/material/DialogContent';
+import IconButton from '@mui/material/IconButton';
+import MenuItem from '@mui/material/MenuItem';
+import TextField from '@mui/material/TextField';
+import Tooltip from '@mui/material/Tooltip';
 import React, {
   useCallback,
   useContext,
@@ -112,8 +108,8 @@ function ProposalPeopleSelectorModal({
   ].map((email) => email.toLowerCase());
 
   const labelText = isEmailSearchOnly
-    ? 'Collaborator name or full email address'
-    : 'Name, email or username';
+    ? 'Search users by email address: ex. john@gmail.com'
+    : 'Search users by name or email address: ex. John or john@gmail.com';
 
   const searchText = query.trim();
   const isEmailQuery = isValidEmail(query);
@@ -412,122 +408,131 @@ function ProposalPeopleSelectorModal({
       }
       data-cy="participant-selector"
     >
-      <DialogContent dividers>
-        <Box sx={{ display: 'flex', gap: 2 }}>
-          <LoadMoreContext.Provider
-            value={{
-              canLoadMore,
-              isLoadingMore: loadingMore,
-              onLoadMore: loadMoreSearchResults,
-            }}
-          >
-            <Autocomplete
-              ListboxComponent={ListboxWithLoadMore}
-              ListboxProps={{ style: { maxHeight: LISTBOX_MAX_HEIGHT } }}
-              multiple={multiple}
-              fullWidth
-              clearOnBlur={false}
-              options={options}
-              loading={isLoading}
-              getOptionLabel={getOptionLabel}
-              filterOptions={(availableOptions) => availableOptions}
-              inputValue={multiple ? query : undefined}
-              value={
-                multiple
-                  ? selectedItems
-                  : selectedItems.length
-                    ? selectedItems[0]
-                    : undefined
-              }
-              onChange={(_, newValue) =>
-                setSelectedItems(
-                  newValue
-                    ? multiple
-                      ? (newValue as UserOrEmail[])
-                      : [newValue as UserOrEmail]
-                    : []
-                )
-              }
-              filterSelectedOptions
-              onInputChange={(_, newValue) => {
-                if (newValue !== query) {
-                  searchVersion.current++;
-                  isPendingSearch.current = true;
-                  setSearchOptions([]);
-                  setExactEmailMatch(undefined);
-                  setQuery(newValue);
-                }
-              }}
-              onKeyDown={handleKeyDown}
-              data-cy="invite-user-autocomplete"
-              renderInput={(params) => (
-                <TextField
-                  {...params}
-                  label={labelText}
-                  variant="outlined"
-                  onKeyDown={(event: React.KeyboardEvent<HTMLInputElement>) => {
-                    if (event.key === 'Backspace') {
-                      event.stopPropagation();
-                    }
-                  }}
-                  InputProps={{
-                    ...params.InputProps,
-                    endAdornment: (
-                      <>
-                        {isLoading && (
-                          <CircularProgress color="inherit" size={20} />
-                        )}
-                        {params.InputProps.endAdornment}
-                      </>
-                    ),
-                  }}
-                />
-              )}
-              renderOption={(props, option) => (
-                <MenuItem {...props} key={getOptionKey(option)}>
-                  {getOptionLabel(option)}
-                </MenuItem>
-              )}
-              noOptionsText={
-                !isLoading ? (
-                  <NoOptionsText
-                    query={query}
-                    onAddEmail={addValidEmailToSelection}
-                    exactEmailMatch={exactEmailMatch ?? undefined}
-                    onAddUser={(user) => {
-                      multiple
-                        ? addToSelectedItems(user)
-                        : setSelectedItems([user]);
-                    }}
-                    excludeEmails={excludedInviteEmails}
-                    isEmailSearchOnly={isEmailSearchOnly}
-                    allowInviteByEmail={canInviteUnmatchedEmail}
-                  />
-                ) : null
-              }
-            />
-          </LoadMoreContext.Provider>
-
-          <Button
-            variant="contained"
-            onClick={handleSubmit}
-            sx={{ margin: '16px 0 8px 0' }}
-            startIcon={<AddIcon />}
-            disabled={
-              !selectedItems.length ||
-              isSameParticipants(selectedItems, preset || [])
+      <DialogContent
+        dividers
+        sx={{
+          display: 'flex',
+          flexDirection: { xs: 'column', sm: 'row' },
+          gap: 2,
+        }}
+      >
+        <LoadMoreContext.Provider
+          value={{
+            canLoadMore,
+            isLoadingMore: loadingMore,
+            onLoadMore: loadMoreSearchResults,
+          }}
+        >
+          <Autocomplete
+            ListboxComponent={ListboxWithLoadMore}
+            ListboxProps={{ style: { maxHeight: LISTBOX_MAX_HEIGHT } }}
+            multiple={multiple}
+            fullWidth
+            clearOnBlur={false}
+            options={options}
+            loading={isLoading}
+            getOptionLabel={getOptionLabel}
+            filterOptions={(availableOptions) => availableOptions}
+            inputValue={multiple ? query : undefined}
+            value={
+              multiple
+                ? selectedItems
+                : selectedItems.length
+                  ? selectedItems[0]
+                  : undefined
             }
-            data-cy="invite-user-submit-button"
-          >
-            {multiple ? 'Add' : 'Select'}
-          </Button>
-        </Box>
-        {!isEmailSearchOnly && (
-          <FormHelperText sx={{ mx: '14px', mt: 0 }}>
-            Enter at least 3 characters of a name, or a full email address or
-            username.
-          </FormHelperText>
-        )}
+            onChange={(_, newValue) =>
+              setSelectedItems(
+                newValue
+                  ? multiple
+                    ? (newValue as UserOrEmail[])
+                    : [newValue as UserOrEmail]
+                  : []
+              )
+            }
+            filterSelectedOptions
+            onInputChange={(_, newValue) => {
+              if (newValue !== query) {
+                searchVersion.current++;
+                isPendingSearch.current = true;
+                setSearchOptions([]);
+                setExactEmailMatch(undefined);
+                setQuery(newValue);
+              }
+            }}
+            onKeyDown={handleKeyDown}
+            data-cy="invite-user-autocomplete"
+            renderInput={(params) => (
+              <TextField
+                {...params}
+                label={
+                  isEmailSearchOnly
+                    ? 'Search by email address'
+                    : 'Search by name or email address'
+                }
+                helperText={labelText}
+                variant="outlined"
+                margin="none"
+                onKeyDown={(event: React.KeyboardEvent<HTMLInputElement>) => {
+                  if (event.key === 'Backspace') {
+                    event.stopPropagation();
+                  }
+                }}
+                InputProps={{
+                  ...params.InputProps,
+                  endAdornment: (
+                    <>
+                      {isLoading && (
+                        <CircularProgress color="inherit" size={20} />
+                      )}
+                      {params.InputProps.endAdornment}
+                    </>
+                  ),
+                }}
+              />
+            )}
+            renderOption={(props, option) => (
+              <MenuItem {...props} key={getOptionKey(option)}>
+                {getOptionLabel(option)}
+              </MenuItem>
+            )}
+            noOptionsText={
+              !isLoading ? (
+                <NoOptionsText
+                  query={query}
+                  onAddEmail={addValidEmailToSelection}
+                  exactEmailMatch={exactEmailMatch ?? undefined}
+                  onAddUser={(user) => {
+                    multiple
+                      ? addToSelectedItems(user)
+                      : setSelectedItems([user]);
+                  }}
+                  excludeEmails={excludedInviteEmails}
+                  isEmailSearchOnly={isEmailSearchOnly}
+                  allowInviteByEmail={canInviteUnmatchedEmail}
+                />
+              ) : null
+            }
+          />
+        </LoadMoreContext.Provider>
+
+        <Button
+          variant="contained"
+          onClick={handleSubmit}
+          sx={{
+            marginBottom: 1,
+            minHeight: { sm: 56 },
+            alignSelf: { xs: 'flex-end', sm: 'flex-start' },
+          }}
+          startIcon={<AddIcon />}
+          disabled={
+            !selectedItems.length ||
+            isSameParticipants(selectedItems, preset || [])
+          }
+          data-cy="invite-user-submit-button"
+        >
+          {multiple ? 'Add' : 'Select'}
+        </Button>
       </DialogContent>
     </StyledDialog>
   );

@@ -384,9 +384,9 @@ describe('Collaborator search', () => {
     const client = require('./UOWSClient').createUOWSClient();
     const search = jest
       .spyOn(client.basicPersonDetails, 'getBasicPersonDetails')
-      .mockImplementation((_fedId: unknown, surname: unknown) =>
+      .mockImplementation((_fedId: unknown, surnames: unknown) =>
         Promise.resolve(
-          surname === 'Smith'
+          (surnames as string[]).includes('Smith')
             ? [
                 {
                   userNumber: '1',

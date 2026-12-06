@@ -1,14 +1,15 @@
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
-import { DialogActions, DialogContent } from '@mui/material';
 import Accordion from '@mui/material/Accordion';
 import AccordionDetails from '@mui/material/AccordionDetails';
 import AccordionSummary from '@mui/material/AccordionSummary';
 import Button from '@mui/material/Button';
+import DialogActions from '@mui/material/DialogActions';
+import DialogContent from '@mui/material/DialogContent';
 import Link from '@mui/material/Link';
 import List from '@mui/material/List';
 import ListItem from '@mui/material/ListItem';
 import Typography from '@mui/material/Typography';
-import { Box } from '@mui/system';
+import Box from '@mui/system/Box';
 import React, { Fragment, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -26,6 +27,7 @@ import { useCheckAccess } from 'hooks/common/useCheckAccess';
 import { useExperiment } from 'hooks/experiment/useExperiment';
 import { useExperimentSafety } from 'hooks/experimentSafety/useExperimentSafety';
 import { useProposalData } from 'hooks/proposal/useProposalData';
+import { getFullUserNameWithEmail } from 'utils/user';
 
 import ExperimentVisitsTable from './ExperimentVisitsTable';
 
@@ -41,6 +43,7 @@ export enum EXPERIMENT_MODAL_TAB_NAMES {
 type ExperimentReviewContentProps = {
   tabNames: EXPERIMENT_MODAL_TAB_NAMES[];
   experimentPk: number;
+  isUserOfficeView: boolean;
   isInsideModal?: boolean;
 };
 
@@ -221,6 +224,7 @@ const ProposalInformationTab = ({ proposalPk }: { proposalPk: number }) => {
 const ExperimentReviewContent = ({
   experimentPk,
   tabNames,
+  isUserOfficeView,
   isInsideModal,
 }: ExperimentReviewContentProps) => {
   const { experiment, loading: experimentLoading } =
@@ -256,6 +260,12 @@ const ExperimentReviewContent = ({
       {
         label: 'End',
         value: toFormattedDateTime(experiment.endsAt),
+      },
+      {
+        label: 'Local Contact',
+        value: experiment.localContact
+          ? getFullUserNameWithEmail(experiment.localContact)
+          : 'Not assigned',
       },
       {
         label: 'Experiment Safety Review Status',
@@ -322,7 +332,10 @@ const ExperimentReviewContent = ({
       case EXPERIMENT_MODAL_TAB_NAMES.VISIT:
         return (
           <Fragment key={index}>
-            <ExperimentVisitsTable experiment={experiment} />
+            <ExperimentVisitsTable
+              experiment={experiment}
+              isUserOfficeView={isUserOfficeView}
+            />
           </Fragment>
         );
       case EXPERIMENT_MODAL_TAB_NAMES.LOGS:

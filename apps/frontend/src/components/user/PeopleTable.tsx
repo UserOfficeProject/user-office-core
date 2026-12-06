@@ -1,4 +1,4 @@
-import MaterialTableCore, {
+import {
   Options,
   Column,
   MTableToolbar,
@@ -6,18 +6,20 @@ import MaterialTableCore, {
   QueryResult,
 } from '@material-table/core';
 import SearchIcon from '@mui/icons-material/Search';
-import { Grid, Tooltip } from '@mui/material';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import Grid from '@mui/material/Grid';
 import TextField from '@mui/material/TextField';
+import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import { Formik } from 'formik';
-import React, { useState, useEffect, useContext } from 'react';
+import React, { useState, useEffect, useContext, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 import { ActionButtonContainer } from 'components/common/ActionButtonContainer';
 import MaterialTable from 'components/common/DenseMaterialTable';
 import EmailSearchBar from 'components/common/EmailSearchBar';
+import MaterialTableCore from 'components/common/MaterialTable';
 import { FeatureContext } from 'context/FeatureContextProvider';
 import { getCurrentUser } from 'context/UserContextProvider';
 import {
@@ -59,7 +61,7 @@ type PeopleTableProps<T extends BasicUserDetails = BasicUserDetailsWithRole> = {
   invitationUserRole?: UserRole;
   action?: {
     fn: (data: T | T[]) => void;
-    actionIcon: JSX.Element;
+    actionIcon: React.ReactNode;
     actionText: string;
   };
   isFreeAction?: boolean;
@@ -177,8 +179,7 @@ const PeopleTable = ({
   const [tableEmails, setTableEmails] = useState<string[]>([]);
   const [searchParams, setSearchParams] = useSearchParams();
   const [searchName, setSearchName] = useState('');
-  const tableRef =
-    React.createRef<MaterialTableCore<BasicUserDetailsFragment>>();
+  const tableRef = useRef<MaterialTableCore<BasicUserDetailsFragment>>(null);
 
   const sortDirection = persistUrlQueryParams
     ? searchParams.get('sortDirection')
@@ -209,7 +210,7 @@ const PeopleTable = ({
       isFreeAction: isFreeAction,
       tooltip: action.actionText,
       onClick: (
-        event: React.MouseEvent<JSX.Element>,
+        event: React.MouseEvent<HTMLElement>,
         rowData: BasicUserDetails | BasicUserDetails[]
       ) => action.fn(rowData),
     });

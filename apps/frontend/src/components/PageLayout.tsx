@@ -15,7 +15,7 @@ import React, { Suspense, useContext, useEffect } from 'react';
 import { SettingsContext } from 'context/SettingsContextProvider';
 import { UserContext } from 'context/UserContextProvider';
 import { PageName, SettingsId } from 'generated/sdk';
-import { useGetPageContent } from 'hooks/admin/useGetPageContent';
+import { useGetPageContents } from 'hooks/admin/useGetPageContent';
 
 import AppToolbar from './AppToolbar/AppToolbar';
 import MenuItems from './menu/MenuItems';
@@ -58,7 +58,7 @@ const PageLayout = ({
       : !isTabletOrMobile
   );
 
-  const { currentRole } = useContext(UserContext);
+  const { currentRole, currentRoleId } = useContext(UserContext);
   const { settingsMap } = useContext(SettingsContext);
 
   const drawer = {
@@ -112,7 +112,10 @@ const PageLayout = ({
       ?.settingsValue === 'true';
   const displayFAQLink =
     settingsMap.get(SettingsId.DISPLAY_FAQ_LINK)?.settingsValue === 'true';
-  const [, footerContent] = useGetPageContent(PageName.FOOTERCONTENT);
+  const [, footerContent] = useGetPageContents(
+    PageName.FOOTERCONTENT,
+    currentRoleId
+  );
 
   return (
     <div className="App">
@@ -194,7 +197,7 @@ const PageLayout = ({
           >
             {children}
           </Suspense>
-          {parse(footerContent)}
+          {parse(Array.isArray(footerContent) ? '' : footerContent)}
           <BottomNavigation
             sx={{
               display: 'flex',

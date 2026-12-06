@@ -1,7 +1,8 @@
-import { Collapse, FormControl } from '@mui/material';
+import Collapse from '@mui/material/Collapse';
+import FormControl from '@mui/material/FormControl';
 import Link from '@mui/material/Link';
 import { Field } from 'formik';
-import { default as React } from 'react';
+import React from 'react';
 import * as Yup from 'yup';
 
 import FormikUIAutocomplete from 'components/common/FormikUIAutocomplete';

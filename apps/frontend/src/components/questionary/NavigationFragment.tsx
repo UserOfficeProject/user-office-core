@@ -1,4 +1,4 @@
-import { Stack } from '@mui/material';
+import Stack from '@mui/material/Stack';
 import React from 'react';
 
 import UOLoader from 'components/common/UOLoader';
@@ -7,7 +7,7 @@ const NavigationFragment = (props: {
   isLoading?: boolean;
   disabled?: boolean;
   children?: React.ReactNode;
-}): JSX.Element | null => {
+}) => {
   if (props.disabled) {
     return null;
   }

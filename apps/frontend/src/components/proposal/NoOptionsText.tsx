@@ -1,4 +1,5 @@
-import { MenuItem, Typography } from '@mui/material';
+import MenuItem from '@mui/material/MenuItem';
+import Typography from '@mui/material/Typography';
 import React from 'react';
 
 import { BasicUserDetails } from 'generated/sdk';

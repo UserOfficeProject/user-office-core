@@ -1,11 +1,9 @@
-import {
-  List,
-  ListItemButton,
-  ListItemText,
-  Paper,
-  TextField,
-  Typography,
-} from '@mui/material';
+import List from '@mui/material/List';
+import ListItemButton from '@mui/material/ListItemButton';
+import ListItemText from '@mui/material/ListItemText';
+import Paper from '@mui/material/Paper';
+import TextField from '@mui/material/TextField';
+import Typography from '@mui/material/Typography';
 import React, { useState } from 'react';
 
 import { Status } from 'generated/sdk';
@@ -16,10 +14,7 @@ interface StatusPickerProps {
   onDragStart: (status: Status) => void;
 }
 
-const StatusPicker: React.FC<StatusPickerProps> = ({
-  statuses,
-  onDragStart,
-}) => {
+const StatusPicker = ({ statuses, onDragStart }: StatusPickerProps) => {
   const [searchTerm, setSearchTerm] = useState('');
 
   // Filter statuses based on search term

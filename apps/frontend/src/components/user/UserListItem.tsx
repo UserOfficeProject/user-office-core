@@ -1,4 +1,4 @@
-import { ListItemText } from '@mui/material';
+import ListItemText from '@mui/material/ListItemText';
 import React from 'react';
 
 import { BasicUserDetails } from 'generated/sdk';
@@ -8,7 +8,7 @@ interface UserListItemProps {
   user?: BasicUserDetails | null;
 }
 
-const UserListItem: React.FC<UserListItemProps> = ({ user }) => {
+const UserListItem = ({ user }: UserListItemProps) => {
   return (
     <ListItemText
       primary={getFullUserNameWithEmail(user)}

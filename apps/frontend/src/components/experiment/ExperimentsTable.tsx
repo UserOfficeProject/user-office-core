@@ -1,23 +1,17 @@
-import MaterialTable, {
-  Action,
-  Column,
-  Query,
-  QueryResult,
-} from '@material-table/core';
-import { Visibility } from '@mui/icons-material';
-import {
-  Dialog,
-  DialogContent,
-  IconButton,
-  Link,
-  Tooltip,
-  Typography,
-} from '@mui/material';
+import { Action, Column, Query, QueryResult } from '@material-table/core';
+import Visibility from '@mui/icons-material/Visibility';
+import Dialog from '@mui/material/Dialog';
+import DialogContent from '@mui/material/DialogContent';
+import IconButton from '@mui/material/IconButton';
+import Link from '@mui/material/Link';
+import Tooltip from '@mui/material/Tooltip';
+import Typography from '@mui/material/Typography';
 import { useSnackbar } from 'notistack';
 import React, { useCallback, useRef, useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 
 import ListStatusIcon from 'components/common/icons/ListStatusIcon';
+import MaterialTable from 'components/common/MaterialTable';
 import RoleBasedLink from 'components/common/RoleBasedLink';
 import {
   Experiment,
@@ -73,14 +67,14 @@ const RowActionButtons = (rowData: Experiment) => {
   );
 };
 
-const ChangeExperimentSafetyStatusIcon = (): JSX.Element => (
+const ChangeExperimentSafetyStatusIcon = () => (
   <ListStatusIcon data-cy="change-experiment-safety-status" />
 );
 
 export default function ExperimentsTable({
   experimentsFilter,
 }: ExperimentsTableProps) {
-  const tableRef = React.useRef<MaterialTable<Experiment>>();
+  const tableRef = React.useRef<MaterialTable<Experiment>>(undefined);
 
   const { api } = useDataApiWithFeedback();
   const { enqueueSnackbar } = useSnackbar();
@@ -504,6 +498,7 @@ export default function ExperimentsTable({
           <ExperimentReviewContent
             experimentPk={experimentPkToReview}
             tabNames={experimentReviewTabs}
+            isUserOfficeView={true}
             isInsideModal={true}
           />
         </ExperimentReviewModal>
