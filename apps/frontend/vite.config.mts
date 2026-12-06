@@ -39,17 +39,6 @@ export default ({ mode }: ConfigEnv): UserConfig => {
     resolve: {
       preserveSymlinks: true,
       tsconfigPaths: true,
-      alias: [
-        // @mui/icons-material v5 has no "exports" map, so `@mui/icons-material/<Icon>`
-        // resolves to a CommonJS file.
-        // https://vite.dev/guide/migration#consistent-commonjs-interop
-        // TODO: Remove this alias once @mui/icons-material is upgraded to a version
-        // whose package.json ships an "exports" map pointing deep imports at ESM.
-        {
-          find: /^@mui\/icons-material\/(?!esm\/)(.+)$/,
-          replacement: '@mui/icons-material/esm/$1',
-        },
-      ],
     },
     build: {
       outDir: 'build',
