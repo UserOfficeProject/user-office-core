@@ -7,8 +7,11 @@ import { TemplateDataSource } from '../../../datasources/TemplateDataSource';
 import { ExperimentSafetyPDFData } from '../../../factory/pdf/experimentSafety';
 import { FullProposalPDFData } from '../../../factory/pdf/proposal';
 import { ShipmentPDFData } from '../../../factory/pdf/shipmentLabel';
-import { PDFType, MetaBase, DownloadType } from '../../../factory/service';
-import callFactoryService from '../../../factory/service';
+import callFactoryService, {
+  PDFType,
+  MetaBase,
+  DownloadType,
+} from '../../../factory/service';
 import { Role } from '../../../models/Role';
 import { TemplateGroupId } from '../../../models/Template';
 import FactoryServices, { DownloadTypeServices } from '../factoryServices';
@@ -22,7 +25,7 @@ router.post(
       const userAuth = container.resolve<UserAuthorization>(
         Tokens.UserAuthorization
       );
-      if (!req.user || !userAuth.isUserOfficer(res.locals.agent)) {
+      if (!req.auth || !userAuth.isUserOfficer(res.locals.agent)) {
         res
           .status(403)
           .send('Shipment label previews require a User Officer role');
@@ -86,7 +89,7 @@ router.post(
             },
           ],
           meta: { collectionFilename: filename, singleFilename: filename },
-          userRole: req.user.currentRole,
+          userRole: req.auth.currentRole,
         },
         req,
         res,
@@ -100,7 +103,7 @@ router.post(
 
 router.get(`/${PDFType.PROPOSAL}`, async (req, res, next) => {
   try {
-    if (!req.user) {
+    if (!req.auth) {
       throw new Error('Not authorized');
     }
     const { proposalPk, pdfTemplateId } = req.query;
@@ -137,7 +140,7 @@ router.get(`/${PDFType.PROPOSAL}`, async (req, res, next) => {
         throw new Error('Could not get proposal details');
       }
 
-      const userRole = req.user.currentRole;
+      const userRole = req.auth.currentRole;
 
       payload = {
         data: proposalPdfData,
@@ -154,6 +157,10 @@ router.get(`/${PDFType.PROPOSAL}`, async (req, res, next) => {
       );
       if (!pdfTemplate) {
         throw new Error('Could not get pdf template');
+      }
+
+      if (!pdfTemplate.dummyData.trim()) {
+        return res.status(400).send('PDF template has no dummy data');
       }
 
       const dummyData = JSON.parse(pdfTemplate.dummyData) as {
@@ -187,7 +194,7 @@ router.get(`/${PDFType.PROPOSAL}`, async (req, res, next) => {
 
 router.get(`/${PDFType.EXPERIMENT_SAFETY}`, async (req, res, next) => {
   try {
-    if (!req.user) {
+    if (!req.auth) {
       throw new Error('Not authorized');
     }
 
@@ -218,6 +225,10 @@ router.get(`/${PDFType.EXPERIMENT_SAFETY}`, async (req, res, next) => {
       );
       if (!pdfTemplate) {
         throw new Error('Could not get pdf template');
+      }
+
+      if (!pdfTemplate.dummyData.trim()) {
+        return res.status(400).send('PDF template has no dummy data');
       }
 
       const dummyData = JSON.parse(pdfTemplate.dummyData) as {
