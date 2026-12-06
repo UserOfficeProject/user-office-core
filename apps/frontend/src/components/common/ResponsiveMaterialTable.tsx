@@ -1,11 +1,9 @@
-import MaterialTable, {
-  MaterialTableProps,
-  MTableBodyRow,
-} from '@material-table/core';
+import { MaterialTableProps, MTableBodyRow } from '@material-table/core';
 import Box from '@mui/material/Box';
 import React from 'react';
 
 import { CardRowProvider } from 'components/common/cards/CardRowContext';
+import MaterialTable from 'components/common/MaterialTable';
 import MaterialTableCardRow from 'components/common/MaterialTableCardRow';
 import { useIsMobile } from 'hooks/common/useResponsive';
 

@@ -120,9 +120,8 @@ context('Status actions tests', () => {
 
       // Testing the form validation here and required fields.
       cy.get('[data-cy="action-recipient-PI"] input').should('be.focused');
-      cy.get<JQuery<HTMLInputElement>>(
-        '[data-cy="action-recipient-PI"] input'
-      ).then(($input) => {
+      cy.get('[data-cy="action-recipient-PI"] input').then(($el) => {
+        const $input = $el as JQuery<HTMLInputElement>;
         expect($input[0].validity.valid).to.be.false;
         expect($input[0].validationMessage).to.include(
           'Please check this box if you want to proceed.'
@@ -134,9 +133,8 @@ context('Status actions tests', () => {
       cy.get('[data-cy="submit"]').contains('Add status actions').click();
 
       cy.get('[data-cy="PI-email-template"] input').should('be.focused');
-      cy.get<JQuery<HTMLInputElement>>(
-        '[data-cy="PI-email-template"] input'
-      ).then(($input) => {
+      cy.get('[data-cy="PI-email-template"] input').then(($el) => {
+        const $input = $el as JQuery<HTMLInputElement>;
         expect($input[0].validity.valid).to.be.false;
         expect($input[0].validationMessage).to.include(
           'Please fill out this field.'
@@ -235,9 +233,8 @@ context('Status actions tests', () => {
       cy.get('[data-cy="CO_PROPOSERS-email-template"] input').should(
         'be.focused'
       );
-      cy.get<JQuery<HTMLInputElement>>(
-        '[data-cy="CO_PROPOSERS-email-template"] input'
-      ).then(($input) => {
+      cy.get('[data-cy="CO_PROPOSERS-email-template"] input').then(($el) => {
+        const $input = $el as JQuery<HTMLInputElement>;
         expect($input[0].validity.valid).to.be.false;
         expect($input[0].validationMessage).to.include(
           'Please fill out this field.'
@@ -398,9 +395,8 @@ context('Status actions tests', () => {
       cy.get('[data-cy="submit"]').contains('Add status actions').click();
 
       cy.get('[data-cy="OTHER-email-template"] input').should('be.focused');
-      cy.get<JQuery<HTMLInputElement>>(
-        '[data-cy="OTHER-email-template"] input'
-      ).then(($input) => {
+      cy.get('[data-cy="OTHER-email-template"] input').then(($el) => {
+        const $input = $el as JQuery<HTMLInputElement>;
         expect($input[0].validity.valid).to.be.false;
         expect($input[0].validationMessage).to.include(
           'Please fill out this field.'
@@ -414,9 +410,8 @@ context('Status actions tests', () => {
       cy.get('[data-cy="submit"]').contains('Add status actions').click();
 
       cy.get('[data-cy="other-email-recipients"] input').should('be.focused');
-      cy.get<JQuery<HTMLInputElement>>(
-        '[data-cy="other-email-recipients"] input'
-      ).then(($input) => {
+      cy.get('[data-cy="other-email-recipients"] input').then(($el) => {
+        const $input = $el as JQuery<HTMLInputElement>;
         expect($input[0].validity.valid).to.be.false;
         expect($input[0].validationMessage).to.include(
           'Please fill out this field.'

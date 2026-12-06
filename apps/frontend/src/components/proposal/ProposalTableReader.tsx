@@ -1,12 +1,14 @@
 import { Column } from '@material-table/core';
 import Visibility from '@mui/icons-material/Visibility';
-import { Typography } from '@mui/material';
+import Typography from '@mui/material/Typography';
 import { t } from 'i18next';
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import CopyToClipboard from 'components/common/CopyToClipboard';
 import MaterialTable from 'components/common/DenseMaterialTable';
+import { SettingsId } from 'generated/sdk';
+import { useFormattedDateTime } from 'hooks/admin/useFormattedDateTime';
 import {
   ProposalViewData,
   useProposalsCoreData,
@@ -32,6 +34,10 @@ const columns: Column<ProposalViewData>[] = [
   },
 
   { title: 'Title', field: 'title' },
+  {
+    title: 'Submitted date',
+    field: 'submittedDate',
+  },
   { title: 'Status', field: 'statusName' },
   {
     title: t('instrument'),
@@ -50,6 +56,10 @@ const PREFETCH_SIZE = 200;
 
 const ProposalTableReader = () => {
   const navigate = useNavigate();
+  const { toFormattedDateTime } = useFormattedDateTime({
+    shouldUseTimeZone: true,
+    settingsFormatToUse: SettingsId.DATE_FORMAT,
+  });
 
   const [queryParameters] = useState({
     query: {
@@ -68,6 +78,17 @@ const ProposalTableReader = () => {
   const title = 'Proposals';
   const isLoading = loading;
   const search = true;
+  const proposalColumns = columns.map((column) =>
+    column.field === 'submittedDate'
+      ? {
+          ...column,
+          render: (rowData: ProposalViewData) =>
+            rowData.submittedDate
+              ? toFormattedDateTime(rowData.submittedDate)
+              : '',
+        }
+      : column
+  );
 
   return (
     <div data-cy="proposal-table">
@@ -79,7 +100,7 @@ const ProposalTableReader = () => {
             {title}
           </Typography>
         }
-        columns={columns}
+        columns={proposalColumns}
         data={proposalsData}
         isLoading={isLoading}
         options={{

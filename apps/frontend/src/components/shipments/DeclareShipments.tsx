@@ -1,11 +1,9 @@
-import {
-  Typography,
-  Alert,
-  Stack,
-  DialogContent,
-  Divider,
-  Paper,
-} from '@mui/material';
+import Alert from '@mui/material/Alert';
+import DialogContent from '@mui/material/DialogContent';
+import Divider from '@mui/material/Divider';
+import Paper from '@mui/material/Paper';
+import Stack from '@mui/material/Stack';
+import Typography from '@mui/material/Typography';
 import React, { useState } from 'react';
 
 import StyledDialog from 'components/common/StyledDialog';

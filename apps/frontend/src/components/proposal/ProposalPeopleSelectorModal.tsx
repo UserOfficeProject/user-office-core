@@ -1,20 +1,17 @@
-import { Info } from '@mui/icons-material';
 import AddIcon from '@mui/icons-material/Add';
-import {
-  Autocomplete,
-  createFilterOptions,
-  Box,
-  Button,
-  Chip,
-  CircularProgress,
-  DialogContent,
-  IconButton,
-  List,
-  ListItemButton,
-  ListItemText,
-  TextField,
-  Tooltip,
-} from '@mui/material';
+import Info from '@mui/icons-material/Info';
+import Autocomplete, { createFilterOptions } from '@mui/material/Autocomplete';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Chip from '@mui/material/Chip';
+import CircularProgress from '@mui/material/CircularProgress';
+import DialogContent from '@mui/material/DialogContent';
+import IconButton from '@mui/material/IconButton';
+import List from '@mui/material/List';
+import ListItemButton from '@mui/material/ListItemButton';
+import ListItemText from '@mui/material/ListItemText';
+import TextField from '@mui/material/TextField';
+import Tooltip from '@mui/material/Tooltip';
 import React, {
   useCallback,
   useContext,
@@ -99,8 +96,8 @@ function ProposalPeopleSelectorModal({
   )?.isEnabled;
 
   const labelText = isEmailSearchOnly
-    ? 'Enter a full email address'
-    : 'ex. Nathalie or john@gmail.com';
+    ? 'Search users by email address: ex. john@gmail.com'
+    : 'Search users by name or email address: ex. John or john@gmail.com';
 
   const fetchUserSearchResults = useCallback(async () => {
     setExactEmailMatch(undefined);

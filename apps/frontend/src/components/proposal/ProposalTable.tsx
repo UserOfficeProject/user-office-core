@@ -1,7 +1,4 @@
-import MaterialTableCore, {
-  Column,
-  OrderByCollection,
-} from '@material-table/core';
+import { Column, OrderByCollection } from '@material-table/core';
 import AddIcon from '@mui/icons-material/Add';
 import DeleteIcon from '@mui/icons-material/Delete';
 import Edit from '@mui/icons-material/Edit';
@@ -10,8 +7,10 @@ import FolderOffIcon from '@mui/icons-material/FolderOff';
 import GetAppIcon from '@mui/icons-material/GetApp';
 import PeopleIcon from '@mui/icons-material/People';
 import Visibility from '@mui/icons-material/Visibility';
-import { Box, Link, Typography } from '@mui/material';
+import Box from '@mui/material/Box';
 import DialogContent from '@mui/material/DialogContent';
+import Link from '@mui/material/Link';
+import Typography from '@mui/material/Typography';
 import React, { useContext, useState } from 'react';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
 
@@ -20,6 +19,7 @@ import CardEmptyState from 'components/common/cards/CardEmptyState';
 import ProposalCard from 'components/common/cards/ProposalCard';
 import CopyToClipboard from 'components/common/CopyToClipboard';
 import MaterialTable from 'components/common/DenseMaterialTable';
+import MaterialTableCore from 'components/common/MaterialTable';
 import StyledDialog from 'components/common/StyledDialog';
 import { FeatureContext } from 'context/FeatureContextProvider';
 import { UserContext } from 'context/UserContextProvider';

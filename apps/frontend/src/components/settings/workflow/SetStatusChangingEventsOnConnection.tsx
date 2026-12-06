@@ -4,9 +4,10 @@ import Checkbox from '@mui/material/Checkbox';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import Grid from '@mui/material/Grid';
 import { useTheme } from '@mui/material/styles';
+import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { FieldArray, Form, Formik } from 'formik';
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import * as yup from 'yup';
 
 import ErrorMessage from 'components/common/ErrorMessage';
@@ -44,6 +45,21 @@ const SetStatusChangingEventsOnConnection = ({
 }: SetStatusChangingEventsOnConnectionProps) => {
   const theme = useTheme();
   const { events, loadingEvents } = useEventsData(entityType);
+  const [filter, setFilter] = useState('');
+
+  const filteredEvents = useMemo(() => {
+    const query = filter.trim().toLowerCase();
+
+    if (!query) {
+      return events;
+    }
+
+    return events.filter(
+      (event) =>
+        event.name.toLowerCase().includes(query) ||
+        event.description?.toLowerCase().includes(query)
+    );
+  }, [events, filter]);
 
   const initialValues: {
     selectedStatusChangingEvents: Event[];
@@ -79,17 +95,37 @@ const SetStatusChangingEventsOnConnection = ({
             <span className="statusName">{statusName}</span> status
           </Typography>
 
+          <TextField
+            id="status-changing-events-filter"
+            label="Filter events"
+            type="search"
+            variant="standard"
+            fullWidth
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+              }
+            }}
+            slotProps={{
+              htmlInput: { 'data-cy': 'status-changing-events-filter' },
+            }}
+            sx={{ marginTop: 1 }}
+          />
+
           <Grid
             container
             spacing={1}
+            data-cy="status-changing-events-list"
             sx={{
               minHeight: 'auto',
-              maxHeight: 'calc(100vh - 315px)',
+              maxHeight: 'calc(100vh - 387px)',
               [theme.breakpoints.only('sm')]: {
-                maxHeight: 'calc(100vh - 345px)',
+                maxHeight: 'calc(100vh - 417px)',
               },
               [theme.breakpoints.only('xs')]: {
-                maxHeight: 'calc(100vh - 475px)',
+                maxHeight: 'calc(100vh - 547px)',
               },
               overflowY: 'auto',
               overflowX: 'hidden',
@@ -98,14 +134,23 @@ const SetStatusChangingEventsOnConnection = ({
           >
             {loadingEvents ? (
               <UOLoader style={{ marginLeft: '50%', marginTop: '100px' }} />
+            ) : filteredEvents.length === 0 ? (
+              <Grid size={{ xs: 12 }}>
+                <Typography
+                  color="text.secondary"
+                  data-cy="status-changing-events-no-match"
+                >
+                  No events match
+                </Typography>
+              </Grid>
             ) : (
               <FieldArray
                 name="selectedStatusChangingEvents"
                 render={(arrayHelpers) => (
                   <>
-                    {events.map((event, index) => (
+                    {filteredEvents.map((event) => (
                       <Grid
-                        key={index}
+                        key={event.name}
                         size={{
                           sm: 6,
                         }}
@@ -143,7 +188,7 @@ const SetStatusChangingEventsOnConnection = ({
                         <Box
                           component="p"
                           sx={{
-                            margin: '-5px 0',
+                            margin: '-5px 0 0',
                             fontSize: 'small',
                             color: theme.palette.grey[400],
                           }}

@@ -3,11 +3,12 @@ import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import parse from 'html-react-parser';
-import React from 'react';
+import React, { useContext } from 'react';
 
 import UOLoader from 'components/common/UOLoader';
+import { UserContext } from 'context/UserContextProvider';
 import { PageName, Fap } from 'generated/sdk';
-import { useGetPageContent } from 'hooks/admin/useGetPageContent';
+import { useGetPageContents } from 'hooks/admin/useGetPageContent';
 import { StyledContainer } from 'styles/StyledComponents';
 
 type GradeGuidePageProps = {
@@ -15,7 +16,11 @@ type GradeGuidePageProps = {
 };
 
 const GradeGuidePage = ({ fap }: GradeGuidePageProps) => {
-  const [loadingPage, pageContent] = useGetPageContent(PageName.GRADEGUIDEPAGE);
+  const { currentRoleId } = useContext(UserContext);
+  const [loadingPage, pageContent] = useGetPageContents(
+    PageName.GRADEGUIDEPAGE,
+    currentRoleId
+  );
 
   const noContents = (
     <Stack
@@ -52,7 +57,7 @@ const GradeGuidePage = ({ fap }: GradeGuidePageProps) => {
       ? parse(fap.gradeGuide)
       : noContents
     : pageContent
-      ? parse(pageContent)
+      ? parse(Array.isArray(pageContent) ? '' : pageContent)
       : noContents;
 
   return <StyledContainer>{content}</StyledContainer>;

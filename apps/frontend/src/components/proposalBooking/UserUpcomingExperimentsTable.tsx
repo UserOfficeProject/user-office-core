@@ -1,6 +1,9 @@
 import { Column } from '@material-table/core';
 import EventBusyIcon from '@mui/icons-material/EventBusy';
-import { Box, Button, DialogContent, Typography } from '@mui/material';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import DialogContent from '@mui/material/DialogContent';
+import Typography from '@mui/material/Typography';
 import { TFunction } from 'i18next';
 import React, { useState, ReactNode, useContext } from 'react';
 import { useTranslation } from 'react-i18next';

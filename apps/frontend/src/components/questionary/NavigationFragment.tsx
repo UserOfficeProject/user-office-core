@@ -1,5 +1,5 @@
 import RestartAltIcon from '@mui/icons-material/RestartAlt';
-import { Stack } from '@mui/material';
+import Stack from '@mui/material/Stack';
 import React, { useEffect, useRef } from 'react';
 
 import MobileActionBar from 'components/common/mobile/MobileActionBar';
