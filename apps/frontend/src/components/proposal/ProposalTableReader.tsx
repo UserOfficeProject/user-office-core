@@ -3,7 +3,7 @@ import Visibility from '@mui/icons-material/Visibility';
 import Typography from '@mui/material/Typography';
 import { t } from 'i18next';
 import React, { useState } from 'react';
-import { Navigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 
 import CopyToClipboard from 'components/common/CopyToClipboard';
 import MaterialTable from 'components/common/DenseMaterialTable';
@@ -55,9 +55,7 @@ const columns: Column<ProposalViewData>[] = [
 const PREFETCH_SIZE = 200;
 
 const ProposalTableReader = () => {
-  const [editProposalPk, setEditProposalPk] = useState<number | undefined>(
-    undefined
-  );
+  const navigate = useNavigate();
   const { toFormattedDateTime } = useFormattedDateTime({
     shouldUseTimeZone: true,
     settingsFormatToUse: SettingsId.DATE_FORMAT,
@@ -76,11 +74,6 @@ const ProposalTableReader = () => {
     {},
     queryParameters.query
   );
-
-  // Redirect to edit when set
-  if (editProposalPk) {
-    return <Navigate to={`/ProposalEdit/${editProposalPk}`} />;
-  }
 
   const title = 'Proposals';
   const isLoading = loading;
@@ -119,7 +112,9 @@ const ProposalTableReader = () => {
             icon: () => <Visibility />,
             tooltip: 'View proposal',
             onClick: () =>
-              setEditProposalPk((rowData as ProposalViewData).primaryKey),
+              navigate(
+                `/ProposalEdit/${(rowData as ProposalViewData).primaryKey}`
+              ),
           }),
         ]}
       />

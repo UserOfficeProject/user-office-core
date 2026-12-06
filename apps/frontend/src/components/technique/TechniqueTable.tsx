@@ -1,6 +1,5 @@
 import { Column } from '@material-table/core';
 import AssignmentInd from '@mui/icons-material/AssignmentInd';
-import Dialog from '@mui/material/Dialog';
 import DialogContent from '@mui/material/DialogContent';
 import Typography from '@mui/material/Typography';
 import React, { useState } from 'react';
@@ -10,6 +9,7 @@ import i18n from 'i18n';
 
 import ScienceIcon from 'components/common/icons/ScienceIcon';
 import SimpleTabs from 'components/common/SimpleTabs';
+import StyledDialog from 'components/common/StyledDialog';
 import SuperMaterialTable from 'components/common/SuperMaterialTable';
 import PeopleSelectorModal from 'components/proposal/PeopleSelectorModal';
 import { useCheckAccess } from 'hooks/common/useCheckAccess';
@@ -272,9 +272,7 @@ const TechniqueTable = () => {
           invitationUserRole={UserRole.INSTRUMENT_SCIENTIST}
         />
       )}
-      <Dialog
-        aria-labelledby="instrument-select-title"
-        aria-describedby="instrument-select-description"
+      <StyledDialog
         open={openTechniqueAssignment}
         onClose={(): void => setOpenTechniqueAssignment(false)}
         maxWidth="xs"
@@ -290,7 +288,7 @@ const TechniqueTable = () => {
             removeInstrumentsFromTechnique={removeInstrumentsFromTechnique}
           />
         </DialogContent>
-      </Dialog>
+      </StyledDialog>
       <div data-cy="techniques-table">
         <SuperMaterialTable
           delete={onTechniqueDelete}

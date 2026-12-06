@@ -1,6 +1,5 @@
 import { Action, Column, Query, QueryResult } from '@material-table/core';
 import Visibility from '@mui/icons-material/Visibility';
-import Dialog from '@mui/material/Dialog';
 import DialogContent from '@mui/material/DialogContent';
 import IconButton from '@mui/material/IconButton';
 import Link from '@mui/material/Link';
@@ -13,6 +12,7 @@ import { useLocation, useSearchParams } from 'react-router-dom';
 import ListStatusIcon from 'components/common/icons/ListStatusIcon';
 import MaterialTable from 'components/common/MaterialTable';
 import RoleBasedLink from 'components/common/RoleBasedLink';
+import StyledDialog from 'components/common/StyledDialog';
 import {
   Experiment,
   ExperimentTableSortField,
@@ -381,9 +381,7 @@ export default function ExperimentsTable({
 
   return (
     <div data-cy="experiments-table">
-      <Dialog
-        aria-labelledby="simple-modal-title"
-        aria-describedby="simple-modal-description"
+      <StyledDialog
         open={openChangeExperimentSafetyStatus}
         maxWidth="lg"
         onClose={(): void => setOpenChangeExperimentSafetyStatus(false)}
@@ -396,7 +394,7 @@ export default function ExperimentsTable({
             selectedExperiments={selectedExperimentsData}
           />
         </DialogContent>
-      </Dialog>
+      </StyledDialog>
 
       <MaterialTable
         tableRef={tableRef}
