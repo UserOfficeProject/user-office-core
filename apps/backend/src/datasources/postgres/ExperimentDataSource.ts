@@ -411,7 +411,7 @@ export default class PostgresExperimentDataSource
     return createExperimentSafetyObject(result[0]);
   }
 
-  async updateExperiment(experimentPk: number, notes: string) {
+  async updateExperiment(experimentPk: number, notes: string | null) {
     const rowsAffected = await database('experiments')
       .where({ experiment_pk: experimentPk })
       .update({ notes });

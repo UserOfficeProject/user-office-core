@@ -1,6 +1,6 @@
 mutation UpdateExperiment(
     $experimentPk: Int!
-    $notes: String!
+    $notes: String
 ) {
     updateExperiment(
         experimentPk: $experimentPk

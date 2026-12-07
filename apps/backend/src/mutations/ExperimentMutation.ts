@@ -460,7 +460,7 @@ export default class ExperimentMutations {
     agent: UserWithRole | null,
     args: {
       experimentPk: number;
-      notes: string;
+      notes: string | null;
     }
   ) {
     const experiment = await this.dataSource.updateExperiment(

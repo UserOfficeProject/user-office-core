@@ -1538,7 +1538,7 @@ export interface ExperimentRecord {
   readonly created_at: Date;
   readonly updated_at: Date;
   readonly reference_number_sequence: number;
-  readonly notes: string;
+  readonly notes: string | null;
 }
 
 export interface ExperimentPaginatedRecord {
@@ -1555,7 +1555,7 @@ export interface ExperimentPaginatedRecord {
   readonly updated_at: Date;
   readonly reference_number_sequence: number;
   readonly full_count: number;
-  readonly notes: string;
+  readonly notes: string | null;
 }
 
 export const createExperimentPaginatedObject = (

@@ -16,8 +16,8 @@ export class UpdateExperimentInput {
   @Field(() => Int)
   experimentPk: number;
 
-  @Field(() => String)
-  notes: string;
+  @Field(() => String, { nullable: true })
+  notes: string | null;
 }
 
 @Resolver()
