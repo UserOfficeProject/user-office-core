@@ -11,8 +11,9 @@ import useDataApiWithFeedback from 'utils/useDataApiWithFeedback';
 type Experiment = GetExperimentQuery['experiment'] | null;
 interface ExperimentDetailsTableProps {
   experiment: Experiment;
+  onNotesUpdated: (notes: string) => void;
 }
-export const ExperimentNotesField = (params: ExperimentDetailsTableProps) => {
+const ExperimentNotesField = (params: ExperimentDetailsTableProps) => {
   const initialData = {
     notes: params?.experiment?.notes,
   };
@@ -35,6 +36,7 @@ export const ExperimentNotesField = (params: ExperimentDetailsTableProps) => {
               experimentPk: params.experiment.experimentPk,
               notes: values.notes,
             });
+            params.onNotesUpdated(values.notes);
           }
         }}
       >
