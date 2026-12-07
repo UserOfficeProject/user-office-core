@@ -1,7 +1,4 @@
-import MaterialTable, {
-  MaterialTableProps,
-  MTableBodyRow,
-} from '@material-table/core';
+import { MaterialTableProps, MTableBodyRow } from '@material-table/core';
 import DragHandle from '@mui/icons-material/DragHandle';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import Visibility from '@mui/icons-material/Visibility';
@@ -10,10 +7,17 @@ import Button from '@mui/material/Button';
 import IconButton from '@mui/material/IconButton';
 import { useTheme } from '@mui/material/styles';
 import Tooltip from '@mui/material/Tooltip';
-import React, { useContext, DragEvent, useState, useEffect } from 'react';
+import React, {
+  useContext,
+  DragEvent,
+  useState,
+  useEffect,
+  useCallback,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 
+import MaterialTable from 'components/common/MaterialTable';
 import { UserContext } from 'context/UserContextProvider';
 import {
   FapProposal,
@@ -376,7 +380,13 @@ const FapInstrumentProposalsTable = ({
     if (instrumentProposalsData.length) {
       run();
     }
-  }, [instrumentProposalsData, fapInstrument.availabilityTime]);
+  }, [
+    instrumentProposalsData,
+    fapInstrument.availabilityTime,
+    fapInstrument.id,
+    api,
+    sortByRankOrder,
+  ]);
 
   const ProposalTimeAllocationColumn = (
     rowData: FapProposalWithAverageScoreAndAvailabilityZone

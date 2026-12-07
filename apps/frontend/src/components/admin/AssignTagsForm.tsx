@@ -1,4 +1,7 @@
-import { Autocomplete, Button, Chip, TextField } from '@mui/material';
+import Autocomplete from '@mui/material/Autocomplete';
+import Button from '@mui/material/Button';
+import Chip from '@mui/material/Chip';
+import TextField from '@mui/material/TextField';
 import { Form, Formik } from 'formik';
 import React, { useEffect, useState } from 'react';
 
@@ -62,12 +65,12 @@ const AssignTagsForm = ({ role, close, onAssign }: AssignTagsFormProps) => {
             onChange={(_event, newValue) => {
               setFieldValue('selectedTags', newValue);
             }}
-            renderTags={(value, getTagProps) =>
+            renderValue={(value, getItemProps) =>
               value.map((option, index) => (
                 <Chip
                   label={option.name}
                   sx={{ gap: '3px', padding: '6px', margin: '6px' }}
-                  {...getTagProps({ index })}
+                  {...getItemProps({ index })}
                   key={option.id}
                 />
               ))
