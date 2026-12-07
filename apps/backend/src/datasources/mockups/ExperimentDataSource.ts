@@ -321,7 +321,7 @@ export class ExperimentDataSourceMock implements ExperimentDataSource {
     return Promise.resolve(samples);
   }
 
-  async updateExperiment(experimentPk: number, notes: string) {
+  async updateExperiment(experimentPk: number, notes: string | null) {
     return null;
   }
 

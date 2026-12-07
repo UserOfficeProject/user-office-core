@@ -58,7 +58,7 @@ export interface ExperimentDataSource {
   ): Promise<ExperimentSafety>;
   updateExperiment(
     experimentPk: number,
-    notes: string
+    notes: string | null
   ): Promise<Experiment | null>;
   createExperimentSafety(
     experimentPk: number,

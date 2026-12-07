@@ -11,7 +11,7 @@ import useDataApiWithFeedback from 'utils/useDataApiWithFeedback';
 type Experiment = GetExperimentQuery['experiment'] | null;
 interface ExperimentDetailsTableProps {
   experiment: Experiment;
-  onNotesUpdated: (notes: string) => void;
+  onNotesUpdated: (notes: string | null) => void;
   isUserOfficeView: boolean;
 }
 const ExperimentNotesField = (params: ExperimentDetailsTableProps) => {
@@ -45,14 +45,16 @@ const ExperimentNotesField = (params: ExperimentDetailsTableProps) => {
       <Formik
         initialValues={initialData}
         onSubmit={async (values): Promise<void> => {
-          if (params.experiment && values.notes) {
+          if (params.experiment) {
+            // Store an empty editor as NULL rather than ''
+            const notes = values.notes?.trim() ? values.notes : null;
             await api({
               toastSuccessMessage: `Notes updated successfully!`,
             }).UpdateExperiment({
               experimentPk: params.experiment.experimentPk,
-              notes: values.notes,
+              notes,
             });
-            params.onNotesUpdated(values.notes);
+            params.onNotesUpdated(notes);
           }
         }}
       >
