@@ -70,8 +70,8 @@ and experiment safety reviewers support these SparkPost template variables:
 | `{{experimentSafety.experimentSafetyPk}}` | Existing safety record identifier |
 
 These objects omit internal fields such as management comments and database IDs.
-If the proposal cannot be found, `proposal` is `null` in the experiment safety
-reviewer email. The other recipient groups cannot be resolved in that case.
+The safety record, experiment, and proposal are required. If the linked experiment
+or proposal cannot be found, the workflow logs the error and does not send the email.
 
 ## SMTP vs SparkPost
 

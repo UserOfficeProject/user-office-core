@@ -54,7 +54,6 @@ export const groupExperimentSafetiesByProperties = (
 
 export type EmailReadyType = {
   id: EmailStatusActionRecipients;
-  experimentSafety: ExperimentSafety;
   template: string;
   email: string;
   firstName?: string;
@@ -64,7 +63,6 @@ export type EmailReadyType = {
 };
 
 export const getPIAndFormatOutputForEmailSending = async (
-  experimentSafety: ExperimentSafety,
   proposal: Proposal,
   recipientWithTemplate: EmailStatusActionRecipientsWithTemplate
 ) => {
@@ -82,7 +80,6 @@ export const getPIAndFormatOutputForEmailSending = async (
 
   return {
     id: recipientWithTemplate.recipient.name,
-    experimentSafety: experimentSafety,
     template: recipientWithTemplate.emailTemplate.id,
     email: PI.email,
     firstName: PI.firstname,
@@ -150,7 +147,6 @@ export const getInstrumentScientistsAndFormatOutputForEmailSending = async (
 
   return filteredInstrumentPeople.map((IS) => ({
     id: recipientWithTemplate.recipient.name,
-    experimentSafety,
     template: recipientWithTemplate.emailTemplate.id,
     email: IS.email,
     firstName: IS.firstname,
@@ -160,10 +156,7 @@ export const getInstrumentScientistsAndFormatOutputForEmailSending = async (
 };
 
 export const getExperimentSafetyReviewersAndFormatOutputForEmailSending =
-  async (
-    experimentSafety: ExperimentSafety,
-    recipientWithTemplate: EmailStatusActionRecipientsWithTemplate
-  ) => {
+  async (recipientWithTemplate: EmailStatusActionRecipientsWithTemplate) => {
     const usersDataSource: UserDataSource = container.resolve(
       Tokens.UserDataSource
     );
@@ -183,7 +176,6 @@ export const getExperimentSafetyReviewersAndFormatOutputForEmailSending =
 
     return experimentSafetyReviewers.users.map((ESR) => ({
       id: recipientWithTemplate.recipient.name,
-      experimentSafety,
       template: recipientWithTemplate.emailTemplate.id,
       email: ESR.email,
       firstName: ESR.firstname,

@@ -122,24 +122,16 @@ test('sends experiment and proposal template variables to every configured recip
   expect(getProposal).toHaveBeenCalledWith(experiment.proposalPk);
 });
 
-test('still notifies safety reviewers when the proposal is missing', async () => {
+test('logs and skips all emails when the linked proposal is missing', async () => {
   jest
     .spyOn(ExperimentDataSourceMock.prototype, 'getExperiment')
     .mockResolvedValue(experiment);
   jest.spyOn(ProposalDataSourceMock.prototype, 'get').mockResolvedValue(null);
   const logError = jest.spyOn(logger, 'logError');
-  const sendMail = jest.mocked(SkipSendMailService.prototype.sendMail);
 
   await emailActionHandler(statusAction, [experimentSafety]);
 
-  expect(sendMail).toHaveBeenCalled();
-  for (const [message] of sendMail.mock.calls) {
-    expect(message.content.template).toBe('esr-esf-review');
-    expect(message.substitution_data).toMatchObject({
-      experimentNumber: experiment.experimentId,
-      proposal: null,
-    });
-  }
+  expect(SkipSendMailService.prototype.sendMail).not.toHaveBeenCalled();
   expect(logError).toHaveBeenCalledWith(
     'Proposal not found for experiment safety email',
     {

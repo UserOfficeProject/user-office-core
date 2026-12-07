@@ -25,8 +25,9 @@ import {
 import { MailService } from '../../MailService/MailService';
 
 type ExperimentEmailContext = {
+  experimentSafety: ExperimentSafety;
   experiment: Experiment;
-  proposal: Proposal | null;
+  proposal: Proposal;
 };
 
 export const emailActionHandler = async (
@@ -90,14 +91,16 @@ export const emailActionHandler = async (
           proposalPk: experiment.proposalPk,
           experimentSafetyPk: experimentSafety.experimentSafetyPk,
         });
+
+        return;
       }
 
+      const context = { experimentSafety, experiment, proposal };
       await Promise.all(
         recipientsWithTemplates.map((recipientWithTemplate) =>
           emailStatusActionRecipient(
             recipientWithTemplate,
-            experimentSafety,
-            { experiment, proposal },
+            context,
             statusActionsLogId,
             loggedInUserId
           )
@@ -109,11 +112,11 @@ export const emailActionHandler = async (
 
 const emailStatusActionRecipient = async (
   recipientWithTemplate: EmailStatusActionRecipientsWithTemplate,
-  experimentSafety: ExperimentSafety,
   context: ExperimentEmailContext,
   statusActionsLogId?: number | null,
   loggedInUserId?: number | null
 ) => {
+  const { experimentSafety, proposal } = context;
   const emailTemplateId = recipientWithTemplate.emailTemplate.id;
   const successfulMessage = statusActionsLogId
     ? 'Email successfully sent on status action replay'
@@ -123,12 +126,8 @@ const emailStatusActionRecipient = async (
     : 'Email(s) could not be sent';
   switch (recipientWithTemplate.recipient.name) {
     case EmailStatusActionRecipients.PI: {
-      if (!context.proposal) {
-        break;
-      }
       const PI = await getPIAndFormatOutputForEmailSending(
-        experimentSafety,
-        context.proposal,
+        proposal,
         recipientWithTemplate
       );
 
@@ -154,12 +153,9 @@ const emailStatusActionRecipient = async (
     }
 
     case EmailStatusActionRecipients.INSTRUMENT_SCIENTISTS: {
-      if (!context.proposal) {
-        break;
-      }
       const ISs = await getInstrumentScientistsAndFormatOutputForEmailSending(
         experimentSafety,
-        context.proposal,
+        proposal,
         recipientWithTemplate
       );
 
@@ -206,7 +202,6 @@ const emailStatusActionRecipient = async (
 
       const experimentSafetyRecipients =
         await getExperimentSafetyReviewersAndFormatOutputForEmailSending(
-          experimentSafety,
           recipientWithTemplate
         );
 
@@ -238,7 +233,7 @@ const emailStatusActionRecipient = async (
 
 const sendMail = async (
   recipientsWithData: EmailReadyType[],
-  { experiment, proposal }: ExperimentEmailContext,
+  { experimentSafety, experiment, proposal }: ExperimentEmailContext,
   statusActionLogger: (
     actionSuccessful: boolean,
     message: string
@@ -271,9 +266,10 @@ const sendMail = async (
       endsAt: experiment.endsAt.toISOString(),
       status: experiment.status,
     };
-    const proposalVariables = proposal
-      ? { proposalId: proposal.proposalId, title: proposal.title }
-      : null;
+    const proposalVariables = {
+      proposalId: proposal.proposalId,
+      title: proposal.title,
+    };
 
     const mailServiceResponse = await Promise.all(
       recipientsWithData.map(async (recipientWithData) => {
@@ -286,7 +282,7 @@ const sendMail = async (
               experimentNumber: experimentVariables.experimentId,
               experiment: experimentVariables,
               proposal: proposalVariables,
-              experimentSafety: recipientWithData.experimentSafety,
+              experimentSafety,
               pi: recipientWithData.pi,
               firstName: recipientWithData.firstName,
               lastName: recipientWithData.lastName,
@@ -299,7 +295,7 @@ const sendMail = async (
           });
 
           const evt = constructExperimentSafetyStatusChangeEvent(
-            recipientWithData.experimentSafety,
+            experimentSafety,
             loggedInUserId || null,
             `${successfulMessage} template: ${emailTemplateId} to: ${recipientWithData.email} recipient: ${recipientWithData.id}`,
             undefined
@@ -314,7 +310,7 @@ const sendMail = async (
           });
 
           const evt = constructExperimentSafetyStatusChangeEvent(
-            recipientWithData.experimentSafety,
+            experimentSafety,
             loggedInUserId || null,
             `${failMessage} template: ${emailTemplateId} to: ${recipientWithData.email} recipient: ${recipientWithData.id}`,
             undefined
