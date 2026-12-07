@@ -136,4 +136,15 @@ context('Experiment Table for users', () => {
     cy.contains('experiment number', { matchCase: false }).should('exist');
     cy.contains('000001', { matchCase: false }).should('exist');
   });
+
+  it('User can see notes field', () => {
+    cy.login('user3');
+    cy.visit('/ExperimentTimes');
+    cy.get('[data-cy="view-experiment-user"]').click();
+
+    cy.contains('NOTES FIELD', { matchCase: false }).click();
+    cy.get('[role="dialog"]')
+      .should('contain', 'No Notes') // read-only view renders this
+      .and('not.contain', 'Save');
+  });
 });
