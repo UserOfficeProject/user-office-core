@@ -378,6 +378,7 @@ const ExperimentReviewContent = ({
               onNotesUpdated={(notes) =>
                 setExperiment({ ...experiment, notes })
               }
+              isUserOfficeView={isUserOfficeView}
             />
           </Fragment>
         );
