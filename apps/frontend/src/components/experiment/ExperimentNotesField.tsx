@@ -39,7 +39,7 @@ export const ExperimentNotesField = (params: ExperimentDetailsTableProps) => {
           }
         }}
       >
-        {({ setFieldValue }): JSX.Element => (
+        {({ setFieldValue }): React.JSX.Element => (
           //{({ isSubmitting, setFieldValue, values }): JSX.Element => (
           <Form>
             <Editor
