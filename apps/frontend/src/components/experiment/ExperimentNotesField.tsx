@@ -1,9 +1,11 @@
+import Button from '@mui/material/Button';
 import InputLabel from '@mui/material/InputLabel';
 import { Formik, Form } from 'formik';
 import React from 'react';
 
 import Editor from 'components/common/TinyEditor';
 import { GetExperimentQuery } from 'generated/sdk';
+import { StyledButtonContainer } from 'styles/StyledComponents';
 import useDataApiWithFeedback from 'utils/useDataApiWithFeedback';
 import withConfirm, { WithConfirmProps } from 'utils/withConfirm';
 
@@ -53,16 +55,15 @@ export const ExperimentNotesField = (params: ExperimentDetailsTableProps) => {
                 branding: false,
               }}
               onEditorChange={(content, editor) => {
-                const isStartContentDifferentThanCurrent =
-                  editor.startContent !== editor.contentDocument.body.innerHTML;
-
-                if (isStartContentDifferentThanCurrent || editor.isDirty()) {
+                if (editor.isDirty()) {
                   setFieldValue('notes', content);
                 }
               }}
               // disabled={shouldDisableForm(isSubmitting)}
             />
-            <button type="submit">Save</button>
+            <StyledButtonContainer sx={{ mt: 1 }}>
+              <Button type="submit">Save</Button>
+            </StyledButtonContainer>
           </Form>
         )}
       </Formik>
