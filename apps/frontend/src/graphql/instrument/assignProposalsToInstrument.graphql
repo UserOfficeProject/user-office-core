@@ -1,9 +1,11 @@
 mutation assignProposalsToInstruments(
   $proposalPks: [Int!]!
   $instrumentIds: [Int!]!
+  $fapInstruments: [FapInstrumentInput!]
 ) {
   assignProposalsToInstruments(
     proposalPks: $proposalPks
     instrumentIds: $instrumentIds
+    fapInstruments: $fapInstruments
   )
 }
