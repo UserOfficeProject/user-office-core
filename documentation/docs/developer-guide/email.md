@@ -58,9 +58,20 @@ ________________________________________________________________________________
 
 ## Experiment safety workflow templates
 
-Use `{{experimentNumber}}` for the displayed experiment reference in SparkPost templates.
-This value comes from `experiment.experimentId`, not the experiment's database key.
-The `experimentSafety` substitution remains available for fields such as `experimentSafety.experimentSafetyPk`.
+Experiment safety workflow emails for principal investigators, instrument scientists,
+and experiment safety reviewers support these SparkPost template variables:
+
+| Variable | Value |
+| --- | --- |
+| `{{experiment.experimentId}}` or `{{experimentNumber}}` | Displayed experiment reference |
+| `{{experiment.startsAt}}`, `{{experiment.endsAt}}` | Scheduled start and end as ISO 8601 timestamps in UTC |
+| `{{experiment.status}}` | Experiment status |
+| `{{proposal.proposalId}}`, `{{proposal.title}}` | Displayed proposal reference and title |
+| `{{experimentSafety.experimentSafetyPk}}` | Existing safety record identifier |
+
+These objects omit internal fields such as management comments and database IDs.
+If the proposal cannot be found, `proposal` is `null` in the experiment safety
+reviewer email. The other recipient groups cannot be resolved in that case.
 
 ## SMTP vs SparkPost
 
