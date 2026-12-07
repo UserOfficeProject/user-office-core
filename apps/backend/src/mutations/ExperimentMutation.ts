@@ -15,6 +15,7 @@ import { Authorized, EventBus } from '../decorators';
 import { experimentSafetyStatusActionEngine } from '../eventHandlers/workflowEntities/experiment/statusActionEngine';
 import { Event } from '../events/event.enum';
 import {
+  Experiment,
   ExperimentHasSample,
   ExperimentStatus,
   InstrumentScientistDecisionEnum,
@@ -462,11 +463,18 @@ export default class ExperimentMutations {
       experimentPk: number;
       notes: string | null;
     }
-  ) {
+  ): Promise<Experiment | Rejection> {
     const experiment = await this.dataSource.updateExperiment(
       args.experimentPk,
       args.notes
     );
+
+    if (!experiment) {
+      return rejection(
+        'Can not update experiment, because experiment does not exist',
+        { args }
+      );
+    }
 
     return experiment;
   }
