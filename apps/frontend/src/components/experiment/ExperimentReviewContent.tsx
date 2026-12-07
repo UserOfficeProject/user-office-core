@@ -241,8 +241,11 @@ const ExperimentReviewContent = ({
   isUserOfficeView,
   isInsideModal,
 }: ExperimentReviewContentProps) => {
-  const { experiment, loading: experimentLoading } =
-    useExperiment(experimentPk);
+  const {
+    experiment,
+    setExperiment,
+    loading: experimentLoading,
+  } = useExperiment(experimentPk);
 
   const { t } = useTranslation();
   const { toFormattedDateTime } = useFormattedDateTime({
@@ -370,7 +373,12 @@ const ExperimentReviewContent = ({
       case EXPERIMENT_MODAL_TAB_NAMES.NOTES_FIELD:
         return (
           <Fragment key={index}>
-            <ExperimentNotesField experiment={experiment} />
+            <ExperimentNotesField
+              experiment={experiment}
+              onNotesUpdated={(notes) =>
+                setExperiment({ ...experiment, notes })
+              }
+            />
           </Fragment>
         );
       case EXPERIMENT_MODAL_TAB_NAMES.LOGS:
