@@ -1,5 +1,5 @@
 import Button from '@mui/material/Button';
-import InputLabel from '@mui/material/InputLabel';
+import Typography from '@mui/material/Typography';
 import { Formik, Form } from 'formik';
 import React from 'react';
 
@@ -12,6 +12,7 @@ type Experiment = GetExperimentQuery['experiment'] | null;
 interface ExperimentDetailsTableProps {
   experiment: Experiment;
   onNotesUpdated: (notes: string) => void;
+  isUserOfficeView: boolean;
 }
 const ExperimentNotesField = (params: ExperimentDetailsTableProps) => {
   const initialData = {
@@ -20,11 +21,26 @@ const ExperimentNotesField = (params: ExperimentDetailsTableProps) => {
 
   const { api } = useDataApiWithFeedback();
 
+  if (!params.isUserOfficeView) {
+    return (
+      <div>
+        <Typography variant="h6" component="h2" gutterBottom>
+          Notes
+        </Typography>
+        <div
+          dangerouslySetInnerHTML={{
+            __html: params.experiment?.notes || 'No Notes',
+          }}
+        />
+      </div>
+    );
+  }
+
   return (
     <div>
-      <InputLabel shrink margin="dense">
-        notes
-      </InputLabel>
+      <Typography variant="h6" component="h2" gutterBottom>
+        Notes
+      </Typography>
 
       <Formik
         initialValues={initialData}
