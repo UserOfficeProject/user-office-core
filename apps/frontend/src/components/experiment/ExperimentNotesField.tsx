@@ -61,7 +61,7 @@ const ExperimentNotesField = (params: ExperimentDetailsTableProps) => {
         {({ setFieldValue }): React.JSX.Element => (
           <Form>
             <Editor
-              id="commentForManagement"
+              id="notesEditor"
               initialValue={params.experiment?.notes ?? ''}
               init={{
                 skin: false,
