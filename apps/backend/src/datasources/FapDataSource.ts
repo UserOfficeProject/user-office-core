@@ -80,7 +80,7 @@ export interface FapDataSource {
     callId?: number | null;
     instrumentId?: number | null;
   }): Promise<FapProposal[]>;
-  getLegacyFapProposals(filter: {
+  getPastFapProposals(filter: {
     fapId: number;
     callId?: number | null;
     instrumentId?: number | null;

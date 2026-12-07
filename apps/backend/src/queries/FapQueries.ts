@@ -70,12 +70,12 @@ export default class FapQueries {
       fapId,
       callId,
       instrumentId,
-      legacy,
+      past,
     }: {
       fapId: number;
       callId: number | null;
       instrumentId: number | null;
-      legacy: boolean;
+      past: boolean;
     }
   ) {
     if (
@@ -83,8 +83,8 @@ export default class FapQueries {
       this.userAuth.isUserOfficer(agent) ||
       (await this.userAuth.isMemberOfFap(agent, fapId))
     ) {
-      const fapProposals = legacy
-        ? await this.dataSource.getLegacyFapProposals({
+      const fapProposals = past
+        ? await this.dataSource.getPastFapProposals({
             fapId,
             callId,
             instrumentId,

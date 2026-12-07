@@ -16,14 +16,14 @@ export type FapProposals = {
   loadingFapProposals: boolean;
   FapProposalsData: FapProposalType[];
   setFapProposalsData: Dispatch<SetStateAction<FapProposalType[]>>;
-  legacy?: boolean;
+  past?: boolean;
 };
 
 export function useFapProposalsData(
   fapId: number,
   callId: number | null,
   instrumentId: number | null,
-  legacy: boolean = false
+  past: boolean = false
 ): FapProposals {
   const api = useDataApi();
   const [FapProposalsData, setFapProposalsData] = useState<FapProposalType[]>(
@@ -34,7 +34,7 @@ export function useFapProposalsData(
     let cancelled = false;
     setLoadingFapProposals(true);
     api()
-      .getFapProposals({ fapId, callId, instrumentId, legacy })
+      .getFapProposals({ fapId, callId, instrumentId, legacy: past })
       .then((data) => {
         if (cancelled) {
           return;
@@ -49,7 +49,7 @@ export function useFapProposalsData(
     return () => {
       cancelled = true;
     };
-  }, [fapId, api, callId, instrumentId, legacy]);
+  }, [fapId, api, callId, instrumentId, past]);
 
   return {
     loadingFapProposals,
