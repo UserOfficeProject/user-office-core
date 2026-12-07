@@ -57,7 +57,7 @@ const AssignProposalsToInstruments = ({
           close();
         }}
       >
-        {({ isSubmitting, values }): JSX.Element => (
+        {({ isSubmitting, values }) => (
           <Form>
             <Typography variant="h6" component="h1">
               {`Assign proposal/s to ${i18n.format(
@@ -67,7 +67,7 @@ const AssignProposalsToInstruments = ({
             </Typography>
 
             <Grid container spacing={3}>
-              <Grid item xs={12}>
+              <Grid size={12}>
                 <FormikUIAutocomplete
                   name="selectedInstrumentIds"
                   label="Select instruments"

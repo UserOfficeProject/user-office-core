@@ -1,7 +1,7 @@
-import { FormHelperText } from '@mui/material';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import FormControl from '@mui/material/FormControl';
+import FormHelperText from '@mui/material/FormHelperText';
 import Grid from '@mui/material/Grid';
 import InputLabel from '@mui/material/InputLabel';
 import Typography from '@mui/material/Typography';
@@ -160,14 +160,19 @@ const FinalRankingForm = ({
             }
           }}
         >
-          {({ isSubmitting, setFieldValue, values }): JSX.Element => (
+          {({ isSubmitting, setFieldValue, values }) => (
             <Form>
               <PromptIfDirty />
               <Typography variant="h6" gutterBottom>
                 {`${t('FAP')} Meeting form`}
               </Typography>
               <Grid container spacing={3}>
-                <Grid item sm={6} xs={12}>
+                <Grid
+                  size={{
+                    sm: 6,
+                    xs: 12,
+                  }}
+                >
                   <InputLabel htmlFor="commentForUser" shrink margin="dense">
                     Comment for user
                   </InputLabel>
@@ -226,7 +231,12 @@ const FinalRankingForm = ({
                     />
                   </FormControl>
                 </Grid>
-                <Grid item sm={6} xs={12}>
+                <Grid
+                  size={{
+                    sm: 6,
+                    xs: 12,
+                  }}
+                >
                   <InputLabel
                     htmlFor="commentForManagement"
                     shrink
@@ -308,11 +318,15 @@ const FinalRankingForm = ({
                       <>
                         {isSubmitting && (
                           <Box
-                            display="flex"
-                            alignItems="center"
-                            sx={(theme) => ({
-                              margin: theme.spacing(0, 0, 0, 1),
-                            })}
+                            sx={[
+                              {
+                                display: 'flex',
+                                alignItems: 'center',
+                              },
+                              (theme) => ({
+                                margin: theme.spacing(0, 0, 0, 1),
+                              }),
+                            ]}
                           >
                             <UOLoader buttonSized />
                           </Box>

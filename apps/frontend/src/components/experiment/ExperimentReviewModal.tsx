@@ -1,31 +1,28 @@
 import CloseIcon from '@mui/icons-material/Close';
-import {
-  AppBar,
-  DialogContent,
-  IconButton,
-  Toolbar,
-  Typography,
-} from '@mui/material';
+import AppBar from '@mui/material/AppBar';
 import Dialog from '@mui/material/Dialog';
+import DialogContent from '@mui/material/DialogContent';
+import IconButton from '@mui/material/IconButton';
 import Slide from '@mui/material/Slide';
-import { TransitionProps } from '@mui/material/transitions/transition';
+import Toolbar from '@mui/material/Toolbar';
+import { TransitionProps } from '@mui/material/transitions';
+import Typography from '@mui/material/Typography';
 import React from 'react';
 
-const Transition = React.forwardRef(function Transition(
-  props: TransitionProps & {
-    children: React.ReactElement;
-  },
-  ref: React.Ref<unknown>
-) {
-  return <Slide direction="up" ref={ref} {...props} />;
-});
+const Transition = ({
+  ref,
+  ...props
+}: TransitionProps & {
+  children: React.ReactElement;
+  ref?: React.Ref<unknown>;
+}) => <Slide direction="up" ref={ref} {...props} />;
 
 type ExperimentReviewModalProps = {
   modalOpen: boolean;
   handleClose: () => void;
   title: string;
   reviewItemId?: number | null;
-  children: React.ReactElement;
+  children: React.ReactElement<{ isInsideModal?: boolean }>;
 };
 
 //TODO: This is a copy of the ProposalReviewModal. We should refactor this to use a common modal component.
@@ -41,7 +38,9 @@ const ExperimentReviewModal = ({
         open={modalOpen}
         fullScreen
         onClose={handleClose}
-        TransitionComponent={Transition}
+        slots={{
+          transition: Transition,
+        }}
       >
         <AppBar sx={{ position: 'relative' }}>
           <Toolbar>

@@ -863,6 +863,100 @@ context('Settings tests', () => {
       ).contains(`${Event.PROPOSAL_FEASIBILITY_REVIEW_FEASIBLE}`);
     });
 
+    it('User Officer should be able to filter the events that are triggering change to proposal workflow status', () => {
+      cy.addStatusToWorkflow({
+        statusId: statuses.feasibilityReview.id,
+        workflowId: createdWorkflowId,
+        posX: 0,
+        posY: 150,
+        prevId: createdDraftWorkflowStatusId,
+      });
+      cy.login('officer');
+      cy.visit('/');
+
+      cy.contains('Settings').click();
+      cy.contains('Proposal workflows').click();
+
+      cy.contains(workflowName).parent().find('[aria-label="Edit"]').click();
+
+      cy.get("[aria-label='Edge from DRAFT to FEASIBILITY_REVIEW']")
+        .should('exist')
+        .click({ force: true });
+
+      cy.get('[data-cy="status-events-and-actions-modal"]').should('exist');
+
+      cy.get(`#${Event.PROPOSAL_SUBMITTED}`).check();
+
+      cy.viewport(1280, 720);
+      cy.get('[data-cy="status-events-and-actions-modal"]')
+        .find('.MuiDialogContent-root')
+        .should(($content) => {
+          expect($content[0].scrollHeight).to.be.at.most(
+            $content[0].clientHeight
+          );
+        });
+      cy.viewport(1920, 2000);
+
+      cy.get('[data-cy="status-changing-events-filter"]').type('SUBMITTED');
+      cy.get(`#${Event.PROPOSAL_SUBMITTED}`).should('exist');
+      cy.get(`#${Event.CALL_ENDED}`).should('not.exist');
+
+      cy.get('[data-cy="status-changing-events-filter"]')
+        .clear()
+        .type(Event.PROPOSAL_SUBMITTED_INTERNAL);
+      cy.get('[data-cy="status-changing-events-list"]').should(($list) => {
+        expect($list[0].scrollHeight).to.equal($list[0].clientHeight);
+      });
+
+      cy.get('[data-cy="status-changing-events-filter"]')
+        .clear()
+        .type('end date');
+      cy.get(`#${Event.CALL_ENDED}`).should('exist');
+      cy.get(`#${Event.PROPOSAL_SUBMITTED}`).should('not.exist');
+
+      cy.get('[data-cy="status-changing-events-filter"]').clear().type('zzzz');
+      cy.get('[data-cy="status-changing-events-no-match"]').should(
+        'contain.text',
+        'No events match'
+      );
+      cy.get('[data-cy="status-changing-event"]').should('not.exist');
+
+      cy.get('[data-cy="status-changing-events-filter"]').clear();
+      cy.get(`#${Event.PROPOSAL_SUBMITTED}`).should('be.checked');
+      cy.get(`#${Event.CALL_ENDED}`).should('not.be.checked');
+
+      cy.get('[data-cy="status-changing-events-filter"]').type('call');
+      cy.get(`#${Event.PROPOSAL_SUBMITTED}`).should('not.exist');
+      cy.get(`#${Event.CALL_ENDED}`).check();
+
+      cy.get('[data-cy="submit"]').click();
+
+      cy.notification({
+        variant: 'success',
+        text: 'Status changing events set successfully!',
+      });
+
+      cy.closeModal();
+
+      cy.get(
+        '[data-cy="edge-label-events-list-DRAFT-FEASIBILITY_REVIEW"]'
+      ).contains(Event.PROPOSAL_SUBMITTED);
+      cy.get(
+        '[data-cy="edge-label-events-list-DRAFT-FEASIBILITY_REVIEW"]'
+      ).contains(Event.CALL_ENDED);
+
+      cy.get("[aria-label='Edge from DRAFT to FEASIBILITY_REVIEW']").click({
+        force: true,
+      });
+
+      cy.get('[data-cy="status-changing-events-filter"]').should(
+        'have.value',
+        ''
+      );
+      cy.get(`#${Event.PROPOSAL_SUBMITTED}`).should('be.checked');
+      cy.get(`#${Event.CALL_ENDED}`).should('be.checked');
+    });
+
     it('Proposal should follow the selected workflow', function () {
       if (!featureFlags.getEnabledFeatures().get(FeatureId.TECHNICAL_REVIEW)) {
         this.skip();
@@ -1176,6 +1270,10 @@ context('Settings tests', () => {
           });
 
           cy.submitProposal({ proposalPk: proposal.primaryKey });
+          cy.waitForProposalStatus(
+            proposal.primaryKey,
+            statuses.feasibilityReview.id
+          );
           cy.assignProposalsToInstruments({
             instrumentIds: [createdInstrumentId],
             proposalPks: [proposal.primaryKey],
@@ -1189,6 +1287,10 @@ context('Settings tests', () => {
             instrumentId: initialDBData.instrument1.id,
             questionaryId: initialDBData.technicalReview.questionaryId,
           });
+          cy.waitForProposalStatus(
+            proposal.primaryKey,
+            statuses.fapSelection.id
+          );
 
           cy.assignProposalsToFaps({
             proposalPks: [proposal.primaryKey],
@@ -1199,6 +1301,7 @@ context('Settings tests', () => {
               },
             ],
           });
+          cy.waitForProposalStatus(proposal.primaryKey, statuses.fapReview.id);
         }
       });
       cy.login('officer');
@@ -1210,15 +1313,12 @@ context('Settings tests', () => {
 
       cy.get('.MuiTable-root tbody')
         .first()
-        .then((element) =>
-          expect(element.text()).to.contain(statuses.draft.name)
-        );
+        .should('contain.text', statuses.draft.name);
 
-      cy.get('.MuiTable-root tbody')
-        .first()
-        .then((element) =>
-          expect(element.text()).to.contain(statuses.fapReview.name)
-        );
+      cy.contains('.MuiTable-root tbody tr', proposalTitle).should(
+        'contain.text',
+        statuses.fapReview.name
+      );
 
       cy.get('[data-cy="status-filter"]').click();
       cy.get('[role="listbox"] [data-value="FAP_REVIEW"]').click();

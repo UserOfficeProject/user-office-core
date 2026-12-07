@@ -1,7 +1,4 @@
-import MaterialTableCore, {
-  Column,
-  OrderByCollection,
-} from '@material-table/core';
+import { Column, OrderByCollection } from '@material-table/core';
 import AddIcon from '@mui/icons-material/Add';
 import DeleteIcon from '@mui/icons-material/Delete';
 import Edit from '@mui/icons-material/Edit';
@@ -9,16 +6,16 @@ import FileCopy from '@mui/icons-material/FileCopy';
 import GetAppIcon from '@mui/icons-material/GetApp';
 import PeopleIcon from '@mui/icons-material/People';
 import Visibility from '@mui/icons-material/Visibility';
-import { Typography } from '@mui/material';
 import Dialog from '@mui/material/Dialog';
 import DialogContent from '@mui/material/DialogContent';
-import PropTypes from 'prop-types';
+import Typography from '@mui/material/Typography';
 import React, { useContext, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 
 import { ActionButtonContainer } from 'components/common/ActionButtonContainer';
 import CopyToClipboard from 'components/common/CopyToClipboard';
 import MaterialTable from 'components/common/DenseMaterialTable';
+import MaterialTableCore from 'components/common/MaterialTable';
 import { FeatureContext } from 'context/FeatureContextProvider';
 import { UserContext } from 'context/UserContextProvider';
 import { Call, FeatureId, ProposalPublicStatus } from 'generated/sdk';
@@ -92,7 +89,8 @@ const ProposalTable = ({
 }: ProposalTableProps) => {
   const userContext = useContext(UserContext);
   const featureContext = useContext(FeatureContext);
-  const tableRef = React.useRef<MaterialTableCore<PartialProposalsDataType>>();
+  const tableRef =
+    React.useRef<MaterialTableCore<PartialProposalsDataType>>(undefined);
   const { api } = useDataApiWithFeedback();
   const downloadPDFProposal = useDownloadPDFProposal();
   const [partialProposalsData, setPartialProposalsData] = useState<
@@ -356,12 +354,6 @@ const ProposalTable = ({
       )}
     </div>
   );
-};
-
-ProposalTable.propTypes = {
-  title: PropTypes.string.isRequired,
-  search: PropTypes.bool.isRequired,
-  searchQuery: PropTypes.func.isRequired,
 };
 
 export default withConfirm(ProposalTable);
