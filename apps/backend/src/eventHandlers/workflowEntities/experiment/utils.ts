@@ -3,13 +3,12 @@ import { container } from 'tsyringe';
 
 import { ExperimentSafetyWithWorkflowStatusConnectionId } from './statusActionEngine';
 import { Tokens } from '../../../config/Tokens';
-import { ExperimentDataSource } from '../../../datasources/ExperimentDataSource';
 import { InstrumentDataSource } from '../../../datasources/InstrumentDataSource';
 import { ProposalDataSource } from '../../../datasources/ProposalDataSource';
 import { UserDataSource } from '../../../datasources/UserDataSource';
 import { ApplicationEvent } from '../../../events/applicationEvents';
 import { Event } from '../../../events/event.enum';
-import { ExperimentSafety } from '../../../models/Experiment';
+import { Experiment, ExperimentSafety } from '../../../models/Experiment';
 import { BasicUserDetails, UserRole } from '../../../models/User';
 import {
   EmailStatusActionRecipients,
@@ -66,6 +65,7 @@ export type EmailReadyType = {
 
 export const getPIAndFormatOutputForEmailSending = async (
   experimentSafety: ExperimentSafety,
+  experiment: Experiment,
   recipientWithTemplate: EmailStatusActionRecipientsWithTemplate
 ) => {
   const usersDataSource: UserDataSource = container.resolve(
@@ -74,20 +74,6 @@ export const getPIAndFormatOutputForEmailSending = async (
   const proposalDataSource: ProposalDataSource = container.resolve(
     Tokens.ProposalDataSource
   );
-  const experimentDataSource: ExperimentDataSource = container.resolve(
-    Tokens.ExperimentDataSource
-  );
-
-  const experiment = await experimentDataSource.getExperiment(
-    experimentSafety.experimentPk
-  );
-  if (!experiment) {
-    logger.logError('Experiment not found for experiment safety', {
-      experimentSafety,
-    });
-
-    return;
-  }
   const proposal = await proposalDataSource.get(experiment.proposalPk);
   if (!proposal) {
     logger.logError('Proposal not found for experiment safety', {
@@ -120,6 +106,7 @@ export const getPIAndFormatOutputForEmailSending = async (
 
 export const getInstrumentScientistsAndFormatOutputForEmailSending = async (
   experimentSafety: ExperimentSafety,
+  experiment: Experiment,
   recipientWithTemplate: EmailStatusActionRecipientsWithTemplate
 ) => {
   const instrumentDataSource: InstrumentDataSource = container.resolve(
@@ -132,21 +119,6 @@ export const getInstrumentScientistsAndFormatOutputForEmailSending = async (
   const proposalDataSource: ProposalDataSource = container.resolve(
     Tokens.ProposalDataSource
   );
-  const experimentDataSource: ExperimentDataSource = container.resolve(
-    Tokens.ExperimentDataSource
-  );
-
-  const experiment = await experimentDataSource.getExperiment(
-    experimentSafety.experimentPk
-  );
-
-  if (!experiment) {
-    logger.logError('Experiment not found for instrument scientists', {
-      experimentSafety,
-    });
-
-    return;
-  }
   const proposal = await proposalDataSource.get(experiment.proposalPk);
   if (!proposal) {
     logger.logError('Proposal not found for instrument scientists', {

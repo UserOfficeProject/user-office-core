@@ -56,6 +56,12 @@ Ensure the following environment variables are set:
 
 _________________________________________________________________________________________________________
 
+## Experiment safety workflow templates
+
+Use `{{experimentNumber}}` for the displayed experiment reference in SparkPost templates.
+This value comes from `experiment.experimentId`, not the experiment's database key.
+The `experimentSafety` substitution remains available for fields such as `experimentSafety.experimentSafetyPk`.
+
 ## SMTP vs SparkPost
 
 ### SMTP
