@@ -1,25 +1,6 @@
 import { logger } from '@user-office-software/duo-logger';
 import { GraphQLError } from 'graphql';
 
-import { Proposal } from '../../models/Proposal';
-import {
-  Answer,
-  AnswerBasic,
-  Questionary,
-  QuestionaryStep,
-} from '../../models/Questionary';
-import {
-  getDefaultAnswerValue,
-  QuestionDataTypeConfigMapping,
-} from '../../models/questionTypes/QuestionRegistry';
-import {
-  DataType,
-  FieldDependency,
-  Question,
-  Template,
-  Topic,
-} from '../../models/Template';
-import { QuestionaryDataSource } from '../QuestionaryDataSource';
 import database from './database';
 import {
   CallRecord,
@@ -39,6 +20,25 @@ import {
   createProposalObject,
   createQuestionObject,
 } from './records';
+import { Proposal } from '../../models/Proposal';
+import {
+  Answer,
+  AnswerBasic,
+  Questionary,
+  QuestionaryStep,
+} from '../../models/Questionary';
+import {
+  getDefaultAnswerValue,
+  QuestionDataTypeConfigMapping,
+} from '../../models/questionTypes/QuestionRegistry';
+import {
+  DataType,
+  FieldDependency,
+  Question,
+  Template,
+  Topic,
+} from '../../models/Template';
+import { QuestionaryDataSource } from '../QuestionaryDataSource';
 
 type QuestionaryAnswerRecord<T extends DataType> = QuestionRecord &
   QuestionTemplateRelRecord & { value: any; answer_id: number } & {

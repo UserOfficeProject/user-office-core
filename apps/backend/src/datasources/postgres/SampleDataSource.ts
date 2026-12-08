@@ -2,13 +2,13 @@ import { logger } from '@user-office-software/duo-logger';
 import { GraphQLError } from 'graphql';
 import { injectable } from 'tsyringe';
 
+import database from './database';
+import { createSampleObject, SampleRecord } from './records';
 import { Sample } from '../../models/Sample';
 import { SubmitSampleReviewArg } from '../../resolvers/mutations/SubmitSampleReviewMutation';
 import { UpdateSampleArgs } from '../../resolvers/mutations/UpdateSampleMutation';
 import { SamplesArgs } from '../../resolvers/queries/SamplesQuery';
 import { SampleDataSource } from '../SampleDataSource';
-import database from './database';
-import { createSampleObject, SampleRecord } from './records';
 
 @injectable()
 export default class PostgresSampleDataSource implements SampleDataSource {
