@@ -226,7 +226,7 @@ const CreateUpdateEmailTemplate = ({
                   type="text"
                   component={TextField}
                   fullWidth
-                  inputProps={{ maxLength: '200' }}
+                  slotProps={{ htmlInput: { maxLength: '200' } }}
                   variant="outlined"
                   data-cy="update-comment"
                   disabled={isExecutingCall || values.useTemplateFile}

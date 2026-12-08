@@ -5,8 +5,10 @@ import initialDBData from '../support/initialDBData';
 
 context('Page tests', () => {
   let derivedUserOfficerRoleId: number;
-  const sharedFaqContents = faker.lorem.words(2);
-  const uniqueFaqContents = faker.lorem.words(2);
+  const sharedFaqContents = faker.lorem.words(1);
+  const uniqueFaqContents = faker.lorem.words(1);
+  const faqContents = faker.lorem.words(1);
+  const defaultPageNoticeId = -1;
 
   beforeEach(() => {
     cy.resetDB();
@@ -35,7 +37,7 @@ context('Page tests', () => {
           cy.setPageContent({
             pageId: PageName.HOMEPAGE,
             text: sharedFaqContents,
-            roleIds: [-1, derivedUserOfficerRoleId],
+            roleIds: [defaultPageNoticeId, derivedUserOfficerRoleId],
           });
           cy.setPageContent({
             pageId: PageName.HOMEPAGE,
@@ -46,14 +48,16 @@ context('Page tests', () => {
     });
   });
 
-  const faqContents = faker.lorem.words(2);
-
   it('Text box should be empty and update button should be disabled when no roles are selected', () => {
     cy.login('officer', initialDBData.roles.userOfficer);
     cy.visit('/');
     cy.contains('Configuration Settings').click();
     cy.contains('Pages').click();
     cy.contains('Set user homepage');
+
+    cy.get('[data-cy="role-filter"]').click();
+    cy.get('[role="listbox"]').contains('Default').click();
+    cy.contains('OK').click();
 
     cy.getTinyMceContent('HOMEPAGE').then((content) =>
       expect(content).to.have.string('')
@@ -68,10 +72,6 @@ context('Page tests', () => {
     cy.contains('Configuration Settings').click();
     cy.contains('Pages').click();
     cy.contains('Set user homepage');
-
-    cy.get('[data-cy="role-filter"]').click();
-    cy.get('[role="listbox"]').contains('Default').click();
-    cy.get('body').type('{esc}');
 
     cy.setTinyMceContent('HOMEPAGE', faqContents);
 
@@ -92,7 +92,6 @@ context('Page tests', () => {
     cy.contains('Set user homepage');
 
     cy.get('[data-cy="role-filter"]').click();
-    cy.get('[role="listbox"]').contains('Default').click();
     cy.get('[role="listbox"]').contains('Derived User Officer').click();
     cy.get('body').type('{esc}');
 
@@ -109,8 +108,9 @@ context('Page tests', () => {
     cy.contains('Set user homepage');
 
     cy.get('[data-cy="role-filter"]').click();
-    cy.get('[role="listbox"]').contains('Default').click();
-    cy.get('[role="listbox"]').contains('User Officer').click();
+    cy.get('[role="listbox"]')
+      .contains(/^User Officer$/)
+      .click();
     cy.get('body').type('{esc}');
 
     cy.getTinyMceContent('HOMEPAGE').then((content) =>
@@ -136,10 +136,6 @@ context('Page tests', () => {
     cy.contains('Pages').click();
     cy.contains('Set user homepage');
 
-    cy.get('[data-cy="role-filter"]').click();
-    cy.get('[role="listbox"]').contains('Derived User Officer').click();
-    cy.get('body').type('{esc}');
-
     cy.setTinyMceContent('HOMEPAGE', faqContents);
 
     cy.contains('Update').click();
@@ -159,10 +155,6 @@ context('Page tests', () => {
     cy.contains('Set user homepage');
 
     cy.get('[data-cy="role-filter"]').click();
-    cy.get('[role="listbox"]').contains('Default').click();
-    cy.get('body').type('{esc}');
-
-    cy.get('[data-cy="role-filter"]').click();
     cy.get('[role="listbox"]').contains('Derived User Officer').click();
 
     cy.get('Change selected roles notices').should('not.exist');
@@ -175,15 +167,40 @@ context('Page tests', () => {
     cy.contains('Pages').click();
     cy.contains('Set user homepage');
 
-    cy.get('[data-cy="role-filter"]').click();
-    cy.get('[role="listbox"]').contains('Default').click();
-    cy.get('body').type('{esc}');
-
     cy.setTinyMceContent('HOMEPAGE', faqContents);
 
     cy.get('[data-cy="role-filter"]').click();
     cy.get('[role="listbox"]').contains('Derived User Officer').click();
 
     cy.contains('Change selected roles notices');
+  });
+
+  it('Should be able update FAQ', () => {
+    cy.login('officer', initialDBData.roles.userOfficer);
+    cy.visit('/');
+    cy.contains('Configuration Settings').click();
+    cy.contains('Pages').click();
+
+    cy.contains('Set user homepage');
+    cy.contains('Help').click();
+
+    cy.setTinyMceContent('HELPPAGE', faqContents);
+
+    cy.contains('Update').click();
+
+    cy.notification({ text: 'Updated Page', variant: 'success' });
+
+    cy.getTinyMceContent('HELPPAGE').then((content) =>
+      expect(content).to.have.string(faqContents)
+    );
+
+    cy.reload();
+    cy.contains('Proposals').click();
+    cy.contains('FAQ').click();
+
+    cy.get('[role="presentation"]').should('exist');
+
+    cy.contains(faqContents);
+    cy.contains('Close').click();
   });
 });
