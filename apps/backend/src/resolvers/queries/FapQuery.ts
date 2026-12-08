@@ -38,22 +38,14 @@ export class FapQuery {
     @Arg('callId', () => Int, { nullable: true }) callId: number | null,
     @Arg('instrumentId', () => Int, { nullable: true })
     instrumentId: number | null,
-    // NOTE: "legacy" here means "past" proposals (from calls whose FAP review
-    // has ended), not legacy software. Internally this is called "past"; the
-    // argument name is kept as "legacy" to avoid a breaking API change.
-    @Arg('legacy', () => Boolean, {
-      nullable: true,
-      description:
-        'When true, returns past FAP proposals (from calls whose FAP review has ended). Named "legacy" for backwards compatibility; unrelated to legacy software.',
-    })
-    legacy: boolean,
+    @Arg('past', () => Boolean, { nullable: true }) past: boolean,
     @Ctx() context: ResolverContext
   ): Promise<FapProposal[] | null> {
     return context.queries.fap.getFapProposals(context.user, {
       fapId,
       callId,
       instrumentId,
-      past: legacy,
+      past,
     });
   }
 

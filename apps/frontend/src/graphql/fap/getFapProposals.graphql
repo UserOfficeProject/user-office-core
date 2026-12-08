@@ -1,8 +1,5 @@
-# NOTE: $legacy fetches "past" FAP proposals (from calls whose FAP review has ended).
-# It is unrelated to legacy software; the name is kept for API backwards compatibility.
-# In the frontend and backend code this is referred to as "past".
-query getFapProposals($fapId: Int!, $callId: Int, $instrumentId: Int, $legacy: Boolean) {
-  fapProposals(fapId: $fapId, callId: $callId, instrumentId: $instrumentId, legacy: $legacy) {
+query getFapProposals($fapId: Int!, $callId: Int, $instrumentId: Int, $past: Boolean) {
+  fapProposals(fapId: $fapId, callId: $callId, instrumentId: $instrumentId, past: $past) {
     proposalPk
     dateAssigned
     fapId

@@ -34,7 +34,7 @@ export function useFapProposalsData(
     let cancelled = false;
     setLoadingFapProposals(true);
     api()
-      .getFapProposals({ fapId, callId, instrumentId, legacy: past })
+      .getFapProposals({ fapId, callId, instrumentId, past })
       .then((data) => {
         if (cancelled) {
           return;
