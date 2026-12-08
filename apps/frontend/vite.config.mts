@@ -1,18 +1,19 @@
 import react from '@vitejs/plugin-react';
 import {
+  ConfigEnv,
   defineConfig,
-  splitVendorChunkPlugin,
   loadEnv,
+  ProxyOptions,
   UserConfig,
 } from 'vite';
 
-export default ({ mode }): UserConfig => {
+export default ({ mode }: ConfigEnv): UserConfig => {
   // Load "VITE" specific environment variables from .env file.
   const env = loadEnv(mode, process.cwd());
 
   // https://vitejs.dev/config/
   return defineConfig({
-    plugins: [splitVendorChunkPlugin(), react()],
+    plugins: [react()],
     server: {
       open: true,
       host: true,
@@ -25,7 +26,7 @@ export default ({ mode }): UserConfig => {
           '/uploads',
           '/files',
           '/preview',
-        ].reduce((acc, curr) => {
+        ].reduce<Record<string, ProxyOptions>>((acc, curr) => {
           acc[curr] = {
             target: env.VITE_DEV_SERVER_PROXY_TARGET || 'http://localhost:4000',
             changeOrigin: true,
@@ -37,21 +38,19 @@ export default ({ mode }): UserConfig => {
     },
     resolve: {
       preserveSymlinks: true,
-      alias: {
-        context: '/src/context',
-        hooks: '/src/hooks',
-        utils: '/src/utils',
-        generated: '/src/generated',
-        i18n: '/src/i18n',
-        styles: '/src/styles',
-        components: '/src/components',
-        models: '/src/models',
-        units: '/src/units',
-        images: '/src/images',
-      },
+      tsconfigPaths: true,
     },
     build: {
       outDir: 'build',
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            // TinyMCE is left out on purpose.
+            // https://rolldown.rs/reference/OutputOptions.codeSplitting
+            groups: [{ test: /node_modules\/(?!tinymce\/)/, name: 'vendor' }],
+          },
+        },
+      },
     },
   });
 };

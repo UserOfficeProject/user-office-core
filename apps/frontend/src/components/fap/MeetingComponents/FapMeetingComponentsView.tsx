@@ -1,5 +1,4 @@
 import Grid from '@mui/material/Grid';
-import PropTypes from 'prop-types';
 import React, { useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
@@ -37,7 +36,12 @@ const FapMeetingComponentsView = ({
   return (
     <>
       <Grid container spacing={2}>
-        <Grid item sm={3} xs={12}>
+        <Grid
+          size={{
+            sm: 3,
+            xs: 12,
+          }}
+        >
           <CallFilter
             calls={calls}
             isLoading={loadingCalls}
@@ -54,10 +58,6 @@ const FapMeetingComponentsView = ({
       ) : null}
     </>
   );
-};
-
-FapMeetingComponentsView.propTypes = {
-  fapId: PropTypes.number.isRequired,
 };
 
 export default FapMeetingComponentsView;

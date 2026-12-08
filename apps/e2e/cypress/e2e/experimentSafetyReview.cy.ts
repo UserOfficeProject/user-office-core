@@ -349,9 +349,10 @@ function submitESFByUser() {
 
   cy.get('[role="dialog"]').within(() => {
     cy.get('input[name="sample_esi_boolean_question"]').should('exist').check();
-    cy.get('input[name="sample_esi_date_question"]')
-      .should('exist')
-      .type(TEST_CONSTANTS.FORM_VALUES.DATE);
+    cy.setDatePickerValue(
+      'input[name="sample_esi_date_question"]',
+      TEST_CONSTANTS.FORM_VALUES.DATE
+    );
     cy.get('input[name="sample_esi_interval_question.min"]')
       .should('exist')
       .type(TEST_CONSTANTS.FORM_VALUES.INTERVAL_MIN);
@@ -401,9 +402,10 @@ function submitESFByUser() {
 
   // Fill Proposal ESI
   cy.get('input[name="proposal_esi_boolean_question"]').should('exist').check();
-  cy.get('input[name="proposal_esi_date_question"]')
-    .should('exist')
-    .type(TEST_CONSTANTS.FORM_VALUES.DATE);
+  cy.setDatePickerValue(
+    'input[name="proposal_esi_date_question"]',
+    TEST_CONSTANTS.FORM_VALUES.DATE
+  );
   cy.get('input[name="proposal_esi_interval_question.min"]')
     .should('exist')
     .type(TEST_CONSTANTS.FORM_VALUES.INTERVAL_MIN);
@@ -444,9 +446,10 @@ function fillExperimentSafetyReview() {
   cy.get('input[name="experiment_safety_review_boolean_question"]')
     .should('exist')
     .check();
-  cy.get('input[name="experiment_safety_review_date_question"]')
-    .should('exist')
-    .type(TEST_CONSTANTS.FORM_VALUES.DATE);
+  cy.setDatePickerValue(
+    'input[name="experiment_safety_review_date_question"]',
+    TEST_CONSTANTS.FORM_VALUES.DATE
+  );
   cy.get('input[name="experiment_safety_review_interval_question.min"]')
     .should('exist')
     .type(TEST_CONSTANTS.FORM_VALUES.INTERVAL_MIN);
@@ -538,7 +541,7 @@ context('Experiment Safety Review tests', () => {
           .contains('td', TEST_CONSTANTS.EXPERIMENT.ID)
           .parent()
           .find('td')
-          .eq(6)
+          .eq(7)
           .should('contain', TEST_CONSTANTS.STATUS_LABELS.ESF_IS_REVIEW);
       });
     });
@@ -752,7 +755,7 @@ context('Experiment Safety Review tests', () => {
           .contains('td', TEST_CONSTANTS.EXPERIMENT.ID)
           .parent()
           .find('td')
-          .eq(6)
+          .eq(7)
           .should('contain', TEST_CONSTANTS.STATUS_LABELS.ESF_APPROVED);
       });
 
@@ -777,7 +780,7 @@ context('Experiment Safety Review tests', () => {
           .contains('td', TEST_CONSTANTS.EXPERIMENT.ID)
           .parent()
           .find('td')
-          .eq(6)
+          .eq(7)
           .should('contain', TEST_CONSTANTS.STATUS_LABELS.ESF_REJECTED);
       });
     });
@@ -842,7 +845,7 @@ context('Experiment Safety Review tests', () => {
           .contains('td', TEST_CONSTANTS.EXPERIMENT.ID)
           .parent()
           .find('td')
-          .eq(6)
+          .eq(7)
           .should('contain', TEST_CONSTANTS.STATUS_LABELS.ESF_ESR_REVIEW);
       });
     });
@@ -925,7 +928,7 @@ context('Experiment Safety Review tests', () => {
           .contains('td', TEST_CONSTANTS.EXPERIMENT.ID)
           .parent()
           .find('td')
-          .eq(6)
+          .eq(7)
           .should('contain', 'ESF APPROVED');
       });
 
@@ -948,7 +951,7 @@ context('Experiment Safety Review tests', () => {
           .contains('td', TEST_CONSTANTS.EXPERIMENT.ID)
           .parent()
           .find('td')
-          .eq(6)
+          .eq(7)
           .should('contain', 'ESF REJECTED');
       });
 
@@ -991,7 +994,7 @@ context('Experiment Safety Review tests', () => {
           .contains('td', TEST_CONSTANTS.EXPERIMENT.ID)
           .parent()
           .find('td')
-          .eq(6)
+          .eq(7)
           .should('contain', 'ESF ESR REVIEW');
       });
     });
@@ -1031,7 +1034,7 @@ context('Experiment Safety Review tests', () => {
           .contains('td', TEST_CONSTANTS.EXPERIMENT.ID)
           .parent()
           .find('td')
-          .eq(6)
+          .eq(7)
           .should('contain', 'ESF ESR REVIEW');
 
         // Now let ESR approve (should enable download and change status)
@@ -1067,7 +1070,7 @@ context('Experiment Safety Review tests', () => {
           .contains('td', TEST_CONSTANTS.EXPERIMENT.ID)
           .parent()
           .find('td')
-          .eq(6)
+          .eq(7)
           .should('contain', 'ESF APPROVED');
       });
     });

@@ -1,15 +1,17 @@
-import { ExitToApp, ManageAccounts } from '@mui/icons-material';
 import AccountCircle from '@mui/icons-material/AccountCircle';
+import ExitToApp from '@mui/icons-material/ExitToApp';
 import HomeOutlinedIcon from '@mui/icons-material/HomeOutlined';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
+import ManageAccounts from '@mui/icons-material/ManageAccounts';
 import SupervisedUserCircleIcon from '@mui/icons-material/SupervisedUserCircle';
 import SwitchAccountOutlinedIcon from '@mui/icons-material/SwitchAccountOutlined';
-import { Chip, Divider } from '@mui/material';
 import Badge from '@mui/material/Badge';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import Chip from '@mui/material/Chip';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
+import Divider from '@mui/material/Divider';
 import IconButton from '@mui/material/IconButton';
 import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
@@ -163,7 +165,12 @@ const AccountActionButton = () => {
             disabled={isLoggingOut}
             data-cy="manage-account-button"
           >
-            <Box paddingRight={1} paddingTop={1}>
+            <Box
+              sx={{
+                paddingRight: 1,
+                paddingTop: 1,
+              }}
+            >
               <ManageAccounts />
             </Box>
             Manage account
@@ -176,7 +183,12 @@ const AccountActionButton = () => {
               }}
               data-cy="change-roles-button"
             >
-              <Box paddingRight={1} paddingTop={1}>
+              <Box
+                sx={{
+                  paddingRight: 1,
+                  paddingTop: 1,
+                }}
+              >
                 <SupervisedUserCircleIcon />
               </Box>
               <Box
@@ -226,7 +238,12 @@ const AccountActionButton = () => {
               onClick={handleExternalHomepageClick}
               data-cy="external-homepage-button"
             >
-              <Box paddingRight={1} paddingTop={1}>
+              <Box
+                sx={{
+                  paddingRight: 1,
+                  paddingTop: 1,
+                }}
+              >
                 <HomeOutlinedIcon />
               </Box>
               Facilities Homepage
@@ -237,7 +254,12 @@ const AccountActionButton = () => {
             onClick={handleOnLogout}
             disabled={isLoggingOut}
           >
-            <Box paddingRight={1} paddingTop={1}>
+            <Box
+              sx={{
+                paddingRight: 1,
+                paddingTop: 1,
+              }}
+            >
               {isLoggingOut ? <UOLoader size={24} /> : <ExitToApp />}
             </Box>
             Logout
