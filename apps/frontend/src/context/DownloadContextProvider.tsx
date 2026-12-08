@@ -1,8 +1,6 @@
-import {
-  ExpandLess,
-  ExpandMore,
-  Inbox as InboxIcon,
-} from '@mui/icons-material';
+import ExpandLess from '@mui/icons-material/ExpandLess';
+import ExpandMore from '@mui/icons-material/ExpandMore';
+import InboxIcon from '@mui/icons-material/Inbox';
 import Button from '@mui/material/Button';
 import CircularProgress from '@mui/material/CircularProgress';
 import Collapse from '@mui/material/Collapse';
@@ -79,10 +77,6 @@ export const DownloadMonitorDialog = ({
                   <ListItemText
                     data-cy="preparing-download-dialog-item"
                     sx={{ flexBasis: 0 }}
-                    primaryTypographyProps={{
-                      noWrap: true,
-                      variant: 'caption',
-                    }}
                     primary={
                       item.total > 1 ? (
                         <i>{item.total} selected items</i>
@@ -90,6 +84,12 @@ export const DownloadMonitorDialog = ({
                         item.name
                       )
                     }
+                    slotProps={{
+                      primary: {
+                        noWrap: true,
+                        variant: 'caption',
+                      },
+                    }}
                   />
                   {cancel && (
                     <Button variant="text" onClick={() => cancel(item.id)}>

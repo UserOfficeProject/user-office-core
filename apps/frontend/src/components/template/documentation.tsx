@@ -1,14 +1,12 @@
-import { ExpandMore } from '@mui/icons-material';
-import {
-  Accordion,
-  AccordionDetails,
-  AccordionSummary,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  Typography,
-} from '@mui/material';
+import ExpandMore from '@mui/icons-material/ExpandMore';
+import Accordion from '@mui/material/Accordion';
+import AccordionDetails from '@mui/material/AccordionDetails';
+import AccordionSummary from '@mui/material/AccordionSummary';
 import Button from '@mui/material/Button';
+import Dialog from '@mui/material/Dialog';
+import DialogActions from '@mui/material/DialogActions';
+import DialogContent from '@mui/material/DialogContent';
+import Typography from '@mui/material/Typography';
 import React from 'react';
 
 const documentation: {
@@ -101,15 +99,23 @@ export default function PDFTemplateDocumentation() {
                 >
                   <Typography
                     component="h1"
-                    color="inherit"
                     variant="h6"
                     noWrap
+                    sx={{
+                      color: 'inherit',
+                    }}
                   >
                     Object: {key}
                   </Typography>
                 </AccordionSummary>
                 <AccordionDetails>
-                  <Typography gutterBottom color="inherit" variant="body1">
+                  <Typography
+                    gutterBottom
+                    variant="body1"
+                    sx={{
+                      color: 'inherit',
+                    }}
+                  >
                     <div key={key}>
                       {Object.keys(documentation[key]).map((subKey) => (
                         <div key={subKey}>

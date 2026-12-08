@@ -1,22 +1,21 @@
-import MaterialTableCore, {
+import {
   Column,
   OrderByCollection,
   Query,
   QueryResult,
 } from '@material-table/core';
-import { Info, Visibility } from '@mui/icons-material';
 import DoneAllIcon from '@mui/icons-material/DoneAll';
 import GridOnIcon from '@mui/icons-material/GridOn';
-import {
-  FormControl,
-  MenuItem,
-  Select,
-  IconButton,
-  Tooltip,
-  Button,
-  Grid,
-  Typography,
-} from '@mui/material';
+import Info from '@mui/icons-material/Info';
+import Visibility from '@mui/icons-material/Visibility';
+import Button from '@mui/material/Button';
+import FormControl from '@mui/material/FormControl';
+import Grid from '@mui/material/Grid';
+import IconButton from '@mui/material/IconButton';
+import MenuItem from '@mui/material/MenuItem';
+import Select from '@mui/material/Select';
+import Tooltip from '@mui/material/Tooltip';
+import Typography from '@mui/material/Typography';
 import {
   getTranslation,
   ResourceId,
@@ -35,6 +34,7 @@ import { useSearchParams } from 'react-router-dom';
 
 import i18n from 'i18n';
 
+import MaterialTableCore from 'components/common/MaterialTable';
 import PromptIfDirty from 'components/common/PromptIfDirty';
 import { parseInstrumentQuery } from 'components/common/proposalFilters/InstrumentFilter';
 import { parseStatusQuery } from 'components/common/proposalFilters/StatusFilter';
@@ -348,7 +348,7 @@ const TechniqueProposalTable = ({ confirm }: { confirm: WithConfirmType }) => {
       emptyValue: '-',
     },
     {
-      title: 'Date submitted',
+      title: 'Submitted date',
       field: 'submittedDate',
       render: (proposalView: ProposalViewData) => {
         if (proposalView.submittedDate) {
@@ -1146,7 +1146,7 @@ const TechniqueProposalTable = ({ confirm }: { confirm: WithConfirmType }) => {
                         <Form>
                           <PromptIfDirty />
                           <Grid container spacing={2}>
-                            <Grid item xs={12}>
+                            <Grid size={12}>
                               <Editor
                                 initialValue={''}
                                 id={`${unsuccessfullPK}-rejection-comment`}
@@ -1169,7 +1169,7 @@ const TechniqueProposalTable = ({ confirm }: { confirm: WithConfirmType }) => {
                                 disabled={isSubmitting}
                               />
                             </Grid>
-                            <Grid item xs={12}>
+                            <Grid size={12}>
                               <StyledButtonContainer>
                                 <Button
                                   type="submit"
@@ -1221,13 +1221,15 @@ const TechniqueProposalTable = ({ confirm }: { confirm: WithConfirmType }) => {
               searchText: search || undefined,
               selection: true,
               headerSelectionProps: {
-                inputProps: { 'aria-label': 'Select All Rows' },
+                slotProps: { input: { 'aria-label': 'Select All Rows' } },
               },
               debounceInterval: 600,
               columnsButton: true,
               selectionProps: (rowdata: ProposalViewData) => ({
-                inputProps: {
-                  'aria-label': `${rowdata.title}-select`,
+                slotProps: {
+                  input: {
+                    'aria-label': `${rowdata.title}-select`,
+                  },
                 },
               }),
               pageSize: pageSize ? +pageSize : 5,
@@ -1236,7 +1238,7 @@ const TechniqueProposalTable = ({ confirm }: { confirm: WithConfirmType }) => {
             actions={[
               {
                 icon: ExportIcon,
-                tooltip: 'Export proposals in Excel',
+                tooltip: 'Export proposals in excel',
                 onClick: (): void => {
                   downloadXLSXProposal(
                     searchParams
