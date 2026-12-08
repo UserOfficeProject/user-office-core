@@ -77,7 +77,7 @@ export default function ExperimentsTimesTable({
     EXPERIMENT_MODAL_TAB_NAMES.EXPERIMENT_INFORMATION,
     EXPERIMENT_MODAL_TAB_NAMES.PROPOSAL_INFORMATION,
     EXPERIMENT_MODAL_TAB_NAMES.VISIT,
-    EXPERIMENT_MODAL_TAB_NAMES.NOTES_FIELD,
+    EXPERIMENT_MODAL_TAB_NAMES.NOTES,
   ];
 
   const experimentsWithFormattedDates = experiments.map((event) => ({

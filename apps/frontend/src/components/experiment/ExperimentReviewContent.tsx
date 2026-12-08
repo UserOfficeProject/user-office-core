@@ -39,7 +39,7 @@ export enum EXPERIMENT_MODAL_TAB_NAMES {
   EXPERIMENT_SAFETY_REVIEW = 'Experiment Safety Review',
   VISIT = 'Visit',
   LOGS = 'Logs',
-  NOTES_FIELD = 'Notes Field',
+  NOTES = 'Notes',
 }
 
 type ExperimentReviewContentProps = {
@@ -370,7 +370,7 @@ const ExperimentReviewContent = ({
           </Fragment>
         );
 
-      case EXPERIMENT_MODAL_TAB_NAMES.NOTES_FIELD:
+      case EXPERIMENT_MODAL_TAB_NAMES.NOTES:
         return (
           <Fragment key={index}>
             <ExperimentNotesField
