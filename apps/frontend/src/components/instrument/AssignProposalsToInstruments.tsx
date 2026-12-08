@@ -145,7 +145,7 @@ const AssignProposalsToInstruments = ({
                     );
 
                     return (
-                      <Grid item xs={12} key={instrumentId}>
+                      <Grid size={12} key={instrumentId}>
                         <FormikUIAutocomplete
                           name={`selectedFapIds_${instrumentId}`}
                           label={`Select ${t('FAP')} (optional)`}
