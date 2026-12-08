@@ -1,6 +1,11 @@
 import { logger } from '@user-office-software/duo-logger';
 import { GraphQLError } from 'graphql';
 
+import database from './database';
+import {
+  createProposalPdfTemplateObject,
+  ProposalPdfTemplateRecord,
+} from './records';
 import { ProposalPdfTemplate } from '../../models/ProposalPdfTemplate';
 import { UpdateProposalPdfTemplateArgs } from '../../resolvers/mutations/UpdateProposalPdfTemplateMutation';
 import { ProposalPdfTemplatesArgs } from '../../resolvers/queries/ProposalPdfTemplatesQuery';
@@ -8,11 +13,6 @@ import {
   CreateProposalPdfTemplateInputWithCreator,
   ProposalPdfTemplateDataSource,
 } from '../ProposalPdfTemplateDataSource';
-import database from './database';
-import {
-  createProposalPdfTemplateObject,
-  ProposalPdfTemplateRecord,
-} from './records';
 
 export default class PostgresProposalPdfTemplateDataSource
   implements ProposalPdfTemplateDataSource
