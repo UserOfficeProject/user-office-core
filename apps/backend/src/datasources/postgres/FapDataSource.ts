@@ -949,6 +949,26 @@ export default class PostgresFapDataSource implements FapDataSource {
     return fapProposalRecords.map((fpr) => createFapProposalObject(fpr));
   }
 
+  /**
+   * Delete the FAP reviews of the given proposals that no longer have a
+   * matching FAP proposal assignment. No instrument on that FAP
+   */
+  async deleteOrphanedFapReviews(proposalPks: number[]): Promise<void> {
+    if (!proposalPks.length) {
+      return;
+    }
+
+    await database('fap_reviews as fr')
+      .whereIn('fr.proposal_pk', proposalPks)
+      .whereNotExists(function () {
+        this.select('*')
+          .from('fap_proposals as fp')
+          .whereRaw('fp.proposal_pk = fr.proposal_pk')
+          .andWhereRaw('fp.fap_id = fr.fap_id');
+      })
+      .del();
+  }
+
   async assignMembersToFapProposals(
     assignments: {
       proposalPk: number;
