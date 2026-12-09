@@ -765,7 +765,7 @@ context('Fap reviews tests', () => {
       //Do second one first as the first chevron tooltip covers the second one
       cy.contains(secondCreatedProposalId)
         .closest('tr')
-        .find('[data-testid="ChevronRightIcon"]')
+        .find('[aria-label="Detail panel visibility toggle"]')
         .click();
 
       cy.contains(fapMembers.reviewer.lastName).parent().contains('1');
@@ -773,12 +773,12 @@ context('Fap reviews tests', () => {
 
       cy.contains(secondCreatedProposalId)
         .closest('tr')
-        .find('[data-testid="ChevronRightIcon"]')
+        .find('[aria-label="Detail panel visibility toggle"]')
         .click();
 
       cy.contains(firstCreatedProposalId)
         .closest('tr')
-        .find('[data-testid="ChevronRightIcon"]')
+        .find('[aria-label="Detail panel visibility toggle"]')
         .click();
 
       cy.contains(fapMembers.reviewer.lastName).parent().contains('1');
@@ -1495,6 +1495,11 @@ context('Fap reviews tests', () => {
       });
       cy.login(fapMembers.secretary);
       cy.changeActiveRole(initialDBData.roles.fapSecretary);
+
+      cy.updateCall({
+        id: initialDBData.call.id,
+        endFapReview: new Date(3001, 11, 3),
+      });
     });
 
     it('Fap Secretary should be able to assign Fap member to proposal in existing Fap', () => {
@@ -1901,6 +1906,11 @@ context('Fap reviews tests', () => {
 
       cy.changeActiveRole(initialDBData.roles.fapReviewer);
       cy.visit('/');
+
+      cy.updateCall({
+        id: initialDBData.call.id,
+        endFapReview: new Date(3001, 11, 3),
+      });
     });
 
     it('Fap Reviewer should be able to filter their reviews by status and bulk submit them', () => {
@@ -1993,7 +2003,7 @@ context('Fap reviews tests', () => {
       cy.contains(proposal1.title);
       cy.contains(proposal3.title);
     });
-    it('Fap Reviewer should only be able to see proposals from calls with active fap review periods', () => {
+    it('FAP reviewer should see no proposals when FAP review ended. But cronjob flag (callFapReviewEnded) not updated yet', () => {
       cy.get('#reviewer-selection', { timeout: 5000 })
         .parent()
         .should('be.visible')
@@ -2004,7 +2014,8 @@ context('Fap reviews tests', () => {
 
       cy.updateCall({
         id: initialDBData.call.id,
-        callFapReviewEnded: true,
+        callFapReviewEnded: false,
+        endFapReview: new Date(2001, 11, 3),
       });
       cy.reload();
 
@@ -2016,6 +2027,86 @@ context('Fap reviews tests', () => {
       cy.finishedLoading();
 
       cy.contains(proposal1.title).should('not.exist');
+    });
+
+    it('FAP reviewer should see no proposals when FAP review ended. But cronjob flag (callFapReviewEnded) not updated yet', () => {
+      cy.updateCall({
+        id: initialDBData.call.id,
+        callFapReviewEnded: false,
+        endFapReview: new Date(2001, 11, 3),
+      });
+      cy.reload();
+
+      cy.get('#reviewer-selection', { timeout: 5000 })
+        .parent()
+        .should('be.visible')
+        .click();
+      cy.get('[role="presentation"]').contains('My proposals').click();
+      cy.finishedLoading();
+
+      cy.contains(proposal1.title).should('not.exist');
+    });
+
+    it('FAP reviewer should see no proposals when FAP review ended. Cronjob flag (callFapReviewEnded) is set', () => {
+      cy.get('#reviewer-selection', { timeout: 5000 })
+        .parent()
+        .should('be.visible')
+        .click();
+      cy.get('[role="presentation"]').contains('My proposals').click();
+      cy.finishedLoading();
+      cy.contains(proposal1.title);
+
+      cy.updateCall({
+        id: initialDBData.call.id,
+        callFapReviewEnded: true,
+        endFapReview: new Date(2001, 11, 3),
+      });
+      cy.reload();
+
+      cy.get('#reviewer-selection', { timeout: 5000 })
+        .parent()
+        .should('be.visible')
+        .click();
+      cy.get('[role="presentation"]').contains('My proposals').click();
+      cy.finishedLoading();
+
+      cy.contains(proposal1.title).should('not.exist');
+    });
+
+    it('FAP reviewer should see no reviews when FAP reviews when FAP review ended. CRONJOB flag (callFapReviewEnded) is updated. ', () => {
+      cy.updateCall({
+        id: initialDBData.call.id,
+        callFapReviewEnded: true,
+        endFapReview: new Date(3000, 11, 3),
+      });
+      cy.reload();
+
+      cy.get('#reviewer-selection', { timeout: 5000 })
+        .parent()
+        .should('be.visible')
+        .click();
+      cy.get('[role="presentation"]').contains('My proposals').click();
+      cy.finishedLoading();
+      cy.contains(proposal1.title);
+      cy.contains(proposal3.title).should('not.exist');
+    });
+
+    it('FAP reviewer should see no reviews when FAP reviews when FAP review ended. CRONJOB flag (callFapReviewEnded) is not updated. ', () => {
+      cy.updateCall({
+        id: initialDBData.call.id,
+        callFapReviewEnded: false,
+        endFapReview: new Date(3000, 11, 3),
+      });
+      cy.reload();
+
+      cy.get('#reviewer-selection', { timeout: 5000 })
+        .parent()
+        .should('be.visible')
+        .click();
+      cy.get('[role="presentation"]').contains('My proposals').click();
+      cy.finishedLoading();
+      cy.contains(proposal1.title);
+      cy.contains(proposal3.title).should('not.exist');
     });
 
     it('Fap Reviewer should not be able to submit a grade for proposals on which they are not reviewer, they should only able to view them', () => {
@@ -2103,7 +2194,7 @@ context('Fap reviews tests', () => {
       cy.contains(comment1).should('not.exist');
     });
 
-    it('Fap Reviewer should be see legacy FAP proposals page', () => {
+    it('Fap Reviewer should see legacy FAP proposals page', () => {
       cy.createCall({
         ...updatedCall,
         shortCode: 'legacy call',
@@ -2158,6 +2249,8 @@ context('Fap reviews tests', () => {
             esiTemplateId: createdEsiTemplateId,
             faps: [createdFapId],
             callFapReviewEnded: true,
+            startFapReview: new Date(2001, 11, 3),
+            endFapReview: new Date(2002, 11, 3),
           });
 
           cy.visit('/FapPage/' + createdFapId);
@@ -2199,7 +2292,9 @@ context('Fap reviews tests', () => {
         fapId: createdFapId,
       });
       cy.visit(`/FapPage/${createdFapId}`);
-      cy.get("[aria-label='Detail panel visibility toggle']").first().click();
+      cy.get("[aria-label='Detail panel visibility toggle']")
+        .first()
+        .click({ force: true });
 
       // Reviewer should see only their reviews when review visibility is set to 1 (proposal_reviews_complete)
 
@@ -2217,7 +2312,9 @@ context('Fap reviews tests', () => {
       });
 
       cy.visit(`/FapPage/${createdFapId}`);
-      cy.get("[aria-label='Detail panel visibility toggle']").first().click();
+      cy.get("[aria-label='Detail panel visibility toggle']")
+        .first()
+        .click({ force: true });
 
       // Reviewer should see all reviews when review visibility is set to 2 (reviews_visible)
 
@@ -2251,7 +2348,9 @@ context('Fap reviews tests', () => {
       // Reviewer should not see any reviews when review visibility is set to 3 (reviews_visible_fap_ended)
 
       cy.visit(`/FapPage/${createdFapId}`);
-      cy.get("[aria-label='Detail panel visibility toggle']").first().click();
+      cy.get("[aria-label='Detail panel visibility toggle']")
+        .first()
+        .click({ force: true });
 
       cy.contains(fapMembers.reviewer.firstName);
       cy.contains(fapMembers.reviewer2.firstName).should('not.exist');
@@ -2287,13 +2386,19 @@ context('Fap reviews tests', () => {
       // Reviewer should see the reviews of proposals with a completed set of reviews
 
       cy.visit(`/FapPage/${createdFapId}`);
-      cy.get("[aria-label='Detail panel visibility toggle']").first().click();
+      cy.get("[aria-label='Detail panel visibility toggle']")
+        .first()
+        .click({ force: true });
 
       cy.contains(fapMembers.reviewer.firstName);
       cy.contains(fapMembers.reviewer2.firstName);
 
-      cy.get("[aria-label='Detail panel visibility toggle']").first().click();
-      cy.get("[aria-label='Detail panel visibility toggle']").last().click();
+      cy.get("[aria-label='Detail panel visibility toggle']")
+        .first()
+        .click({ force: true });
+      cy.get("[aria-label='Detail panel visibility toggle']")
+        .last()
+        .click({ force: true });
 
       cy.contains(fapMembers.reviewer.firstName);
       cy.contains(fapMembers.reviewer2.firstName).should('not.exist');
@@ -2984,10 +3089,7 @@ context('Fap meeting components tests', () => {
 
       cy.finishedLoading();
 
-      cy.contains(fap2.code)
-        .closest('tr')
-        .find('[data-testid="EditIcon"]')
-        .click();
+      cy.contains(fap2.code).closest('tr').find('[aria-label="Edit"]').click();
 
       cy.get('button').contains('Meeting Components').click();
 
@@ -3049,7 +3151,7 @@ context('Fap meeting components tests', () => {
 
       cy.contains(instrument.name)
         .closest('tr')
-        .find('[data-testid="ChevronRightIcon"]')
+        .find('[aria-label="Detail panel visibility toggle"]')
         .click();
 
       cy.contains(instrument.name)
@@ -3059,7 +3161,7 @@ context('Fap meeting components tests', () => {
 
       cy.contains(instrument1.name)
         .closest('tr')
-        .find('[data-testid="ChevronRightIcon"]')
+        .find('[aria-label="Detail panel visibility toggle"]')
         .click();
 
       cy.contains(instrument1.name)
@@ -3131,7 +3233,7 @@ context('Fap meeting components tests', () => {
 
       cy.contains(instrument.name)
         .closest('tr')
-        .find('[data-testid="ChevronRightIcon"]')
+        .find('[aria-label="Detail panel visibility toggle"]')
         .click();
 
       cy.contains(instrument.name)
@@ -3141,16 +3243,13 @@ context('Fap meeting components tests', () => {
 
       cy.visit(`/Faps`);
 
-      cy.contains(fap2.code)
-        .closest('tr')
-        .find('[data-testid="EditIcon"]')
-        .click();
+      cy.contains(fap2.code).closest('tr').find('[aria-label="Edit"]').click();
 
       cy.get('button').contains('Meeting Components').click();
 
       cy.contains(instrument1.name)
         .closest('tr')
-        .find('[data-testid="ChevronRightIcon"]')
+        .find('[aria-label="Detail panel visibility toggle"]')
         .click();
 
       cy.contains(instrument1.name)
@@ -4204,6 +4303,11 @@ context('Fap meeting components tests', () => {
       cy.assignReviewersToFap({
         fapId: createdFapId,
         memberIds: [fapMembers.reviewer2.id],
+      });
+
+      cy.updateCall({
+        id: initialDBData.call.id,
+        endFapReview: new Date(3001, 11, 3),
       });
     });
 

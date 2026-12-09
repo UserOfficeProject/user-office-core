@@ -1,8 +1,10 @@
-import { FormHelperText, ToggleButton, ToggleButtonGroup } from '@mui/material';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import FormHelperText from '@mui/material/FormHelperText';
 import Grid from '@mui/material/Grid';
 import InputLabel from '@mui/material/InputLabel';
+import ToggleButton from '@mui/material/ToggleButton';
+import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
 import { saveFapMeetingDecisionValidationSchema } from '@user-office-software/duo-validation';
 import { Formik, Form, Field } from 'formik';
@@ -176,14 +178,19 @@ const FinalRankingForm = ({
             }
           }}
         >
-          {({ isSubmitting, setFieldValue }): JSX.Element => (
+          {({ isSubmitting, setFieldValue }) => (
             <Form>
               <PromptIfDirty />
               <Typography variant="h6" gutterBottom>
                 {`${t('FAP')} Meeting form`}
               </Typography>
               <Grid container spacing={3}>
-                <Grid item sm={6} xs={12}>
+                <Grid
+                  size={{
+                    sm: 6,
+                    xs: 12,
+                  }}
+                >
                   <InputLabel htmlFor="commentForUser" shrink margin="dense">
                     Comment for user
                   </InputLabel>
@@ -220,7 +227,12 @@ const FinalRankingForm = ({
                     }
                   />
                 </Grid>
-                <Grid item sm={6} xs={12}>
+                <Grid
+                  size={{
+                    sm: 6,
+                    xs: 12,
+                  }}
+                >
                   <InputLabel
                     htmlFor="commentForManagement"
                     shrink
@@ -261,7 +273,13 @@ const FinalRankingForm = ({
                     }
                   />
                 </Grid>
-                <Grid item sm={6} xs={12} sx={{ order: { sm: 2 } }}>
+                <Grid
+                  size={{
+                    sm: 6,
+                    xs: 12,
+                  }}
+                  sx={{ order: { sm: 2 } }}
+                >
                   <Field
                     name="recommendation"
                     component={Select}
@@ -280,7 +298,13 @@ const FinalRankingForm = ({
                     options={statusOptions}
                   />
                 </Grid>
-                <Grid item sm={6} xs={12} sx={{ order: { sm: 3 } }}>
+                <Grid
+                  size={{
+                    sm: 6,
+                    xs: 12,
+                  }}
+                  sx={{ order: { sm: 3 } }}
+                >
                   <Field
                     label={`Time Allocation Recommendation (${proposalData.call?.allocationTimeUnit}s)`}
                     id="recommendedTimeAllocation"
@@ -318,7 +342,13 @@ const FinalRankingForm = ({
                     </FormHelperText>
                   )}
                 </Grid>
-                <Grid item sm={6} xs={12} sx={{ order: { sm: 2 } }}>
+                <Grid
+                  size={{
+                    sm: 6,
+                    xs: 12,
+                  }}
+                  sx={{ order: { sm: 2 } }}
+                >
                   {scoringConfig.nonNumericOptions.length > 0 && (
                     <ToggleButtonGroup
                       color="primary"
@@ -338,7 +368,13 @@ const FinalRankingForm = ({
                     </ToggleButtonGroup>
                   )}
                 </Grid>
-                <Grid item sm={6} xs={12} sx={{ order: { sm: 3 } }}>
+                <Grid
+                  size={{
+                    sm: 6,
+                    xs: 12,
+                  }}
+                  sx={{ order: { sm: 3 } }}
+                >
                   <Field
                     name="meetingScore"
                     id="meetingScore"
@@ -406,7 +442,7 @@ const FinalRankingForm = ({
                     }
                   />
                 </Grid>
-                <Grid item sm={12} sx={{ order: { sm: 4 } }}>
+                <Grid size={{ sm: 12 }} sx={{ order: { sm: 4 } }}>
                   <StyledButtonContainer
                     style={{
                       flexWrap: 'wrap',
@@ -417,11 +453,15 @@ const FinalRankingForm = ({
                       <>
                         {isSubmitting && (
                           <Box
-                            display="flex"
-                            alignItems="center"
-                            sx={(theme) => ({
-                              margin: theme.spacing(0, 0, 0, 1),
-                            })}
+                            sx={[
+                              {
+                                display: 'flex',
+                                alignItems: 'center',
+                              },
+                              (theme) => ({
+                                margin: theme.spacing(0, 0, 0, 1),
+                              }),
+                            ]}
                           >
                             <UOLoader buttonSized />
                           </Box>

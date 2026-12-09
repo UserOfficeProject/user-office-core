@@ -80,13 +80,15 @@ const ChangeProposalStatus = ({
     (id) => id === selectedProposalsWorkflowIds[0]
   );
 
+  const primaryWorkflowId = selectedProposalsWorkflowIds[0];
+
   // Fetch workflow connections when the component mounts
   useEffect(() => {
-    if (!selectedProposalsWorkflowIds[0]) return;
+    if (!primaryWorkflowId) return;
 
     api()
       .getWorkflow({
-        workflowId: selectedProposalsWorkflowIds[0],
+        workflowId: primaryWorkflowId,
         entityType: WorkflowType.PROPOSAL,
       })
       .then((data) => {
@@ -94,7 +96,7 @@ const ChangeProposalStatus = ({
           setConnections(data.workflow.connections);
         }
       });
-  }, [api, selectedProposalsWorkflowIds[0]]);
+  }, [api, primaryWorkflowId]);
 
   const highlightedNodes = useMemo(() => {
     const counts = selectedProposals.reduce(
@@ -194,7 +196,7 @@ const ChangeProposalStatus = ({
         }}
         validationSchema={changeProposalStatusValidationSchema}
       >
-        {({ isSubmitting, values, setFieldValue }): JSX.Element => {
+        {({ isSubmitting, values, setFieldValue }) => {
           const incomingConnections = getConnectionsToStatus(
             values.selectedWorkflowStatusId
           );
@@ -205,7 +207,7 @@ const ChangeProposalStatus = ({
           return (
             <Form>
               <Grid container spacing={3}>
-                <Grid item xs={12}>
+                <Grid size={12}>
                   <Typography
                     variant="h6"
                     component="h1"
@@ -218,7 +220,12 @@ const ChangeProposalStatus = ({
                   </Typography>
                 </Grid>
 
-                <Grid item xs={12} md={8}>
+                <Grid
+                  size={{
+                    xs: 12,
+                    md: 8,
+                  }}
+                >
                   <div style={{ height: '500px' }}>
                     <WorkflowView
                       workflowId={selectedProposalsWorkflowIds[0]}
@@ -243,9 +250,14 @@ const ChangeProposalStatus = ({
                   </div>
                 </Grid>
 
-                <Grid item xs={12} md={4}>
+                <Grid
+                  size={{
+                    xs: 12,
+                    md: 4,
+                  }}
+                >
                   <Grid container spacing={3}>
-                    <Grid item xs={12}>
+                    <Grid size={12}>
                       <FormikUIAutocomplete
                         name="selectedWorkflowStatusId"
                         label="Select proposal status"
@@ -267,7 +279,7 @@ const ChangeProposalStatus = ({
 
                     {values.selectedWorkflowStatusId &&
                       connectionsWithActions.length > 0 && (
-                        <Grid item xs={12}>
+                        <Grid size={12}>
                           <FormControlLabel
                             control={
                               <Checkbox
@@ -351,7 +363,7 @@ const ChangeProposalStatus = ({
                         </Grid>
                       )}
 
-                    <Grid item xs={12}>
+                    <Grid size={12}>
                       {proposalStatuses.find(
                         (status) =>
                           status.workflowStatusId ===

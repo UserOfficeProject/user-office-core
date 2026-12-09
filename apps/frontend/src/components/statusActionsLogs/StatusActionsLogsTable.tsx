@@ -1,17 +1,21 @@
-import MaterialTableCore, {
+import {
   Action,
   Column,
   OrderByCollection,
   Query,
   QueryResult,
 } from '@material-table/core';
-import { Refresh } from '@mui/icons-material';
+import Refresh from '@mui/icons-material/Refresh';
 import ReplayCircleFilledIcon from '@mui/icons-material/ReplayCircleFilled';
-import { Badge, Grid, Typography, useTheme } from '@mui/material';
+import Badge from '@mui/material/Badge';
+import Grid from '@mui/material/Grid';
+import { useTheme } from '@mui/material/styles';
+import Typography from '@mui/material/Typography';
 import React, { useEffect, useState } from 'react';
 import { Link as ReactRouterLink, useSearchParams } from 'react-router-dom';
 
 import MaterialTable from 'components/common/DenseMaterialTable';
+import MaterialTableCore from 'components/common/MaterialTable';
 import CallFilter from 'components/common/proposalFilters/CallFilter';
 import {
   PaginationSortDirection,
@@ -42,17 +46,17 @@ const StatusActionsLogsTable = ({
 }: StatusActionsLogsTableProps) => {
   const [statusActionType] = useState<StatusActionType>(propStatusActionType);
   const { toFormattedDateTime } = useFormattedDateTime();
-  const tableRef = React.useRef<MaterialTableCore<StatusActionsLog>>();
+  const tableRef = React.useRef<MaterialTableCore<StatusActionsLog>>(undefined);
   const { api } = useDataApiWithFeedback();
   const theme = useTheme();
   const { calls, loadingCalls } = useCallsData();
   const [selectedCallName, setSelectedCallName] = useState<string | undefined>(
     undefined
   );
-  const ReplayAllIcon = (): JSX.Element => (
+  const ReplayAllIcon = () => (
     <ReplayCircleFilledIcon data-cy="replay_all_status_action_icon" />
   );
-  const RefreshIcon = (): JSX.Element => <Refresh />;
+  const RefreshIcon = () => <Refresh />;
   const [currentPageLogIds, setCurrentPageLogIds] = useState<string[]>([]);
   const [searchParams, setSearchParams] = useSearchParams({
     statusActionsLogStatus: StatusActionsLogStatus.ALL,
@@ -336,7 +340,12 @@ const StatusActionsLogsTable = ({
   return (
     <>
       <Grid container spacing={2}>
-        <Grid item sm={3} xs={12}>
+        <Grid
+          size={{
+            sm: 3,
+            xs: 12,
+          }}
+        >
           <CallFilter
             callId={call ? +call : null}
             calls={calls}
@@ -347,7 +356,12 @@ const StatusActionsLogsTable = ({
             }}
           />
         </Grid>
-        <Grid item sm={3} xs={12}>
+        <Grid
+          size={{
+            sm: 3,
+            xs: 12,
+          }}
+        >
           <StatusActionsStatusFilter
             statusActionsLogStatus={
               statusActionsLogStatus

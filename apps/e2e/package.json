@@ -7,9 +7,9 @@
   "dependencies": {
     "@faker-js/faker": "^10.5.0",
     "adm-zip": "^0.6.0",
-    "cypress": "~15.15.0",
+    "cypress": "15.21.2",
     "cypress-real-events": "^1.15.0",
-    "graphql": "^16.8.1",
+    "graphql": "^16.14.2",
     "graphql-request": "^7.4.0",
     "graphql-tag": "^2.12.6",
     "jwt-decode": "^4.0.0",
@@ -49,6 +49,6 @@
     "lint:fix": "tsc --noEmit && eslint --quiet --fix",
     "cy:open": "cypress open --e2e",
     "cy:run": "cypress run --e2e",
-    "cy:run:action": "cypress run --spec \"${CYPRES_SPEC_PATTERN}\" --browser chrome --e2e"
+    "cy:run:action": "cypress run --spec \"${CYPRES_SPEC_PATTERN}\" --browser chrome --e2e --config numTestsKeptInMemory=0"
   }
 }

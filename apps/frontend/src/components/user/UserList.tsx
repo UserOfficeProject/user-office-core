@@ -1,4 +1,8 @@
-import { Button, Collapse, List, ListItem, styled } from '@mui/material';
+import Button from '@mui/material/Button';
+import Collapse from '@mui/material/Collapse';
+import List from '@mui/material/List';
+import ListItem from '@mui/material/ListItem';
+import { styled } from '@mui/material/styles';
 import React, { useState } from 'react';
 
 import { BasicUserDetails } from 'generated/sdk';
@@ -23,12 +27,12 @@ const StyledList = styled(List)(() => ({
   },
 }));
 
-const UserList: React.FC<UserListProps> = ({
+const UserList = ({
   users,
   invitedEmails = [],
   initVisibleItems = 4,
   'data-cy': dataCy = 'user-list',
-}) => {
+}: UserListProps) => {
   const [showAll, setShowAll] = useState(false);
 
   if ((!users || users.length === 0) && invitedEmails.length === 0) {

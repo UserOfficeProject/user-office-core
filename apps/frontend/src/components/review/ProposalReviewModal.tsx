@@ -5,28 +5,27 @@ import DialogContent from '@mui/material/DialogContent';
 import IconButton from '@mui/material/IconButton';
 import Slide from '@mui/material/Slide';
 import Toolbar from '@mui/material/Toolbar';
-import { TransitionProps } from '@mui/material/transitions/transition';
+import { TransitionProps } from '@mui/material/transitions';
 import Typography from '@mui/material/Typography';
 import React from 'react';
 
 import { Proposal } from 'generated/sdk';
 import useDataApiWithFeedback from 'utils/useDataApiWithFeedback';
 
-const Transition = React.forwardRef(function Transition(
-  props: TransitionProps & {
-    children: React.ReactElement;
-  },
-  ref: React.Ref<unknown>
-) {
-  return <Slide direction="up" ref={ref} {...props} />;
-});
+const Transition = ({
+  ref,
+  ...props
+}: TransitionProps & {
+  children: React.ReactElement;
+  ref?: React.Ref<unknown>;
+}) => <Slide direction="up" ref={ref} {...props} />;
 
 type ProposalReviewModalProps = {
   proposalReviewModalOpen: boolean;
   setProposalReviewModalOpen: (updatedProposal?: Proposal) => void;
   title: string;
   reviewItemId?: number | null;
-  children: React.ReactElement;
+  children: React.ReactElement<{ isInsideModal?: boolean }>;
 };
 
 const ProposalReviewModal = ({
@@ -70,7 +69,9 @@ const ProposalReviewModal = ({
         open={proposalReviewModalOpen}
         fullScreen
         onClose={(): Promise<void> => handleClose()}
-        TransitionComponent={Transition}
+        slots={{
+          transition: Transition,
+        }}
       >
         <AppBar sx={{ position: 'relative' }}>
           <Toolbar>
