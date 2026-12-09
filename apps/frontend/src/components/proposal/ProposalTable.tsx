@@ -1,5 +1,4 @@
 import { Column, OrderByCollection } from '@material-table/core';
-import AddIcon from '@mui/icons-material/Add';
 import DeleteIcon from '@mui/icons-material/Delete';
 import Edit from '@mui/icons-material/Edit';
 import FileCopy from '@mui/icons-material/FileCopy';
@@ -12,14 +11,12 @@ import Typography from '@mui/material/Typography';
 import React, { useContext, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 
-import { ActionButtonContainer } from 'components/common/ActionButtonContainer';
 import CopyToClipboard from 'components/common/CopyToClipboard';
 import MaterialTable from 'components/common/DenseMaterialTable';
 import MaterialTableCore from 'components/common/MaterialTable';
 import { FeatureContext } from 'context/FeatureContextProvider';
 import { UserContext } from 'context/UserContextProvider';
 import { Call, FeatureId, ProposalPublicStatus } from 'generated/sdk';
-import ButtonWithDialog from 'hooks/common/ButtonWithDialog';
 import { useDownloadPDFProposal } from 'hooks/proposal/useDownloadPDFProposal';
 import { ProposalData } from 'hooks/proposal/useProposalData';
 import { isCallEnded } from 'utils/helperFunctions';
@@ -29,9 +26,9 @@ import { timeAgo } from 'utils/Time';
 import useDataApiWithFeedback from 'utils/useDataApiWithFeedback';
 import withConfirm, { WithConfirmType } from 'utils/withConfirm';
 
-import AcceptInviteWithCode from './AcceptInviteWithCode';
 import CallSelectModalOnProposalsClone from './CallSelectModalOnProposalClone';
 import DataAccessUsersModal from './DataAccessUsersModal';
+import { useJoinWithInviteCodeToolbar } from './JoinWithInviteCodeButton';
 import { ProposalStatusDefaultShortCodes } from './ProposalsSharedConstants';
 import {
   PartialProposalsDataType,
@@ -50,6 +47,7 @@ type ProposalTableProps = {
     orderByCollection: OrderByCollection[]
   ) => Promise<UserProposalDataType>;
   confirm: WithConfirmType;
+  onInviteAccepted?: () => void;
 };
 
 const columns: Column<PartialProposalsDataType>[] = [
@@ -86,6 +84,7 @@ const ProposalTable = ({
   search,
   searchQuery,
   confirm,
+  onInviteAccepted,
 }: ProposalTableProps) => {
   const userContext = useContext(UserContext);
   const featureContext = useContext(FeatureContext);
@@ -114,6 +113,13 @@ const ProposalTable = ({
   const isEmailInviteEnabled = featureContext.featuresMap.get(
     FeatureId.EMAIL_INVITE
   )?.isEnabled;
+
+  const JoinProposalToolbar = useJoinWithInviteCodeToolbar({
+    enabled: !!isEmailInviteEnabled,
+    title: 'Join proposal',
+    dataCy: 'join-proposal-btn',
+    onAccepted: () => (onInviteAccepted ?? refreshTableData)(),
+  });
 
   const isDataAccessUsersEnabled = featureContext.featuresMap.get(
     FeatureId.DATA_ACCESS_USERS
@@ -199,7 +205,17 @@ const ProposalTable = ({
       <MaterialTable
         tableRef={tableRef}
         icons={tableIcons}
-        localization={tableLocalization}
+        localization={{
+          ...tableLocalization,
+          body: {
+            emptyDataSourceMessage: isEmailInviteEnabled
+              ? 'No proposals. Have an invite code? Use Join proposal.'
+              : 'No proposals',
+          },
+        }}
+        components={
+          JoinProposalToolbar ? { Toolbar: JoinProposalToolbar } : undefined
+        }
         title={
           <Typography variant="h6" component="h2">
             {title}
@@ -334,18 +350,6 @@ const ProposalTable = ({
           },
         ]}
       />
-      {isEmailInviteEnabled && (
-        <ActionButtonContainer>
-          <ButtonWithDialog
-            label="Join proposal"
-            data-cy="join-proposal-btn"
-            startIcon={<AddIcon />}
-            title="Join proposal"
-          >
-            <AcceptInviteWithCode onAccepted={() => refreshTableData()} />
-          </ButtonWithDialog>
-        </ActionButtonContainer>
-      )}
       {showReferenceText(data) && (
         <span>
           <br />* Pre-submission reference. Reference will change upon

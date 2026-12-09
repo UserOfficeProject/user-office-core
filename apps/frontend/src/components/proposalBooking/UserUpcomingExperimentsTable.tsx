@@ -6,6 +6,7 @@ import React, { useState, ReactNode, useContext } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import MaterialTable from 'components/common/MaterialTable';
+import { useJoinWithInviteCodeToolbar } from 'components/proposal/JoinWithInviteCodeButton';
 import { FeatureContext } from 'context/FeatureContextProvider';
 import { FeatureId } from 'generated/sdk';
 import { useFormattedDateTime } from 'hooks/admin/useFormattedDateTime';
@@ -38,7 +39,11 @@ const columns: (
   },
 ];
 
-export default function UserUpcomingExperimentsTable() {
+export default function UserUpcomingExperimentsTable({
+  onInviteAccepted,
+}: {
+  onInviteAccepted?: () => void;
+}) {
   const {
     loading: experimentsLoading,
     userExperiments,
@@ -72,13 +77,23 @@ export default function UserUpcomingExperimentsTable() {
     },
   });
 
-  const context = useContext(FeatureContext);
-  const isShipmentActionEnabled = !!context.featuresMap.get(FeatureId.SHIPPING)
+  const { featuresMap } = useContext(FeatureContext);
+  const isShipmentActionEnabled = !!featuresMap.get(FeatureId.SHIPPING)
     ?.isEnabled;
+  const isEmailInviteEnabled = !!featuresMap.get(FeatureId.EMAIL_INVITE)
+    ?.isEnabled;
+  const alwaysShowTable = !!featuresMap.get(
+    FeatureId.ALWAYS_SHOW_UPCOMING_EXPERIMENTS
+  )?.isEnabled;
 
-  // if there are no upcoming experiments
-  // just hide the whole table altogether
-  if (userExperiments.length === 0) {
+  const JoinExperimentToolbar = useJoinWithInviteCodeToolbar({
+    enabled: isEmailInviteEnabled,
+    title: 'Join experiment',
+    dataCy: 'join-experiment-btn',
+    onAccepted: () => onInviteAccepted?.(),
+  });
+
+  if (userExperiments.length === 0 && !alwaysShowTable) {
     return null;
   }
 
@@ -105,6 +120,16 @@ export default function UserUpcomingExperimentsTable() {
         isLoading={experimentsLoading}
         columns={columns(t)}
         data={userExperimentsWithFormattedDates}
+        localization={{
+          body: {
+            emptyDataSourceMessage: isEmailInviteEnabled
+              ? 'No upcoming experiments. Have an invite code? Use Join experiment.'
+              : 'No upcoming experiments',
+          },
+        }}
+        components={
+          JoinExperimentToolbar ? { Toolbar: JoinExperimentToolbar } : undefined
+        }
         options={{
           search: false,
           padding: 'dense',

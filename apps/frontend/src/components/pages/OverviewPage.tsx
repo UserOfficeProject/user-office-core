@@ -1,5 +1,5 @@
 import parse from 'html-react-parser';
-import React, { useContext } from 'react';
+import React, { useContext, useState } from 'react';
 
 import ProposalTableInstrumentScientist from 'components/proposal/ProposalTableInstrumentScientist';
 import ProposalTableOfficer from 'components/proposal/ProposalTableOfficer';
@@ -34,6 +34,8 @@ export default function OverviewPage(props: { userRole: UserRole }) {
   );
   const { featuresMap } = useContext(FeatureContext);
   const isSchedulerEnabled = featuresMap.get(FeatureId.SCHEDULER)?.isEnabled;
+  const [userTablesKey, setUserTablesKey] = useState(0);
+  const refreshUserTables = () => setUserTablesKey((key) => key + 1);
 
   let roleBasedOverView = null;
 
@@ -43,11 +45,17 @@ export default function OverviewPage(props: { userRole: UserRole }) {
         <>
           {isSchedulerEnabled && (
             <Paper>
-              <UserUpcomingExperimentsTable />
+              <UserUpcomingExperimentsTable
+                key={userTablesKey}
+                onInviteAccepted={refreshUserTables}
+              />
             </Paper>
           )}
           <Paper>
-            <ProposalTableUser />
+            <ProposalTableUser
+              key={userTablesKey}
+              onInviteAccepted={refreshUserTables}
+            />
           </Paper>
         </>
       );
