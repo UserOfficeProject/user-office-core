@@ -1,6 +1,11 @@
 import { logger } from '@user-office-software/duo-logger';
 import { GraphQLError } from 'graphql';
 
+import database from './database';
+import {
+  createExperimentSafetyPdfTemplateObject,
+  ExperimentSafetyPdfTemplateRecord,
+} from './records';
 import { ExperimentSafetyPdfTemplate } from '../../models/ExperimentSafetyPdfTemplate';
 import { UpdateExperimentSafetyPdfTemplateArgs } from '../../resolvers/mutations/UpdateExperimentSafetyPdfTemplateMutation';
 import { ExperimentSafetyPdfTemplatesArgs } from '../../resolvers/queries/ExperimentSafetyPdfTemplatesQuery';
@@ -8,11 +13,6 @@ import {
   CreateExperimentSafetyPdfTemplateInputWithCreator,
   ExperimentSafetyPdfTemplateDataSource,
 } from '../ExperimentSafetyPdfTemplateDataSource';
-import database from './database';
-import {
-  createExperimentSafetyPdfTemplateObject,
-  ExperimentSafetyPdfTemplateRecord,
-} from './records';
 
 export default class PostgresExperimentSafetyPdfTemplateDataSource
   implements ExperimentSafetyPdfTemplateDataSource
