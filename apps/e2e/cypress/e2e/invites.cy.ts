@@ -376,24 +376,7 @@ context('Invites tests', () => {
       });
     });
 
-    it('Should hide the empty upcoming experiments table when the toggle is off', () => {
-      cy.updateFeature({
-        action: FeatureUpdateAction.DISABLE,
-        featureIds: [FeatureId.ALWAYS_SHOW_UPCOMING_EXPERIMENTS],
-      });
-      cy.login('user1', initialDBData.roles.user);
-      cy.visit('/');
-
-      cy.get('[data-cy="proposal-table"]').should('exist');
-      cy.get('[data-cy="upcoming-experiments"]').should('not.exist');
-      cy.get('[data-cy="join-experiment-btn"]').should('not.exist');
-    });
-
-    it('Should show the empty upcoming experiments table with a Join experiment button when the toggle is on', () => {
-      cy.updateFeature({
-        action: FeatureUpdateAction.ENABLE,
-        featureIds: [FeatureId.ALWAYS_SHOW_UPCOMING_EXPERIMENTS],
-      });
+    it('Should show the empty upcoming experiments table with a Join experiment button', () => {
       cy.login('user1', initialDBData.roles.user);
       cy.visit('/');
 

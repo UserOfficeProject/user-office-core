@@ -82,9 +82,6 @@ export default function UserUpcomingExperimentsTable({
     ?.isEnabled;
   const isEmailInviteEnabled = !!featuresMap.get(FeatureId.EMAIL_INVITE)
     ?.isEnabled;
-  const alwaysShowTable = !!featuresMap.get(
-    FeatureId.ALWAYS_SHOW_UPCOMING_EXPERIMENTS
-  )?.isEnabled;
 
   const JoinExperimentToolbar = useJoinWithInviteCodeToolbar({
     enabled: isEmailInviteEnabled,
@@ -92,10 +89,6 @@ export default function UserUpcomingExperimentsTable({
     dataCy: 'join-experiment-btn',
     onAccepted: () => onInviteAccepted?.(),
   });
-
-  if (userExperiments.length === 0 && !alwaysShowTable) {
-    return null;
-  }
 
   const userExperimentsWithFormattedDates = userExperiments.map(
     (experiment) => ({
