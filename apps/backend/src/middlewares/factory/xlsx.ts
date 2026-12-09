@@ -36,7 +36,7 @@ const router = express.Router();
 
 router.get(`/${XLSXType.PROPOSAL}/:proposal_pks`, async (req, res, next) => {
   try {
-    if (!req.user) {
+    if (!req.auth) {
       throw new Error('Not authorized');
     }
 
@@ -74,7 +74,7 @@ router.get(`/${XLSXType.PROPOSAL}/:proposal_pks`, async (req, res, next) => {
       )
     );
 
-    const userRole = req.user.currentRole;
+    const userRole = req.auth.currentRole;
     callFactoryService(
       DownloadType.XLSX,
       XLSXType.PROPOSAL,
@@ -90,7 +90,7 @@ router.get(`/${XLSXType.PROPOSAL}/:proposal_pks`, async (req, res, next) => {
 
 router.get(`/${XLSXType.FAP}/:fap_id/call/:call_id`, async (req, res, next) => {
   try {
-    if (!req.user) {
+    if (!req.auth) {
       throw new Error('Not authorized');
     }
 
@@ -119,7 +119,7 @@ router.get(`/${XLSXType.FAP}/:fap_id/call/:call_id`, async (req, res, next) => {
       columns: fapDataColumns,
     };
 
-    const userRole = req.user.currentRole;
+    const userRole = req.auth.currentRole;
     callFactoryService(
       DownloadType.XLSX,
       XLSXType.FAP,
@@ -137,7 +137,7 @@ router.get(
   `/${XLSXType.FAP_REVIEWS}/:fap_id/call/:call_id`,
   async (req, res, next) => {
     try {
-      if (!req.user) {
+      if (!req.auth) {
         throw new Error('Not authorized');
       }
 
@@ -185,7 +185,7 @@ router.get(
         ],
       };
 
-      const userRole = req.user.currentRole;
+      const userRole = req.auth.currentRole;
 
       callFactoryService(
         DownloadType.XLSX,
@@ -207,7 +207,7 @@ router.get(
 
 router.get(`/${XLSXType.CALL_FAP}/:call_id`, async (req, res, next) => {
   try {
-    if (!req.user) {
+    if (!req.auth) {
       throw new Error('Not authorized');
     }
 
@@ -232,7 +232,7 @@ router.get(`/${XLSXType.CALL_FAP}/:call_id`, async (req, res, next) => {
       columns: fapDataColumns.concat(callExtraFapDataColumns),
     };
 
-    const userRole = req.user.currentRole;
+    const userRole = req.auth.currentRole;
     callFactoryService(
       DownloadType.XLSX,
       XLSXType.CALL_FAP,
@@ -272,7 +272,7 @@ router.get(`/${XLSXType.TECHNIQUE}/:proposal_pks`, async (req, res, next) => {
   ];
 
   try {
-    if (!req.user) {
+    if (!req.auth) {
       throw new Error('Not authorized');
     }
 
@@ -305,7 +305,7 @@ router.get(`/${XLSXType.TECHNIQUE}/:proposal_pks`, async (req, res, next) => {
       )
     );
 
-    const userRole = req.user.currentRole;
+    const userRole = req.auth.currentRole;
     callFactoryService(
       DownloadType.XLSX,
       XLSXType.PROPOSAL,
@@ -321,7 +321,7 @@ router.get(`/${XLSXType.TECHNIQUE}/:proposal_pks`, async (req, res, next) => {
 
 router.get('/management-decision/:call_id', async (req, res, next) => {
   try {
-    if (!req.user) {
+    if (!req.auth) {
       throw new Error('Not authorized');
     }
 
@@ -360,7 +360,7 @@ router.get('/management-decision/:call_id', async (req, res, next) => {
       columns: managementDecisionColumns,
     };
 
-    const userRole = req.user.currentRole;
+    const userRole = req.auth.currentRole;
     callFactoryService(
       DownloadType.XLSX,
       XLSXType.MANAGEMENT_DECISION,

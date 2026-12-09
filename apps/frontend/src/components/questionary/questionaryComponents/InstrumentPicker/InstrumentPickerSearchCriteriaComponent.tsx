@@ -1,4 +1,6 @@
-import { Grid, TextField, Autocomplete } from '@mui/material';
+import Autocomplete from '@mui/material/Autocomplete';
+import Grid from '@mui/material/Grid';
+import TextField from '@mui/material/TextField';
 import React, { useState } from 'react';
 
 import {
@@ -21,7 +23,7 @@ function InstrumentPickerSearchCriteriaComponent({
 
   return (
     <Grid container spacing={2}>
-      <Grid item xs={12}>
+      <Grid size={12}>
         <Autocomplete
           id="answer"
           options={instruments}

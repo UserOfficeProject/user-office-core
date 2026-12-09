@@ -1,6 +1,6 @@
 import MenuIcon from '@mui/icons-material/Menu';
-import { Box } from '@mui/material';
 import AppBar from '@mui/material/AppBar';
+import Box from '@mui/material/Box';
 import IconButton from '@mui/material/IconButton';
 import { useTheme } from '@mui/material/styles';
 import Toolbar from '@mui/material/Toolbar';
@@ -13,6 +13,7 @@ import { SettingsContext } from 'context/SettingsContextProvider';
 import { SettingsId } from 'generated/sdk';
 
 import AccountActionButton from './AccountActionButton';
+
 const drawerWidth = 250;
 
 type AppToolbarProps = {
@@ -93,7 +94,14 @@ const AppToolbar = ({ open, handleDrawerOpen, header }: AppToolbarProps) => {
             </Link>
           )}
           {(!isTabletOrMobile || !isPortraitMode) && (
-            <Typography component="h1" variant="h6" color="inherit" noWrap>
+            <Typography
+              component="h1"
+              variant="h6"
+              noWrap
+              sx={{
+                color: 'inherit',
+              }}
+            >
               {location.pathname === '/' ? 'Dashboard' : header}
             </Typography>
           )}

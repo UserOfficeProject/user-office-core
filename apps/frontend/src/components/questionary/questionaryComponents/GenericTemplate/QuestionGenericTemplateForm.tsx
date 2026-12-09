@@ -1,4 +1,5 @@
-import { Collapse, FormControl } from '@mui/material';
+import Collapse from '@mui/material/Collapse';
+import FormControl from '@mui/material/FormControl';
 import Link from '@mui/material/Link';
 import { Field } from 'formik';
 import React from 'react';
@@ -57,7 +58,9 @@ export const QuestionGenericTemplateForm = (props: QuestionFormProps) => {
             type="text"
             component={TextField}
             fullWidth
-            inputProps={{ 'data-cy': 'natural_key' }}
+            slotProps={{
+              htmlInput: { 'data-cy': 'natural_key' },
+            }}
           />
           <Field
             name="question"
@@ -66,7 +69,9 @@ export const QuestionGenericTemplateForm = (props: QuestionFormProps) => {
             type="text"
             component={TextField}
             fullWidth
-            inputProps={{ 'data-cy': 'question' }}
+            slotProps={{
+              htmlInput: { 'data-cy': 'question' },
+            }}
           />
           <TitledContainer label="Options">
             <FormControl fullWidth>

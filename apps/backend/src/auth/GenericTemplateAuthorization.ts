@@ -1,10 +1,10 @@
 import { inject, injectable } from 'tsyringe';
 
+import { ProposalAuthorization } from './ProposalAuthorization';
 import { Tokens } from '../config/Tokens';
 import { GenericTemplateDataSource } from '../datasources/GenericTemplateDataSource';
 import { UserWithRole } from '../models/User';
 import { GenericTemplate } from './../resolvers/types/GenericTemplate';
-import { ProposalAuthorization } from './ProposalAuthorization';
 
 @injectable()
 export class GenericTemplateAuthorization {
