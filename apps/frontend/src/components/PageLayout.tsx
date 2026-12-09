@@ -131,7 +131,10 @@ const PageLayout = ({
           sx={{
             ...drawer,
             ...(open && drawerOpen()),
-            ...(!open && drawerClose()),
+            ...(!open && {
+              ...drawerClose(),
+              '.MuiListItemText-root': { visibility: 'hidden' },
+            }),
           }}
           open={open}
           onClose={handleDrawerClose}
@@ -150,7 +153,7 @@ const PageLayout = ({
               },
             }}
           >
-            {isTabletOrMobile && (
+            {isTabletOrMobile && open && (
               <Typography
                 component="h1"
                 variant="h6"
