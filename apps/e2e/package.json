@@ -21,7 +21,7 @@
   "devDependencies": {
     "@cypress/webpack-preprocessor": "^6.0.0",
     "@types/eslint": "^8.56.9",
-    "@types/k6": "^2.4.1",
+    "@types/k6": "~2.4.1",
     "@types/luxon": "^3.4.2",
     "@types/node": "^22.13.10",
     "@types/pdf-parse": "^1.1.1",

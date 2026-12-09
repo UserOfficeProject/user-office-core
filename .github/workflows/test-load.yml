@@ -18,7 +18,7 @@ on:
         default: "40"
 
 env:
-  NODE_VERSION: 22.x
+  NODE_VERSION: 24.x
   # Bump by updating @types/k6 in apps/e2e/package.json and K6_VERSION together.
   K6_VERSION: 2.4.0
   K6_TEST: apps/e2e/k6/proposal-submission-test.ts
