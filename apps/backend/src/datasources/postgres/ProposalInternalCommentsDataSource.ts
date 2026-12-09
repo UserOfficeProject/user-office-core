@@ -1,17 +1,17 @@
 import { logger } from '@user-office-software/duo-logger';
 import { GraphQLError } from 'graphql';
 
+import database from './database';
+import {
+  createProposalInternalCommentObject,
+  ProposalInternalCommentRecord,
+} from './records';
 import { ProposalInternalComment } from '../../models/ProposalInternalComment';
 import {
   CreateProposalInternalCommentArgs,
   UpdateProposalInternalCommentArgs,
 } from '../../resolvers/types/ProposalInternalComment';
 import { ProposalInternalCommentsDataSource } from '../ProposalInternalCommentsDataSource';
-import database from './database';
-import {
-  createProposalInternalCommentObject,
-  ProposalInternalCommentRecord,
-} from './records';
 export default class PostgresProposalInternalCommentsDataSource
   implements ProposalInternalCommentsDataSource
 {
