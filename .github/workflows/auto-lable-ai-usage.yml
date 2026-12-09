@@ -1,4 +1,4 @@
-name: AI usage labels
+name: Auto label AI usage
 
 on:
   pull_request:
@@ -14,7 +14,7 @@ jobs:
   label-ai-usage:
     runs-on: ubuntu-latest
     steps:
-      - name: Add AI usage labels
+      - name: Auto label AI usage
         uses: actions/github-script@v9
         with:
           script: |
