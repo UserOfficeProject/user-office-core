@@ -36,13 +36,12 @@ type InformationDialogProps = {
 
 const InformationDialog = (props: InformationDialogProps) => {
   const [open, setOpen] = React.useState(false);
-  const [dialogText, setDialogText] = React.useState<string | null>(null);
   const { currentRoleId } = useContext(UserContext);
   const [, helpPageContent] = useGetPageContents(props.pageName, currentRoleId);
 
-  const handleClickOpen = async () => {
-    setDialogText(Array.isArray(helpPageContent) ? '' : helpPageContent);
+  const dialogText = Array.isArray(helpPageContent) ? '' : helpPageContent;
 
+  const handleClickOpen = () => {
     setOpen(true);
   };
   const handleClose = () => {
@@ -74,9 +73,7 @@ const InformationDialog = (props: InformationDialogProps) => {
         open={open}
       >
         <DialogContent dividers>
-          <Typography gutterBottom>
-            {parse(dialogText ? dialogText : '')}
-          </Typography>
+          <Typography gutterBottom>{parse(dialogText)}</Typography>
         </DialogContent>
         <DialogActions>
           <Button autoFocus onClick={handleClose} variant="text">
