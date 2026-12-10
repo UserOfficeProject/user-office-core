@@ -705,6 +705,10 @@ export class UserDataSourceMock implements UserDataSource {
     return roles;
   }
 
+  updateOAuthRefreshToken(userId: number, refreshToken: string): Promise<void> {
+    return Promise.resolve();
+  }
+
   async getRolesByTags(roleTags?: number[]): Promise<Role[]> {
     const tag = roleTags == null ? undefined : roleTags[0];
     switch (tag) {
