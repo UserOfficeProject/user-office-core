@@ -2399,7 +2399,7 @@ context('Proposal tests', () => {
       cy.get('[data-cy="toggle-edit-proposal"]').click();
       cy.contains('Topic title').click();
 
-      cy.get('[data-cy="multiple-choice-clear"]').should('not.exist');
+      cy.get('[data-cy="dropdown-clear"]').should('not.exist');
     });
 
     it('Can select an option', () => {
@@ -2424,9 +2424,9 @@ context('Proposal tests', () => {
       cy.get('[data-cy="toggle-edit-proposal"]').click();
       cy.contains('Topic title').click();
 
-      cy.get('[data-cy="multiple-choice-clear"]').should('have.length', 1);
+      cy.get('[data-cy="dropdown-clear"]').should('have.length', 1);
       cy.get('[data-natural-key="single_selection_from_options_question"]')
-        .find('[data-cy="multiple-choice-clear"]')
+        .find('[data-cy="dropdown-clear"]')
         .should('exist');
     });
 
@@ -2435,7 +2435,7 @@ context('Proposal tests', () => {
       cy.contains('Topic title').click();
 
       cy.get('[data-natural-key="single_selection_from_options_question"]')
-        .find('[data-cy="multiple-choice-clear"]')
+        .find('[data-cy="dropdown-clear"]')
         .click();
 
       cy.get('[data-cy="save-and-continue-button"]').click();
@@ -2451,7 +2451,7 @@ context('Proposal tests', () => {
       cy.get('[data-cy="toggle-edit-proposal"]').click();
       cy.contains('Topic title').click();
 
-      cy.get('[data-cy="multiple-choice-clear"]').should('not.exist');
+      cy.get('[data-cy="dropdown-clear"]').should('not.exist');
     });
   });
 });

@@ -100,7 +100,7 @@ export function QuestionaryComponentMultipleChoice(props: BasicComponentProps) {
                       onComplete([]);
                     }}
                     size="small"
-                    data-cy="multiple-choice-clear"
+                    data-cy="dropdown-clear"
                   >
                     <Clear />
                   </IconButton>
