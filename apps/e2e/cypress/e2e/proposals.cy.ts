@@ -2376,4 +2376,82 @@ context('Proposal tests', () => {
       cy.get('@graphql.getWorkflowStatuses.spy').should('not.have.been.called');
     });
   });
+
+  describe('Optional select dropdown is clearable', () => {
+    before(() => {
+      cy.resetDB(true);
+    });
+
+    beforeEach(() => {
+      // NOTE: Stop the web application and clearly separate the end-to-end tests by visiting the blank about page after each test.
+      // This prevents flaky tests with some long-running network requests from one test to finish in the next and unexpectedly update the app.
+      cy.window().then((win) => {
+        win.location.href = 'about:blank';
+      });
+
+      cy.getAndStoreFeaturesEnabled();
+
+      cy.login('officer');
+      cy.visit('/Proposals?reviewModal=1');
+    });
+
+    it('Clear button not shown, as select is empty', () => {
+      cy.get('[data-cy="toggle-edit-proposal"]').click();
+      cy.contains('Topic title').click();
+
+      cy.get('[data-cy="multiple-choice-clear"]').should('not.exist');
+    });
+
+    it('Can select an option', () => {
+      cy.get('[data-cy="toggle-edit-proposal"]').click();
+      cy.contains('Topic title').click();
+
+      cy.get(
+        '[data-natural-key="single_selection_from_options_question"]'
+      ).click();
+      cy.get('li[role="option"]').first().click();
+
+      cy.get('[data-cy="save-and-continue-button"]').click();
+    });
+
+    it('Verifies that option has been set', () => {
+      cy.get(
+        '[data-cy="answer-single_selection_from_options_question"]'
+      ).should('contain.text', 'One');
+    });
+
+    it('Clear button only shown for multiple select input', () => {
+      cy.get('[data-cy="toggle-edit-proposal"]').click();
+      cy.contains('Topic title').click();
+
+      cy.get('[data-cy="multiple-choice-clear"]').should('have.length', 1);
+      cy.get('[data-natural-key="single_selection_from_options_question"]')
+        .find('[data-cy="multiple-choice-clear"]')
+        .should('exist');
+    });
+
+    it('Can clear an option', () => {
+      cy.get('[data-cy="toggle-edit-proposal"]').click();
+      cy.contains('Topic title').click();
+
+      cy.get('[data-natural-key="single_selection_from_options_question"]')
+        .find('[data-cy="multiple-choice-clear"]')
+        .click();
+
+      cy.get('[data-cy="save-and-continue-button"]').click();
+    });
+
+    it('Verifies that option has been cleared', () => {
+      cy.get(
+        '[data-cy="answer-single_selection_from_options_question"]'
+      ).should('contain.text', '');
+    });
+
+    it('Clear button not shown, as select is empty', () => {
+      cy.get('[data-cy="toggle-edit-proposal"]').click();
+      cy.contains('Topic title').click();
+
+      cy.get('[data-cy="multiple-choice-clear"]').should('not.exist');
+    });
+  });
 });

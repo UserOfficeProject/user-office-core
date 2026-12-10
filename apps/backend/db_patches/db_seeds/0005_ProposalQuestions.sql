@@ -502,6 +502,40 @@ VALUES
     '{"value": 1 }'
   );
 
+-- Nonrequired single selection from options
+INSERT INTO questions(
+  question_id, data_type, question, 
+  default_config, created_at, updated_at, 
+  natural_key, category_id
+) 
+VALUES 
+  (
+    'single_selection_from_options_question', 
+    'SELECTION_FROM_OPTIONS', 'Single selection from options question from seeds', 
+    '{"variant":"dropdown","options":["One","Two","Three"],"readPermissions":[]}', 
+    '2026-12-10 10:23:10.285415+00', 
+    '2026-12-10 10:23:10.285415+00', 
+    'single_selection_from_options_question', 
+    proposal_category_id_var
+  );
+INSERT INTO templates_has_questions(
+  question_id, template_id, topic_id, 
+  sort_order, config
+) 
+VALUES 
+  (
+    'single_selection_from_options_question', 
+    proposal_template_id_var, proposal_topic_id_var, 6, '{"variant":"dropdown","options":["One","Two","Three"],"readPermissions":[]}'
+  );
+INSERT INTO answers(
+  questionary_id, question_id, answer
+) 
+VALUES 
+  (
+    proposal_questionary_id_var, 'single_selection_from_options_question', 
+    '{"value": [] }'
+  );
+
 
 END;
 $DO$
