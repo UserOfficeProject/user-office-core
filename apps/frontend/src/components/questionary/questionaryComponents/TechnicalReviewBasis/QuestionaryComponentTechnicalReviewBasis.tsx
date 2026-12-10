@@ -1,4 +1,8 @@
-import { Box, CssBaseline, Grid, InputLabel, useTheme } from '@mui/material';
+import Box from '@mui/material/Box';
+import CssBaseline from '@mui/material/CssBaseline';
+import Grid from '@mui/material/Grid';
+import InputLabel from '@mui/material/InputLabel';
+import { useTheme } from '@mui/material/styles';
 import { Field } from 'formik';
 import React, { ChangeEvent, useContext, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -109,7 +113,12 @@ function QuestionaryComponentTechnicalReviewBasis(props: BasicComponentProps) {
         <Box sx={{ margin: theme.spacing(2, 0) }}>
           <CssBaseline />
           <Grid container spacing={2}>
-            <Grid item sm={6} xs={12}>
+            <Grid
+              size={{
+                sm: 6,
+                xs: 12,
+              }}
+            >
               <Field
                 name={statusFieldId}
                 value={localStatus}
@@ -131,7 +140,12 @@ function QuestionaryComponentTechnicalReviewBasis(props: BasicComponentProps) {
                 }}
               />
             </Grid>
-            <Grid item sm={6} xs={12}>
+            <Grid
+              size={{
+                sm: 6,
+                xs: 12,
+              }}
+            >
               <Field
                 name={timeAllocationFieldId}
                 value={localTimeAllocation}
@@ -153,7 +167,7 @@ function QuestionaryComponentTechnicalReviewBasis(props: BasicComponentProps) {
                 }}
               />
             </Grid>
-            <Grid item xs={12}>
+            <Grid size={12}>
               <InputLabel
                 htmlFor="publicComment"
                 margin="dense"
@@ -195,7 +209,7 @@ function QuestionaryComponentTechnicalReviewBasis(props: BasicComponentProps) {
             {(isUserOfficer ||
               isInstrumentScientist ||
               fapSecOrChairCanEdit) && (
-              <Grid item xs={12}>
+              <Grid size={12}>
                 <InputLabel
                   htmlFor="comment"
                   margin="dense"
@@ -253,7 +267,7 @@ function QuestionaryComponentTechnicalReviewBasis(props: BasicComponentProps) {
             {(isUserOfficer ||
               isInstrumentScientist ||
               fapSecOrChairCanEdit) && (
-              <Grid item xs={12}>
+              <Grid size={12}>
                 <InputLabel
                   htmlFor="comment"
                   margin="dense"
