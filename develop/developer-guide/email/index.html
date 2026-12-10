@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -1897,6 +1897,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#experiment-safety-workflow-templates" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Experiment safety workflow templates
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#smtp-vs-sparkpost" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2205,6 +2216,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#experiment-safety-workflow-templates" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Experiment safety workflow templates
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#smtp-vs-sparkpost" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2303,6 +2325,42 @@
 <li><code>SINK_EMAIL</code> (optional, for non-production environments)</li>
 </ul>
 <hr />
+<h2 id="experiment-safety-workflow-templates">Experiment safety workflow templates</h2>
+<p>Experiment safety workflow emails for principal investigators, instrument scientists,
+and experiment safety reviewers support these SparkPost template variables:</p>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>{{experiment.experimentId}}</code> or <code>{{experimentNumber}}</code></td>
+<td>Displayed experiment reference</td>
+</tr>
+<tr>
+<td><code>{{experiment.startsAt}}</code>, <code>{{experiment.endsAt}}</code></td>
+<td>Scheduled start and end as ISO 8601 timestamps in UTC</td>
+</tr>
+<tr>
+<td><code>{{experiment.status}}</code></td>
+<td>Experiment status</td>
+</tr>
+<tr>
+<td><code>{{proposal.proposalId}}</code>, <code>{{proposal.title}}</code></td>
+<td>Displayed proposal reference and title</td>
+</tr>
+<tr>
+<td><code>{{experimentSafety.experimentSafetyPk}}</code></td>
+<td>Existing safety record identifier</td>
+</tr>
+</tbody>
+</table>
+<p>These objects omit internal fields such as management comments and database IDs.
+The safety record, experiment, and proposal are required. If the linked experiment
+or proposal cannot be found, the workflow logs the error and does not send the email.</p>
 <h2 id="smtp-vs-sparkpost">SMTP vs SparkPost</h2>
 <h3 id="smtp">SMTP</h3>
 <p><strong>Pros</strong>:</p>
