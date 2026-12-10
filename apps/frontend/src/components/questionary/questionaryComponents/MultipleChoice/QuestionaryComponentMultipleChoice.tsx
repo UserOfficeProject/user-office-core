@@ -1,7 +1,10 @@
+import Clear from '@mui/icons-material/Clear';
 import FormControl from '@mui/material/FormControl';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import FormHelperText from '@mui/material/FormHelperText';
 import FormLabel from '@mui/material/FormLabel';
+import IconButton from '@mui/material/IconButton';
+import InputAdornment from '@mui/material/InputAdornment';
 import InputLabel from '@mui/material/InputLabel';
 import MenuItem from '@mui/material/MenuItem';
 import Radio from '@mui/material/Radio';
@@ -84,6 +87,26 @@ export function QuestionaryComponentMultipleChoice(props: BasicComponentProps) {
             MenuProps={{
               variant: 'menu',
             }}
+            endAdornment={
+              !config.required &&
+              !config.isMultipleSelect &&
+              stateValue?.length > 0 && (
+                <InputAdornment
+                  sx={{ position: 'absolute', right: 28 }}
+                  position="end"
+                >
+                  <IconButton
+                    onClick={() => {
+                      onComplete([]);
+                    }}
+                    size="small"
+                    data-cy="multiple-choice-clear"
+                  >
+                    <Clear />
+                  </IconButton>
+                </InputAdornment>
+              )
+            }
             data-natural-key={naturalKey}
           >
             {config.options.map((option) => {
