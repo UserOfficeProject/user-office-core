@@ -44,8 +44,7 @@ BEGIN
             RETURNING template_id INTO post_award_template_id_var;
 
         INSERT INTO topics(topic_title, is_enabled, sort_order, template_id)
-            VALUES('Post award', TRUE, 0, post_award_template_id_var)
-            RETURNING topic_id INTO post_award_topic_id_var;
+            VALUES('Post award', TRUE, 0, post_award_template_id_var);
     END IF;
 END;
 $$
