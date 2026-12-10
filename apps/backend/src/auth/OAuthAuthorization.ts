@@ -57,6 +57,37 @@ export class OAuthAuthorization extends UserAuthorization {
     }
   }
 
+  public async getAccessTokenFromUserId(userId: number): Promise<string> {
+    const user = await this.userDataSource.getUser(userId);
+
+    if (!user) {
+      throw new Error(`User with id ${userId} not found`);
+    }
+
+    if (!user.oauthRefreshToken) {
+      throw new Error(`No refresh token found for ${userId} in database`);
+    }
+
+    const client = await OpenIdClient.getInstance();
+    const tokenSet = await client.refresh(user.oauthRefreshToken);
+
+    if (!tokenSet.access_token) {
+      throw new Error('No access token returned from refresh');
+    }
+
+    if (
+      tokenSet.refresh_token &&
+      tokenSet.refresh_token !== user.oauthRefreshToken
+    ) {
+      await this.userDataSource.updateOAuthRefreshToken(
+        user.id,
+        tokenSet.refresh_token
+      );
+    }
+
+    return tokenSet.access_token;
+  }
+
   async logout(uosToken: AuthJwtPayload): Promise<string | Rejection> {
     return 'logged out';
   }
