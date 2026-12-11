@@ -2,7 +2,7 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Typography from '@mui/material/Typography';
 import { Form, Formik } from 'formik';
-import React, { useContext, useState } from 'react';
+import React, { useContext, useEffect, useState } from 'react';
 import * as Yup from 'yup';
 
 import { ActionButtonContainer } from 'components/common/ActionButtonContainer';
@@ -40,16 +40,72 @@ function CreateUpdateVisit({
     ? !event.visitPerms.writeable
     : !event.visitPerms.createable;
 
-  const initialValues = {
-    team: visit?.registrations.map((registration) => registration.user!) || [],
-    teamLeadUserId: visit?.teamLead?.id || null,
-    inviteEmails: visit?.registrationInvites || [],
-  };
-
   const featureContext = useContext(FeatureContext);
   const allowInviteByEmail = !!featureContext.featuresMap.get(
     FeatureId.EMAIL_INVITE
   )?.isEnabled;
+
+  type ExtendedUserDetails = BasicUserDetails & {
+    hasCompletedMandatoryTraining: boolean;
+  };
+
+  async function basicConvertToExtended(
+    user: BasicUserDetails
+  ): Promise<ExtendedUserDetails> {
+    if (user.oidcSub) {
+      const response = await api().GetUserMandatoryTrainingStatus({
+        oidcSub: user.oidcSub,
+      });
+
+      return {
+        hasCompletedMandatoryTraining:
+          response.hasUserPassedMandatoryTraining ?? false,
+        ...user,
+      };
+    }
+
+    return {
+      hasCompletedMandatoryTraining: false,
+      ...user,
+    };
+  }
+
+  const isMandatoryTrainingEnabled = featureContext.featuresMap.get(
+    FeatureId.MANDATORY_TRAINING
+  )?.isEnabled;
+
+  const [loadingSafety, setLoadingSafety] = useState(true);
+
+  useEffect(() => {
+    const fetchSafety = async () => {
+      if (isMandatoryTrainingEnabled) {
+        const team =
+          visit?.registrations.map((registration) => registration.user!) || [];
+        const extendedTeam = await Promise.all(
+          team.map((user) => basicConvertToExtended(user))
+        );
+        setInitialTeam(extendedTeam);
+        setLoadingSafety(false);
+      } else {
+        setLoadingSafety(false);
+      }
+    };
+    fetchSafety();
+  }, [isMandatoryTrainingEnabled]);
+
+  const [initialTeam, setInitialTeam] = useState<any[]>(
+    visit?.registrations.map((registration) => registration.user!) || []
+  );
+
+  const initialValues = {
+    team: initialTeam,
+    teamLeadUserId: visit?.teamLead?.id || null,
+    inviteEmails: visit?.registrationInvites || [],
+  };
+
+  if (loadingSafety) {
+    return <p> loading</p>;
+  }
 
   return (
     <Formik
@@ -130,21 +186,60 @@ function CreateUpdateVisit({
           <Typography variant="h6" sx={{ mb: 1 }}>
             {visit ? 'Update the visit' : 'Create new visit'}
           </Typography>
-          <UserManagementTable
-            title="Visitors"
-            addModalTitle={readonly ? 'View Visitors' : 'Edit Visitors'}
-            readonly={readonly}
-            setInvites={setVisitInvites}
-            invites={visitInvites}
-            setUsers={(team: BasicUserDetails[]) => {
-              setFieldValue('team', team);
-            }}
-            users={values.team || []}
-            allowInviteByEmail={allowInviteByEmail}
-            addButtonLabel="Add visitor"
-            addButtonTooltip="Add a visitor"
-            compact
-          />
+          {isMandatoryTrainingEnabled && (
+            <UserManagementTable<ExtendedUserDetails>
+              title="Visitors"
+              addModalTitle={readonly ? 'View Visitors' : 'Edit Visitors'}
+              readonly={readonly}
+              setInvites={setVisitInvites}
+              invites={visitInvites}
+              setUsers={(team: BasicUserDetails[]) => {
+                setFieldValue('team', team);
+              }}
+              users={values.team || []}
+              allowInviteByEmail={allowInviteByEmail}
+              addButtonLabel="Add visitor"
+              addButtonTooltip="Add a visitor"
+              columnsToShow={[
+                { title: 'Name', render: (user) => getFullUserName(user) },
+                { title: 'Institution', field: 'institution' },
+                {
+                  title: 'Mandatory Training Valid',
+                  field: 'hasCompletedMandatoryTraining',
+                },
+              ]}
+              compact
+              convertUserToExtendedUser={basicConvertToExtended}
+              mtOptions={{
+                rowStyle: (rowData: ExtendedUserDetails) => ({
+                  backgroundColor: rowData.hasCompletedMandatoryTraining
+                    ? '#54af23'
+                    : '#b24343',
+                }),
+              }}
+            />
+          )}
+          {!isMandatoryTrainingEnabled && (
+            <UserManagementTable<BasicUserDetails>
+              title="Visitors"
+              addModalTitle={readonly ? 'View Visitors' : 'Edit Visitors'}
+              readonly={readonly}
+              setInvites={setVisitInvites}
+              invites={visitInvites}
+              setUsers={(team: BasicUserDetails[]) => {
+                setFieldValue('team', team);
+              }}
+              users={values.team || []}
+              allowInviteByEmail={allowInviteByEmail}
+              addButtonLabel="Add visitor"
+              addButtonTooltip="Add a visitor"
+              compact
+              columnsToShow={[
+                { title: 'Name', render: (user) => getFullUserName(user) },
+                { title: 'Institution', field: 'institution' },
+              ]}
+            />
+          )}
           <ErrorMessage name="team" />
 
           <Box sx={{ mt: 2 }}>

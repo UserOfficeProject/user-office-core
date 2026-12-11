@@ -1,0 +1,3 @@
+query GetUserMandatoryTrainingStatus($oidcSub: String!) {
+  hasUserPassedMandatoryTraining(oidcSub: $oidcSub)
+}
