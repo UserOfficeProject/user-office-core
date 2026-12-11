@@ -4,7 +4,7 @@ import { AnswerRenderer } from 'components/questionary/QuestionaryComponentRegis
 import { Maybe, Scalars, SettingsId } from 'generated/sdk';
 import { useFormattedDateTime } from 'hooks/admin/useFormattedDateTime';
 
-const DateTimeRangeAnswerValueRenderer = ({
+export const DateTimeRangeAnswerValueRenderer = ({
   value,
 }: {
   value: Maybe<Scalars['IntStringDateBoolArray']['input']>;

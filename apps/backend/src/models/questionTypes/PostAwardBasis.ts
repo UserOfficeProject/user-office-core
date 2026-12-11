@@ -3,17 +3,15 @@ import * as yup from 'yup';
 
 import { PostAwardBasisConfig } from '../../resolvers/types/FieldConfig';
 import { DataType, QuestionTemplateRelation } from '../Template';
+import { dateTimeRangeValueSchema } from './DateTimeRange';
 import { Question } from './QuestionRegistry';
 
-const dateRangeSchema = yup
-  .object({ from: yup.date(), to: yup.date() })
-  .nullable()
-  .default(undefined);
-
+// Each range is stored the same way as a DATE_TIME_RANGE answer:
+// { preferredDates: { dateTimeRanges: [{ from, to }] }, nonPreferredDates: { ... } }
 const postAwardBasisValueSchema = yup
   .object({
-    preferredDates: dateRangeSchema,
-    nonPreferredDates: dateRangeSchema,
+    preferredDates: dateTimeRangeValueSchema.nullable().default(undefined),
+    nonPreferredDates: dateTimeRangeValueSchema.nullable().default(undefined),
   })
   .nullable();
 
