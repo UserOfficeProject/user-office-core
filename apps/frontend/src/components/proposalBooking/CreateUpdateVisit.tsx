@@ -204,7 +204,7 @@ function CreateUpdateVisit({
                 { title: 'Name', render: (user) => getFullUserName(user) },
                 { title: 'Institution', field: 'institution' },
                 {
-                  title: 'Has Completed Mandatory Training',
+                  title: 'Mandatory Training Valid',
                   field: 'hasCompletedMandatoryTraining',
                 },
               ]}
