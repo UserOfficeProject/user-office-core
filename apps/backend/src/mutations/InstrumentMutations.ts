@@ -39,7 +39,7 @@ import {
   InstrumentAvailabilityTimeArgs,
   InstrumentSubmitInFapArgs,
 } from '../resolvers/mutations/UpdateInstrumentMutation';
-import { sortByRankOrAverageScore } from '../utils/mathFunctions';
+import { sortByGradeOrAverageScore } from '../utils/mathFunctions';
 import { ApolloServerErrorCodeExtended } from '../utils/utilTypes';
 import { ProposalDataSource } from './../datasources/ProposalDataSource';
 @injectable()
@@ -425,50 +425,58 @@ export default class InstrumentMutations {
         { fapId: args.fapId }
       );
 
-    const submittedFapInstrumentProposalPks = allInstrumentProposals.map(
-      (fapInstrumentProposal) => fapInstrumentProposal.proposalPk
+    const submittedFapInstrumentFapProposalIds = allInstrumentProposals.map(
+      (fapInstrumentProposal) => fapInstrumentProposal.fapProposalId
     );
 
     const fapProposalsWithReviewsAndRanking =
       await this.fapDataSource.getFapProposalsWithReviewGradesAndRanking(
-        submittedFapInstrumentProposalPks
+        submittedFapInstrumentFapProposalIds
       );
 
-    const allFapMeetingsHasRankings = fapProposalsWithReviewsAndRanking.every(
-      (fapProposalWithReviewsAndRanking) =>
-        !!fapProposalWithReviewsAndRanking.rankOrder
-    );
-
-    if (!allFapMeetingsHasRankings) {
-      const sortedFapProposals = sortByRankOrAverageScore(
-        fapProposalsWithReviewsAndRanking
+    const proposalsMissingMeetingScore =
+      fapProposalsWithReviewsAndRanking.filter(
+        (fapProposalWithReviewsAndRanking) =>
+          fapProposalWithReviewsAndRanking.meetingScore === null ||
+          fapProposalWithReviewsAndRanking.meetingScore === ''
       );
 
-      const allProposalsWithRankings = sortedFapProposals.map(
-        (sortedFapProposal, index) => {
-          if (!sortedFapProposal.rankOrder) {
-            sortedFapProposal.rankOrder = index + 1;
-          }
-
-          return sortedFapProposal;
-        }
-      );
-
-      await Promise.all(
-        allProposalsWithRankings.map((proposalWithRanking) => {
-          return this.fapDataSource.saveFapMeetingDecision({
-            proposalPk: proposalWithRanking.proposalPk,
-            rankOrder: proposalWithRanking.rankOrder,
-            instrumentId: args.instrumentId,
-            fapId: args.fapId,
-          });
-        })
+    if (proposalsMissingMeetingScore.length > 0) {
+      return rejection(
+        'Could not submit instrument in FAP because all proposals must have a meeting score',
+        { agent, args }
       );
     }
 
+    if (
+      fapProposalsWithReviewsAndRanking.length !== allInstrumentProposals.length
+    ) {
+      return rejection(
+        'Could not submit instrument in FAP because not all proposals could be ranked',
+        { agent, args }
+      );
+    }
+
+    // Freeze the final ranking based on the meeting scores set during the meeting
+    const sortedFapProposals = sortByGradeOrAverageScore(
+      fapProposalsWithReviewsAndRanking
+    );
+
+    await Promise.all(
+      sortedFapProposals.map((sortedFapProposal, index) => {
+        return this.fapDataSource.saveFapMeetingDecision({
+          proposalPk: sortedFapProposal.proposalPk,
+          recommendedInstrumentId: args.instrumentId,
+          fapId: args.fapId,
+          fapProposalId: sortedFapProposal.fapProposalId,
+          rankOrder: index + 1,
+        });
+      })
+    );
+
     return this.dataSource
       .submitInstrumentInFap(
-        submittedFapInstrumentProposalPks,
+        submittedFapInstrumentFapProposalIds,
         args.instrumentId
       )
       .catch((error) => {

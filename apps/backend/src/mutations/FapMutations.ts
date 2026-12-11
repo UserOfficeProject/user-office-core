@@ -4,7 +4,6 @@ import {
   removeFapMemberValidationSchema,
   assignFapChairOrSecretaryValidationSchema,
   assignFapMemberToProposalValidationSchema,
-  updateTimeAllocationValidationSchema,
   saveFapMeetingDecisionValidationSchema,
   createFapValidationSchema,
 } from '@user-office-software/duo-validation';
@@ -45,10 +44,9 @@ import {
   SaveFapMeetingDecisionInput,
   SubmitFapMeetingDecisionsInput,
 } from '../resolvers/mutations/FapMeetingDecisionMutation';
-import { ReorderFapMeetingDecisionProposalsInput } from '../resolvers/mutations/ReorderFapMeetingDecisionProposalsMutation';
 import { SaveReviewerRankArg } from '../resolvers/mutations/SaveReviewerRankMutation';
 import { UpdateFapArgs } from '../resolvers/mutations/UpdateFapMutation';
-import { UpdateFapTimeAllocationArgs } from '../resolvers/mutations/UpdateFapProposalMutation';
+import { validateMeetingScore } from '../utils/fapMeetingScoreValidation';
 
 @injectable()
 export default class FapMutations {
@@ -354,7 +352,6 @@ export default class FapMutations {
           fap_id: fapInstrument.fapId,
           instrument_id: fapInstrument.instrumentId,
           proposal_pk: proposalPk,
-          instrument_has_proposals_id: instrumentHasProposalId,
         });
       }
     }
@@ -519,59 +516,6 @@ export default class FapMutations {
       });
   }
 
-  @ValidateArgs(updateTimeAllocationValidationSchema)
-  @Authorized([Roles.USER_OFFICER, Roles.FAP_SECRETARY, Roles.FAP_CHAIR])
-  async updateTimeAllocation(
-    agent: UserWithRole | null,
-    {
-      fapId,
-      proposalPk,
-      fapTimeAllocation = null,
-      instrumentId,
-    }: UpdateFapTimeAllocationArgs
-  ) {
-    const isUserOfficer = this.userAuth.isUserOfficer(agent);
-    const isApiAccessToken = this.userAuth.isApiToken(agent);
-
-    if (
-      !isApiAccessToken &&
-      !isUserOfficer &&
-      !(await this.userAuth.isChairOrSecretaryOfFap(agent, fapId))
-    ) {
-      return rejection(
-        'Could not update the time allocation because of insufficient permissions',
-        { agent, fapId, proposalPk }
-      );
-    }
-
-    const isFapProposalInstrumentSubmitted =
-      await this.dataSource.isFapProposalInstrumentSubmitted(
-        proposalPk,
-        instrumentId
-      );
-
-    if (
-      isFapProposalInstrumentSubmitted &&
-      !isUserOfficer &&
-      !isApiAccessToken
-    ) {
-      return rejection(
-        'Could not update the time allocation because the instrument is submitted',
-        { agent, fapId, proposalPk }
-      );
-    }
-
-    return this.dataSource
-      .updateTimeAllocation(fapId, proposalPk, instrumentId, fapTimeAllocation)
-      .catch((err) => {
-        return rejection(
-          'Could not update Fap proposal time allocation',
-          { agent, fapId, proposalPk, fapTimeAllocation },
-          err
-        );
-      });
-  }
-
   @ValidateArgs(saveFapMeetingDecisionValidationSchema, [
     'commentForUser',
     'commentForManagement',
@@ -611,15 +555,58 @@ export default class FapMutations {
 
     const submittedBy = args.submitted ? (agent as UserWithRole).id : null;
 
-    const fapProposal = this.dataSource.getFapProposal(
-      args.fapId,
-      args.proposalPk,
-      args.instrumentId
+    const fapProposal = await this.dataSource.getFapProposalById(
+      args.fapProposalId
     );
 
     if (!fapProposal) {
       return rejection(
         'Can not save FAP meeting decision to non existing FAP proposal',
+        { args }
+      );
+    }
+
+    if (fapProposal.proposalPk !== args.proposalPk) {
+      return rejection(
+        'Can not save FAP meeting decision because proposalPk does not match the FAP proposal',
+        { args }
+      );
+    }
+
+    if (fapProposal.fapId !== args.fapId) {
+      return rejection(
+        'Can not save FAP meeting decision because fapId does not match the FAP proposal',
+        { args }
+      );
+    }
+
+    if (
+      args.recommendedInstrumentId !== undefined &&
+      fapProposal.instrumentId !== args.recommendedInstrumentId
+    ) {
+      return rejection(
+        'Can not save FAP meeting decision because recommendedInstrumentId does not match the FAP proposal',
+        { args }
+      );
+    }
+
+    if (args.meetingScore) {
+      const scoreConfig = await this.dataSource.getFapMeetingScoreConfig(
+        proposal.callId
+      );
+      const scoreError = validateMeetingScore(args.meetingScore, scoreConfig);
+
+      if (scoreError) {
+        return rejection(
+          `Can not save FAP meeting decision because the meeting score '${args.meetingScore}' ${scoreError}`,
+          { args }
+        );
+      }
+    }
+
+    if (fapProposal.fapInstrumentMeetingSubmitted && !isUserOfficer) {
+      return rejection(
+        'Can not save FAP meeting decision because the FAP instrument meeting has already been submitted',
         { args }
       );
     }
@@ -633,64 +620,6 @@ export default class FapMutations {
           err
         );
       });
-  }
-
-  @Authorized([Roles.USER_OFFICER, Roles.FAP_CHAIR, Roles.FAP_SECRETARY])
-  @EventBus(Event.PROPOSAL_FAP_MEETING_REORDER)
-  async reorderFapMeetingDecisionProposals(
-    agent: UserWithRole | null,
-    args: ReorderFapMeetingDecisionProposalsInput
-  ): Promise<FapMeetingDecision | Rejection> {
-    const [{ instrumentId, fapId, proposalPk }] = args.proposals;
-    const proposal = await this.proposalDataSource.get(proposalPk);
-    if (!proposal) {
-      return rejection('Proposal not found', { args });
-    }
-
-    const fapProposals = await this.dataSource.getFapProposalsByInstrument(
-      instrumentId,
-      proposal.callId,
-      { fapId }
-    );
-
-    if (fapProposals.every((fp) => fp.fapInstrumentMeetingSubmitted)) {
-      return rejection(
-        'FAP instrument for selected proposals is submitted and reordering is not allowed',
-        { args }
-      );
-    }
-
-    try {
-      const allFapDecisions = await Promise.all(
-        args.proposals.map(async (proposal) => {
-          const fapProposal = await this.dataSource.getFapProposal(
-            proposal.fapId,
-            proposal.proposalPk,
-            proposal.instrumentId
-          );
-
-          if (!fapProposal) {
-            return rejection(
-              'Can not save FAP meeting decision to non existing FAP proposal',
-              { args }
-            );
-          }
-
-          return this.dataSource.saveFapMeetingDecision(proposal);
-        })
-      );
-
-      if (allFapDecisions.length !== args.proposals.length) {
-        return rejection(
-          'Can not reorder Fap meeting decision proposals because could not find all proposals',
-          { args }
-        );
-      }
-
-      return allFapDecisions[0];
-    } catch (error) {
-      return rejection('Something went wrong', { args, error });
-    }
   }
 
   @Authorized([Roles.USER_OFFICER, Roles.FAP_CHAIR, Roles.FAP_SECRETARY])

@@ -454,7 +454,6 @@ export interface FapProposalRecord {
   readonly proposal_pk: number;
   readonly fap_id: number;
   readonly date_assigned: Date;
-  readonly fap_time_allocation: number | null;
   readonly instrument_id: number | null;
   readonly call_id: number;
   readonly fap_meeting_instrument_submitted: boolean;
@@ -463,7 +462,7 @@ export interface FapProposalRecord {
 export type AssignProposalsToFapsInput = Pick<
   FapProposalRecord,
   'call_id' | 'fap_id' | 'instrument_id' | 'proposal_pk'
-> & { instrument_has_proposals_id: number };
+>;
 
 export interface FapAssignmentRecord {
   readonly proposal_pk: number;
@@ -492,6 +491,7 @@ export interface FapReviewsRecord {
   readonly average_grade: number;
   readonly questionary_id: number;
   readonly comment: string;
+  readonly fap_proposal_id: number;
 }
 
 export interface FapReviewerRecord {
@@ -648,18 +648,22 @@ export interface FapMeetingDecisionRecord {
   readonly proposal_pk: number;
   readonly comment_for_management: string;
   readonly comment_for_user: string;
-  readonly rank_order: number;
   readonly recommendation: ProposalEndStatus;
   readonly submitted: boolean;
   readonly submitted_by: number | null;
-  readonly instrument_id: number;
+  readonly recommended_instrument_id: number;
   readonly fap_id: number;
+  readonly recommended_time_allocation: number | null;
+  readonly meeting_score: string | null;
+  readonly fap_proposal_id: number;
+  readonly rank_order: number | null;
 }
 
 export interface FapProposalWithReviewGradesAndRankingRecord {
   readonly proposal_pk: number;
-  readonly rank_order: number | null;
-  readonly review_grades: number[];
+  readonly review_grades: string[];
+  readonly fap_proposal_id: number;
+  readonly meeting_score: string | null;
 }
 
 export interface FeatureRecord {
@@ -1194,14 +1198,17 @@ export const createFapMeetingDecisionObject = (
 ) => {
   return new FapMeetingDecision(
     fapMeetingDecisionRecord.proposal_pk,
-    fapMeetingDecisionRecord.rank_order,
     fapMeetingDecisionRecord.recommendation,
     fapMeetingDecisionRecord.comment_for_user,
     fapMeetingDecisionRecord.comment_for_management,
     fapMeetingDecisionRecord.submitted,
     fapMeetingDecisionRecord.submitted_by,
-    fapMeetingDecisionRecord.instrument_id,
-    fapMeetingDecisionRecord.fap_id
+    fapMeetingDecisionRecord.recommended_instrument_id,
+    fapMeetingDecisionRecord.fap_id,
+    fapMeetingDecisionRecord.recommended_time_allocation,
+    fapMeetingDecisionRecord.fap_proposal_id,
+    fapMeetingDecisionRecord.meeting_score,
+    fapMeetingDecisionRecord.rank_order
   );
 };
 
@@ -1211,7 +1218,6 @@ export const createFapProposalObject = (fapProposal: FapProposalRecord) => {
     fapProposal.proposal_pk,
     fapProposal.fap_id,
     fapProposal.date_assigned,
-    fapProposal.fap_time_allocation,
     fapProposal.instrument_id,
     fapProposal.call_id,
     fapProposal.fap_meeting_instrument_submitted

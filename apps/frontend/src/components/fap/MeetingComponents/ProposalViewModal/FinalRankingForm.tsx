@@ -1,19 +1,23 @@
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import FormControl from '@mui/material/FormControl';
+import FormHelperText from '@mui/material/FormHelperText';
 import Grid from '@mui/material/Grid';
 import InputLabel from '@mui/material/InputLabel';
+import ToggleButton from '@mui/material/ToggleButton';
+import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
 import { saveFapMeetingDecisionValidationSchema } from '@user-office-software/duo-validation';
 import { Formik, Form, Field } from 'formik';
-import React, { useState } from 'react';
+import React, { useContext, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import CheckboxWithLabel from 'components/common/FormikUICheckboxWithLabel';
 import Select from 'components/common/FormikUISelect';
+import TextField from 'components/common/FormikUITextField';
 import PromptIfDirty from 'components/common/PromptIfDirty';
 import Editor from 'components/common/TinyEditor';
 import UOLoader from 'components/common/UOLoader';
+import { UserContext } from 'context/UserContextProvider';
 import {
   Proposal,
   ProposalEndStatus,
@@ -21,6 +25,7 @@ import {
   UserRole,
 } from 'generated/sdk';
 import { useCheckAccess } from 'hooks/common/useCheckAccess';
+import { useFapMeetingScoringConfig } from 'hooks/fap/useFapMeetingScoringConfig';
 import { StyledPaper, StyledButtonContainer } from 'styles/StyledComponents';
 import useDataApiWithFeedback from 'utils/useDataApiWithFeedback';
 import { Option } from 'utils/utilTypes';
@@ -34,6 +39,7 @@ type FinalRankingFormProps = {
   confirm: WithConfirmType;
   instrumentId: number;
   fapId: number;
+  fapProposalId: number;
 };
 
 const FinalRankingForm = ({
@@ -44,16 +50,30 @@ const FinalRankingForm = ({
   confirm,
   instrumentId,
   fapId,
+  fapProposalId,
 }: FinalRankingFormProps) => {
   const [shouldClose, setShouldClose] = useState<boolean>(false);
   const { api } = useDataApiWithFeedback();
   const isUserOfficer = useCheckAccess([UserRole.USER_OFFICER]);
   const [shouldSubmit, setShouldSubmit] = useState(false);
   const { t } = useTranslation();
-
+  const [invalidError, setInvalidError] = useState(false);
+  const { scoringConfig } = useFapMeetingScoringConfig(proposalData.callId);
   const fapMeetingDecision = proposalData.fapMeetingDecisions?.find(
-    (fmd) => fmd.instrumentId === instrumentId
+    (fmd) => fmd.recommendedInstrumentId === instrumentId
   );
+  const [gradeType, setGradeType] = useState<'Number' | 'Classification'>(
+    isNaN(Number(fapMeetingDecision?.meetingScore)) &&
+      fapMeetingDecision?.meetingScore != null
+      ? 'Classification'
+      : 'Number'
+  );
+
+  const { user } = useContext(UserContext);
+
+  const techReviewTimeAllocations = proposalData.technicalReviews?.find(
+    (tra) => tra.instrumentId === instrumentId
+  )?.timeAllocation;
 
   const initialData = {
     proposalPk: proposalData.primaryKey,
@@ -62,6 +82,12 @@ const FinalRankingForm = ({
     recommendation:
       fapMeetingDecision?.recommendation ?? ProposalEndStatus.UNSET,
     submitted: fapMeetingDecision?.submitted ?? false,
+    recommendedTimeAllocation:
+      fapMeetingDecision?.recommendedTimeAllocation ??
+      techReviewTimeAllocations ??
+      0,
+    fapProposalId: fapProposalId,
+    meetingScore: fapMeetingDecision?.meetingScore ?? '',
   };
 
   const statusOptions: Option[] = [
@@ -82,8 +108,16 @@ const FinalRankingForm = ({
       commentForUser: values.commentForUser || null,
       commentForManagement: values.commentForManagement || null,
       submitted: shouldSubmitMeetingDecision || false,
-      instrumentId: instrumentId,
+      recommendedInstrumentId: instrumentId,
       fapId: fapId,
+      recommendedTimeAllocation: values.recommendedTimeAllocation,
+      fapProposalId: values.fapProposalId,
+      meetingScore:
+        values.meetingScore === undefined ||
+        values.meetingScore === null ||
+        values.meetingScore === ''
+          ? null
+          : String(values.meetingScore),
     };
 
     await api({
@@ -94,8 +128,8 @@ const FinalRankingForm = ({
 
     meetingSubmitted({
       ...saveFapMeetingDecisionInput,
-      submittedBy: fapMeetingDecision?.submittedBy || null,
-      rankOrder: fapMeetingDecision?.rankOrder || null,
+      submittedBy: fapMeetingDecision?.submittedBy ?? user.id,
+      rankOrder: fapMeetingDecision?.rankOrder ?? null,
     });
 
     if (shouldClose) {
@@ -144,7 +178,7 @@ const FinalRankingForm = ({
             }
           }}
         >
-          {({ isSubmitting, setFieldValue, values }) => (
+          {({ isSubmitting, setFieldValue }) => (
             <Form>
               <PromptIfDirty />
               <Typography variant="h6" gutterBottom>
@@ -192,28 +226,6 @@ const FinalRankingForm = ({
                       !hasWriteAccess || shouldDisableForm(isSubmitting)
                     }
                   />
-                  <FormControl fullWidth margin="normal">
-                    <InputLabel
-                      htmlFor="recommendation"
-                      shrink={!!values.recommendation}
-                      required
-                    >
-                      Recommendation
-                    </InputLabel>
-                    <Field
-                      name="recommendation"
-                      component={Select}
-                      data-cy="proposalFapMeetingRecommendation"
-                      disabled={
-                        !hasWriteAccess || shouldDisableForm(isSubmitting)
-                      }
-                      MenuProps={{
-                        'data-cy': 'proposalFapMeetingRecommendation-options',
-                      }}
-                      required
-                      options={statusOptions}
-                    />
-                  </FormControl>
                 </Grid>
                 <Grid
                   size={{
@@ -260,7 +272,183 @@ const FinalRankingForm = ({
                       !hasWriteAccess || shouldDisableForm(isSubmitting)
                     }
                   />
-                  <StyledButtonContainer style={{ margin: '2rem 0 0' }}>
+                </Grid>
+                <Grid
+                  size={{
+                    sm: 6,
+                    xs: 12,
+                  }}
+                  sx={{ order: { sm: 2 } }}
+                >
+                  <Field
+                    name="recommendation"
+                    component={Select}
+                    label="Recommendation"
+                    labelId="proposalFapMeetingRecommendation-label"
+                    data-cy="proposalFapMeetingRecommendation"
+                    disabled={
+                      !hasWriteAccess || shouldDisableForm(isSubmitting)
+                    }
+                    MenuProps={{
+                      'data-cy': 'proposalFapMeetingRecommendation-options',
+                    }}
+                    formControl={{ fullWidth: true, margin: 'normal' }}
+                    inputLabel={{ required: true }}
+                    required
+                    options={statusOptions}
+                  />
+                </Grid>
+                <Grid
+                  size={{
+                    sm: 6,
+                    xs: 12,
+                  }}
+                  sx={{ order: { sm: 3 } }}
+                >
+                  <Field
+                    label={`Time Allocation Recommendation (${proposalData.call?.allocationTimeUnit}s)`}
+                    id="recommendedTimeAllocation"
+                    data-cy="edit-fap-time-allocation"
+                    name="recommendedTimeAllocation"
+                    type="number"
+                    component={TextField}
+                    InputLabelProps={{ shrink: true }}
+                    inputProps={{
+                      min: 0,
+                      max: 1e5,
+                    }}
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+                      const value = e.target.value;
+                      const numericValue = Number(value);
+                      if (isNaN(numericValue)) {
+                        setInvalidError(true);
+                      } else {
+                        if (numericValue < 0 || numericValue > 1e5) {
+                          setInvalidError(true);
+                        } else {
+                          setInvalidError(false);
+                        }
+                      }
+
+                      setFieldValue(
+                        'recommendedTimeAllocation',
+                        value === '' ? null : numericValue
+                      );
+                    }}
+                  />
+                  {invalidError && (
+                    <FormHelperText error>
+                      {`Please enter a valid time allocation (0-100000) (${proposalData.call?.allocationTimeUnit}s)`}
+                    </FormHelperText>
+                  )}
+                </Grid>
+                <Grid
+                  size={{
+                    sm: 6,
+                    xs: 12,
+                  }}
+                  sx={{ order: { sm: 2 } }}
+                >
+                  {scoringConfig.nonNumericOptions.length > 0 && (
+                    <ToggleButtonGroup
+                      color="primary"
+                      value={gradeType}
+                      exclusive
+                      sx={{ mt: 3 }}
+                      onChange={(_, v) => {
+                        setGradeType(v);
+                      }}
+                      title="Select grade type"
+                      size="small"
+                    >
+                      <ToggleButton value="Number">Number</ToggleButton>
+                      <ToggleButton value="Classification">
+                        Classification
+                      </ToggleButton>
+                    </ToggleButtonGroup>
+                  )}
+                </Grid>
+                <Grid
+                  size={{
+                    sm: 6,
+                    xs: 12,
+                  }}
+                  sx={{ order: { sm: 3 } }}
+                >
+                  <Field
+                    name="meetingScore"
+                    id="meetingScore"
+                    initialValue={initialData.meetingScore}
+                    label={
+                      gradeType === 'Classification'
+                        ? 'Classification'
+                        : 'Grade'
+                    }
+                    component={
+                      gradeType === 'Classification' ||
+                      scoringConfig.decimalPoints === 0
+                        ? Select
+                        : TextField
+                    }
+                    MenuProps={{ 'data-cy': 'grade-proposal-options' }}
+                    formControl={{
+                      fullWidth: true,
+                      required: true,
+                      margin: 'normal',
+                    }}
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+                      setFieldValue('meetingScore', e.target.value);
+                    }}
+                    inputProps={
+                      gradeType === 'Classification' ||
+                      scoringConfig.decimalPoints === 0
+                        ? {
+                            id: 'grade-proposal',
+                          }
+                        : {
+                            id: 'grade-proposal',
+                            step: Math.pow(
+                              10,
+                              -scoringConfig.decimalPoints
+                            ).toString(),
+                            inputMode: 'decimal',
+                            type: 'number',
+                            min: scoringConfig.minGrade.toString(),
+                            max: scoringConfig.maxGrade.toString(),
+                          }
+                    }
+                    data-cy="grade-proposal"
+                    labelId="grade-proposal-label"
+                    options={
+                      gradeType === 'Classification'
+                        ? scoringConfig.nonNumericOptions.map((option) => ({
+                            text: option,
+                            value: option,
+                          }))
+                        : scoringConfig.decimalPoints === 0
+                          ? Array.from(
+                              {
+                                length:
+                                  scoringConfig.maxGrade -
+                                  scoringConfig.minGrade +
+                                  1,
+                              },
+                              (_, i) => ({
+                                text: (scoringConfig.minGrade + i).toString(),
+                                value: (scoringConfig.minGrade + i).toString(),
+                              })
+                            )
+                          : undefined
+                    }
+                  />
+                </Grid>
+                <Grid size={{ sm: 12 }} sx={{ order: { sm: 4 } }}>
+                  <StyledButtonContainer
+                    style={{
+                      flexWrap: 'wrap',
+                      justifyContent: 'flex-end',
+                    }}
+                  >
                     {hasWriteAccess && (
                       <>
                         {isSubmitting && (
@@ -284,9 +472,7 @@ const FinalRankingForm = ({
                             name="submitted"
                             component={CheckboxWithLabel}
                             type="checkbox"
-                            Label={{
-                              label: 'Submitted',
-                            }}
+                            Label={{ label: 'Submitted' }}
                             disabled={isSubmitting}
                             data-cy="is-fap-meeting-submitted"
                           />

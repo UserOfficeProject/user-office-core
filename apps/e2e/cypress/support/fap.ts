@@ -12,13 +12,12 @@ import {
   GetProposalReviewsQuery,
   GetProposalReviewsQueryVariables,
   SaveFapMeetingDecisionMutation,
-  SaveFapMeetingDecisionMutationVariables,
   UpdateReviewMutation,
   UpdateReviewMutationVariables,
-  ReorderFapMeetingDecisionProposalsMutation,
-  ReorderFapMeetingDecisionProposalsMutationVariables,
   UpdateFapMutation,
   UpdateFapMutationVariables,
+  SaveFapMeetingDecisionInput,
+  Exact,
 } from '@user-office-software-libs/shared-types';
 
 import { getE2EApi } from './utils';
@@ -92,21 +91,32 @@ const getProposalReviews = (
 };
 
 const saveFapMeetingDecision = (
-  saveFapMeetingDecisionInput: SaveFapMeetingDecisionMutationVariables
+  saveFapMeetingDecisionInput: Exact<{
+    saveFapMeetingDecisionInput: Omit<
+      SaveFapMeetingDecisionInput,
+      'fapProposalId'
+    >;
+  }>
 ): Cypress.Chainable<SaveFapMeetingDecisionMutation> => {
-  const request = api.saveFapMeetingDecision(saveFapMeetingDecisionInput);
-
-  return cy.wrap(request);
-};
-
-const reorderFapMeetingDecisionProposals = (
-  reorderFapMeetingDecisionProposalsInput: ReorderFapMeetingDecisionProposalsMutationVariables
-): Cypress.Chainable<ReorderFapMeetingDecisionProposalsMutation> => {
-  const request = api.reorderFapMeetingDecisionProposals(
-    reorderFapMeetingDecisionProposalsInput
+  return cy.wrap(
+    api
+      .getFapProposal({
+        fapId: saveFapMeetingDecisionInput.saveFapMeetingDecisionInput.fapId,
+        proposalPk:
+          saveFapMeetingDecisionInput.saveFapMeetingDecisionInput.proposalPk,
+        instrumentId:
+          saveFapMeetingDecisionInput.saveFapMeetingDecisionInput
+            .recommendedInstrumentId,
+      })
+      .then((fapProposal) => {
+        return api.saveFapMeetingDecision({
+          saveFapMeetingDecisionInput: {
+            ...saveFapMeetingDecisionInput.saveFapMeetingDecisionInput,
+            fapProposalId: fapProposal.fapProposal?.fapProposalId as number,
+          },
+        });
+      })
   );
-
-  return cy.wrap(request);
 };
 
 Cypress.Commands.add('createFap', createFap);
@@ -121,7 +131,3 @@ Cypress.Commands.add(
 Cypress.Commands.add('getProposalReviews', getProposalReviews);
 Cypress.Commands.add('updateReview', updateReview);
 Cypress.Commands.add('saveFapMeetingDecision', saveFapMeetingDecision);
-Cypress.Commands.add(
-  'reorderFapMeetingDecisionProposals',
-  reorderFapMeetingDecisionProposals
-);

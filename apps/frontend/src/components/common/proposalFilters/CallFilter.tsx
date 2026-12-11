@@ -79,7 +79,7 @@ const CallFilter = ({
             options={options}
             value={
               options.find((v) => v.id === callId) ||
-              (shouldShowAll ? allOption : undefined)
+              (shouldShowAll ? allOption : options.at(0))
             }
             data-cy="call-filter"
             renderInput={(params) => <TextField {...params} />}
