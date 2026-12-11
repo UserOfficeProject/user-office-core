@@ -471,7 +471,7 @@ export default class ExperimentMutations {
 
     if (!experiment) {
       return rejection(
-        'Can not update experiment, because experiment does not exist',
+        'Cannot update the experiment because it could not be found.',
         { args }
       );
     }

@@ -29,7 +29,7 @@ const ExperimentNotesField = (params: ExperimentDetailsTableProps) => {
         </Typography>
         <div
           dangerouslySetInnerHTML={{
-            __html: params.experiment?.notes || 'No Notes',
+            __html: params.experiment?.notes || 'No notes provided',
           }}
         />
       </div>
