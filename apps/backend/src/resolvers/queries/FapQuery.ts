@@ -38,14 +38,19 @@ export class FapQuery {
     @Arg('callId', () => Int, { nullable: true }) callId: number | null,
     @Arg('instrumentId', () => Int, { nullable: true })
     instrumentId: number | null,
-    @Arg('legacy', () => Boolean, { nullable: true }) legacy: boolean,
+    @Arg('past', () => Boolean, { nullable: true }) past: boolean | null,
+    @Arg('legacy', () => Boolean, {
+      nullable: true,
+      deprecationReason: 'Use `past` instead.',
+    })
+    legacy: boolean | null,
     @Ctx() context: ResolverContext
   ): Promise<FapProposal[] | null> {
     return context.queries.fap.getFapProposals(context.user, {
       fapId,
       callId,
       instrumentId,
-      legacy,
+      past: past ?? legacy ?? false,
     });
   }
 

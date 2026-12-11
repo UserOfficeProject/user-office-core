@@ -1,5 +1,5 @@
-query getFapProposals($fapId: Int!, $callId: Int, $instrumentId: Int, $legacy: Boolean) {
-  fapProposals(fapId: $fapId, callId: $callId, instrumentId: $instrumentId, legacy: $legacy) {
+query getFapProposals($fapId: Int!, $callId: Int, $instrumentId: Int, $past: Boolean) {
+  fapProposals(fapId: $fapId, callId: $callId, instrumentId: $instrumentId, past: $past) {
     proposalPk
     dateAssigned
     fapId
