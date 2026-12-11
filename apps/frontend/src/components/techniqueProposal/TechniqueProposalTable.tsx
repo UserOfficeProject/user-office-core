@@ -1,4 +1,4 @@
-import MaterialTableCore, {
+import MaterialTable, {
   Column,
   OrderByCollection,
   Query,
@@ -81,7 +81,7 @@ import TechniqueProposalNotice from './TechniqueProposalNotice';
 import { useTechniqueProposalInstrumentsData } from './useTechniqueProposalInstrumentsData';
 
 const TechniqueProposalTable = ({ confirm }: { confirm: WithConfirmType }) => {
-  const tableRef = React.useRef<MaterialTableCore<ProposalViewData>>(undefined);
+  const tableRef = React.useRef<MaterialTable<ProposalViewData>>(undefined);
   const refreshTableData = useCallback(() => {
     tableRef.current?.onQueryChange({});
   }, []);
@@ -1209,7 +1209,7 @@ const TechniqueProposalTable = ({ confirm }: { confirm: WithConfirmType }) => {
             </div>
           )}
 
-          <MaterialTableCore<ProposalViewData>
+          <MaterialTable<ProposalViewData>
             tableRef={tableRef}
             icons={tableIcons}
             title={t('Technique Proposals')}
