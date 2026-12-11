@@ -4,7 +4,7 @@ import Stack from '@mui/material/Stack';
 import { useTheme } from '@mui/material/styles';
 import Typography from '@mui/material/Typography';
 import { Field, Form, Formik, FormikHelpers, FormikProps } from 'formik';
-import React, { useContext, useEffect, useState } from 'react';
+import React, { useContext, useEffect } from 'react';
 
 import FormikUIAutocomplete from 'components/common/FormikUIAutocomplete';
 import TextField from 'components/common/FormikUITextField';
@@ -12,8 +12,14 @@ import Editor from 'components/common/TinyEditor';
 import UOLoader from 'components/common/UOLoader';
 import { FeatureContext } from 'context/FeatureContextProvider';
 import { UserContext } from 'context/UserContextProvider';
-import { FeatureId, InternalReview, UserRole } from 'generated/sdk';
+import {
+  BasicUserDetailsFragment,
+  FeatureId,
+  InternalReview,
+  UserRole,
+} from 'generated/sdk';
 import { useCheckAccess } from 'hooks/common/useCheckAccess';
+import { usePagedUserOptions } from 'hooks/user/usePagedUserOptions';
 import useDataApiWithFeedback from 'utils/useDataApiWithFeedback';
 import { getFullUserName } from 'utils/user';
 
@@ -34,8 +40,26 @@ const CreateUpdateInternalReview = ({
   const { api, isExecutingCall } = useDataApiWithFeedback();
   const isInternalReviewer = useCheckAccess([UserRole.INTERNAL_REVIEWER]);
   const { user } = useContext(UserContext);
-  const [usersData, setUsersData] = useState(
-    internalReview?.reviewerId ? [internalReview?.reviewer] : []
+  const {
+    users: usersData,
+    loading: isLoadingUsers,
+    load: loadUsers,
+    loadMore: loadMoreUsers,
+    hasMore: hasMoreUsers,
+  } = usePagedUserOptions<BasicUserDetailsFragment>(
+    async (searchText, offset) => {
+      const { findUsers } = await api().findUsers({
+        userRole: UserRole.INTERNAL_REVIEWER,
+        searchText,
+        offset,
+      });
+
+      return {
+        users: findUsers?.users ?? [],
+        totalCount: findUsers?.totalCount ?? 0,
+      };
+    },
+    internalReview?.reviewer ? [internalReview.reviewer] : []
   );
   const featureContext = useContext(FeatureContext);
   const isUserSurnameSearchEnabled = featureContext.featuresMap.get(
@@ -64,13 +88,9 @@ const CreateUpdateInternalReview = ({
 
   useEffect(() => {
     if (!isUserSurnameSearchEnabled) {
-      api()
-        .getUsers({ userRole: UserRole.INTERNAL_REVIEWER })
-        .then((data) => {
-          setUsersData(data.users?.users || []);
-        });
+      loadUsers();
     }
-  }, [isUserSurnameSearchEnabled, api]);
+  }, [isUserSurnameSearchEnabled, loadUsers]);
 
   const findUserBySurname = async (
     value: string,
@@ -81,18 +101,14 @@ const CreateUpdateInternalReview = ({
     }
 
     try {
-      await api()
-        .getUsers({ searchText: value, userRole: UserRole.INTERNAL_REVIEWER })
-        .then((data) => {
-          if (data.users?.totalCount == 0) {
-            setFieldError(
-              'surname',
-              'No Internal Reviewers found with that surname'
-            );
-          } else {
-            setUsersData(data.users?.users || []);
-          }
-        });
+      const page = await loadUsers(value);
+
+      if (page.totalCount == 0) {
+        setFieldError(
+          'surname',
+          'No Internal Reviewers found with that surname'
+        );
+      }
     } catch {
       close(null);
     }
@@ -105,13 +121,7 @@ const CreateUpdateInternalReview = ({
     const { values, setFieldError } = props;
 
     return isUserSurnameSearchEnabled ? (
-      <Stack
-        direction="row"
-        spacing={1}
-        sx={{
-          alignItems: 'baseline',
-        }}
-      >
+      <Stack direction="row" spacing={1} sx={{ alignItems: 'baseline' }}>
         <Field
           id="surname"
           name="surname"
@@ -235,6 +245,11 @@ const CreateUpdateInternalReview = ({
               data-cy="internal-reviewer"
               required
               disabled={isExecutingCall || formikProps.isSubmitting}
+              loadMore={{
+                hasMore: hasMoreUsers,
+                loading: isLoadingUsers,
+                onLoadMore: loadMoreUsers,
+              }}
             />
           ) : (
             user.id !== internalReview?.reviewerId && (

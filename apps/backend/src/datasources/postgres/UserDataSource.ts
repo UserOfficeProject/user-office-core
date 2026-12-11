@@ -409,6 +409,9 @@ export default class PostgresUserDataSource implements UserDataSource {
     subtractUsers,
     sortField = 'created_at',
     sortDirection,
+    useUserSearchMode,
+    includeUsers,
+    preferredUserIds,
   }: UsersArgs): Promise<{ totalCount: number; users: BasicUserDetails[] }> {
     return database
       .select(['*', database.raw('count(*) OVER() AS full_count')])
@@ -418,12 +421,27 @@ export default class PostgresUserDataSource implements UserDataSource {
       .modify((query) => {
         if (searchText) {
           query.andWhere((qb) => {
-            qb.whereILikeEscaped('institution', '%?%', searchText)
-              .orWhereILikeEscaped('firstname', '%?%', searchText)
-              .orWhereILikeEscaped('preferredname', '%?%', searchText)
-              .orWhereILikeEscaped('lastname', '%?%', searchText)
-              .orWhereILikeEscaped('email', '%?%', searchText)
-              .orWhereILikeEscaped('oidc_sub', '%?%', searchText);
+            if (useUserSearchMode) {
+              qb.where((names) => {
+                for (const term of searchText.trim().split(/\s+/)) {
+                  names.andWhere((name) => {
+                    name
+                      .whereILikeEscaped('firstname', '%?%', term)
+                      .orWhereILikeEscaped('preferredname', '%?%', term)
+                      .orWhereILikeEscaped('lastname', '%?%', term);
+                  });
+                }
+              })
+                .orWhereILikeEscaped('email', '?', searchText)
+                .orWhereILikeEscaped('oidc_sub', '?', searchText);
+            } else {
+              qb.whereILikeEscaped('institution', '%?%', searchText)
+                .orWhereILikeEscaped('firstname', '%?%', searchText)
+                .orWhereILikeEscaped('preferredname', '%?%', searchText)
+                .orWhereILikeEscaped('lastname', '%?%', searchText)
+                .orWhereILikeEscaped('email', '%?%', searchText)
+                .orWhereILikeEscaped('oidc_sub', '%?%', searchText);
+            }
           });
         }
         if (first) {
@@ -440,6 +458,37 @@ export default class PostgresUserDataSource implements UserDataSource {
         if (subtractUsers && subtractUsers.length > 0) {
           query.whereNotIn('users.user_id', subtractUsers);
         }
+        if (includeUsers) {
+          query.whereIn('users.user_id', includeUsers);
+        }
+        if (useUserSearchMode && searchText) {
+          if (preferredUserIds?.length) {
+            query.orderByRaw('CASE WHEN ?? = ANY(?::int[]) THEN 0 ELSE 1 END', [
+              'users.user_id',
+              preferredUserIds,
+            ]);
+          }
+
+          const terms = searchText.trim().split(/\s+/);
+          const exactNames = terms
+            .map(
+              () =>
+                '(LOWER(??) = LOWER(?) OR LOWER(??) = LOWER(?) OR LOWER(??) = LOWER(?))'
+            )
+            .join(' AND ');
+          const nameBindings = terms.flatMap((term) => [
+            'firstname',
+            term,
+            'preferredname',
+            term,
+            'lastname',
+            term,
+          ]);
+          query.orderByRaw(
+            `CASE WHEN (${exactNames}) OR LOWER(??) = LOWER(?) OR LOWER(??) = LOWER(?) THEN 0 ELSE 1 END`,
+            [...nameBindings, 'email', searchText, 'oidc_sub', searchText]
+          );
+        }
         if (sortField && sortDirection) {
           if (!fieldMap.hasOwnProperty(sortField)) {
             throw new GraphQLError(`Bad sort field given: ${sortField}`);
@@ -447,6 +496,7 @@ export default class PostgresUserDataSource implements UserDataSource {
           sortField = fieldMap[sortField];
           query.orderByRaw(`LOWER(??::text) ${sortDirection}`, [sortField]);
         }
+        query.orderBy('users.user_id');
       })
       .then(
         (
