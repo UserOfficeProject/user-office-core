@@ -1,10 +1,10 @@
 import DescriptionIcon from '@mui/icons-material/Description';
 import DynamicFeedIcon from '@mui/icons-material/DynamicFeed';
 import EmailIcon from '@mui/icons-material/Email';
-import EventAvailableIcon from '@mui/icons-material/EventAvailable';
 import ExpandLess from '@mui/icons-material/ExpandLess';
 import ExpandMore from '@mui/icons-material/ExpandMore';
 import FeedbackIcon from '@mui/icons-material/Feedback';
+import FestivalIcon from '@mui/icons-material/Festival';
 import FlightTakeoffIcon from '@mui/icons-material/FlightTakeoff';
 import InboxIcon from '@mui/icons-material/Inbox';
 import LibraryBooksIcon from '@mui/icons-material/LibraryBooks';
@@ -237,7 +237,7 @@ export function TemplateMenuListItem() {
             to={menuMap['PostAwardTemplates']}
           >
             <ListItemIcon>
-              <EventAvailableIcon />
+              <FestivalIcon />
             </ListItemIcon>
             <ListItemText primary="Post Award" />
           </ListItemButton>

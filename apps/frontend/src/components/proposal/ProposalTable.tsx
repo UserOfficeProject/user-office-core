@@ -2,7 +2,7 @@ import { Column, OrderByCollection } from '@material-table/core';
 import AddIcon from '@mui/icons-material/Add';
 import DeleteIcon from '@mui/icons-material/Delete';
 import Edit from '@mui/icons-material/Edit';
-import EventAvailableIcon from '@mui/icons-material/EventAvailable';
+import FestivalIcon from '@mui/icons-material/Festival';
 import FileCopy from '@mui/icons-material/FileCopy';
 import GetAppIcon from '@mui/icons-material/GetApp';
 import PeopleIcon from '@mui/icons-material/People';
@@ -303,7 +303,7 @@ const ProposalTable = ({
             };
           },
           (rowData) => ({
-            icon: () => <EventAvailableIcon data-cy="post-award-icon" />,
+            icon: () => <FestivalIcon data-cy="post-award-icon" />,
             tooltip: 'Post award information',
             hidden:
               rowData.publicStatus !== ProposalPublicStatus.ACCEPTED ||

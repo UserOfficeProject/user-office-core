@@ -1,4 +1,4 @@
-import EventAvailableIcon from '@mui/icons-material/EventAvailable';
+import FestivalIcon from '@mui/icons-material/Festival';
 import React from 'react';
 
 import defaultRenderer from 'components/questionary/DefaultQuestionRenderer';
@@ -20,7 +20,7 @@ export const postAwardBasisDefinition: QuestionaryComponentDefinition = {
   // the dates are stored as this question's answer, so it must produce one
   readonly: false,
   creatable: false,
-  icon: <EventAvailableIcon />,
+  icon: <FestivalIcon />,
   renderers: {
     questionRenderer: defaultRenderer.questionRenderer,
     answerRenderer: PostAwardBasisAnswerRenderer,
