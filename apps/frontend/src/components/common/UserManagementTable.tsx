@@ -1,11 +1,10 @@
-import MaterialTable, {
+import {
   Action,
   Column,
   MaterialTableProps,
-  Options
+  Options,
 } from '@material-table/core';
-import { ScheduleSend } from '@mui/icons-material';
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined';
 import PersonAddIcon from '@mui/icons-material/PersonAdd';
 import ScheduleSend from '@mui/icons-material/ScheduleSend';
 import SendIcon from '@mui/icons-material/Send';
@@ -26,16 +25,13 @@ import { getFullUserName } from 'utils/user';
 
 import ProposalPeopleSelectorModal from '../proposal/ProposalPeopleSelectorModal';
 
-async function basicConvertToExtended< T extends BasicUserDetails>(user: BasicUserDetails){
+async function basicConvertToExtended<T extends BasicUserDetails>(
+  user: BasicUserDetails
+) {
   return user as T;
 }
 
-export type TableColumn<T = any>= {
-  title: string;
-  field: keyof T | string;
-}
-
-export type UserManagementTableProps< T extends BasicUserDetails> = {
+export type UserManagementTableProps<T extends BasicUserDetails> = {
   /** Basic user details array to be shown in the table. */
   users: T[];
   /** Function for setting up the users. */
@@ -63,7 +59,7 @@ export type UserManagementTableProps< T extends BasicUserDetails> = {
   columnsToShow?: Column<T>[];
 };
 
-const UserManagementTable = < T extends BasicUserDetails>({
+const UserManagementTable = <T extends BasicUserDetails>({
   users,
   convertUserToExtendedUser = basicConvertToExtended,
   setUsers,
@@ -82,12 +78,7 @@ const UserManagementTable = < T extends BasicUserDetails>({
   onUserAction,
   excludeUserIds = [],
   allowInviteByEmail = false,
-  columnsToShow = [
-              { title: 'Firstname', field: 'firstname' },
-              { title: 'Lastname', field: 'lastname' },
-              { title: 'Preferred name', field: 'preferredname' },
-              { title: 'Institution', field: 'institution' },
-            ]
+  columnsToShow,
 }: UserManagementTableProps<T>) => {
   const theme = useTheme();
   const [modalOpen, setOpen] = useState(false);
@@ -97,24 +88,21 @@ const UserManagementTable = < T extends BasicUserDetails>({
     setOpen(true);
   };
 
-  const removeUser = async (user: T) => {
+  const removeUser = (user: T) => {
     const newUsers = users.filter((u) => u.id !== user.id);
     setUsers(newUsers);
   };
 
-const handleAddParticipants = async (props: {
+  const handleAddParticipants = async (props: {
     users: BasicUserDetails[];
     invites: Invite[];
   }) => {
-    const extendedUsers = await Promise.all(
-      users.map((u) => convertUserToExtendedUser(u))
-    );
-    
-    const extendedUsers2 = await Promise.all(
+    // existing users are already of type T, only the newly added ones need converting
+    const newUsers = await Promise.all(
       props.users.map((u) => convertUserToExtendedUser(u))
     );
 
-    setUsers([...extendedUsers, ...extendedUsers2]);
+    setUsers([...users, ...newUsers]);
     setInvites?.([...invites, ...props.invites]);
     setOpen(false);
   };
@@ -142,10 +130,7 @@ const handleAddParticipants = async (props: {
             </Button>
           ),
           tooltip: 'Set Principal Investigator',
-          onClick: (
-            event: React.MouseEvent<HTMLElement>,
-            rowData: T | T[]
-          ) => {
+          onClick: (event: React.MouseEvent<HTMLElement>, rowData: T | T[]) => {
             event.preventDefault();
 
             return new Promise<void>((resolve) => {
@@ -181,9 +166,21 @@ const handleAddParticipants = async (props: {
             }),
         };
 
-  const columns: Column<T>[] = columnsToShow;
+  const columns: Column<T>[] =
+    columnsToShow ??
+    (compact
+      ? [
+          { title: 'Name', render: (user) => getFullUserName(user) },
+          { title: 'Institution', field: 'institution' },
+        ]
+      : [
+          { title: 'Firstname', field: 'firstname' },
+          { title: 'Lastname', field: 'lastname' },
+          { title: 'Preferred name', field: 'preferredname' },
+          { title: 'Institution', field: 'institution' },
+        ]);
 
-    const tableOptions: Options<T> = compact
+  const tableOptions: Options<T> = compact
     ? {
         showTitle: false,
         search: false,
