@@ -1,4 +1,6 @@
-module.exports = {
+import type { Config } from 'jest';
+
+const config: Config = {
   roots: ['<rootDir>/src'],
   transform: {
     '^.+\\.[tj]sx?$': 'ts-jest',
@@ -17,3 +19,5 @@ module.exports = {
   setupFiles: ['dotenv/config'],
   workerIdleMemoryLimit: 0.5,
 };
+
+export default config;
