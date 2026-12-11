@@ -29,6 +29,7 @@ import { useExperimentSafety } from 'hooks/experimentSafety/useExperimentSafety'
 import { useProposalData } from 'hooks/proposal/useProposalData';
 import { getFullUserNameWithEmail } from 'utils/user';
 
+import ExperimentNotesField from './ExperimentNotesField';
 import ExperimentVisitsTable from './ExperimentVisitsTable';
 
 export enum EXPERIMENT_MODAL_TAB_NAMES {
@@ -38,6 +39,7 @@ export enum EXPERIMENT_MODAL_TAB_NAMES {
   EXPERIMENT_SAFETY_REVIEW = 'Experiment Safety Review',
   VISIT = 'Visit',
   LOGS = 'Logs',
+  NOTES = 'Notes',
 }
 
 type ExperimentReviewContentProps = {
@@ -239,8 +241,11 @@ const ExperimentReviewContent = ({
   isUserOfficeView,
   isInsideModal,
 }: ExperimentReviewContentProps) => {
-  const { experiment, loading: experimentLoading } =
-    useExperiment(experimentPk);
+  const {
+    experiment,
+    setExperiment,
+    loading: experimentLoading,
+  } = useExperiment(experimentPk);
 
   const { t } = useTranslation();
   const { toFormattedDateTime } = useFormattedDateTime({
@@ -360,6 +365,19 @@ const ExperimentReviewContent = ({
           <Fragment key={index}>
             <ExperimentVisitsTable
               experiment={experiment}
+              isUserOfficeView={isUserOfficeView}
+            />
+          </Fragment>
+        );
+
+      case EXPERIMENT_MODAL_TAB_NAMES.NOTES:
+        return (
+          <Fragment key={index}>
+            <ExperimentNotesField
+              experiment={experiment}
+              onNotesUpdated={(notes) =>
+                setExperiment({ ...experiment, notes })
+              }
               isUserOfficeView={isUserOfficeView}
             />
           </Fragment>
