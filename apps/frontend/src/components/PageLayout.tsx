@@ -58,7 +58,7 @@ const PageLayout = ({
       : !isTabletOrMobile
   );
 
-  const { currentRole } = useContext(UserContext);
+  const { currentRole, currentRoleId } = useContext(UserContext);
   const { settingsMap } = useContext(SettingsContext);
 
   const drawer = {
@@ -112,7 +112,10 @@ const PageLayout = ({
       ?.settingsValue === 'true';
   const displayFAQLink =
     settingsMap.get(SettingsId.DISPLAY_FAQ_LINK)?.settingsValue === 'true';
-  const [, footerContent] = useGetPageContents(PageName.FOOTERCONTENT);
+  const [, footerContent] = useGetPageContents(
+    PageName.FOOTERCONTENT,
+    currentRoleId
+  );
 
   return (
     <div className="App">
@@ -128,7 +131,10 @@ const PageLayout = ({
           sx={{
             ...drawer,
             ...(open && drawerOpen()),
-            ...(!open && drawerClose()),
+            ...(!open && {
+              ...drawerClose(),
+              '.MuiListItemText-root': { visibility: 'hidden' },
+            }),
           }}
           open={open}
           onClose={handleDrawerClose}
@@ -147,8 +153,15 @@ const PageLayout = ({
               },
             }}
           >
-            {isTabletOrMobile && (
-              <Typography component="h1" variant="h6" color="inherit" noWrap>
+            {isTabletOrMobile && open && (
+              <Typography
+                component="h1"
+                variant="h6"
+                noWrap
+                sx={{
+                  color: 'inherit',
+                }}
+              >
                 {header}
               </Typography>
             )}
@@ -194,7 +207,7 @@ const PageLayout = ({
           >
             {children}
           </Suspense>
-          {parse(footerContent as string)}
+          {parse(Array.isArray(footerContent) ? '' : footerContent)}
           <BottomNavigation
             sx={{
               display: 'flex',

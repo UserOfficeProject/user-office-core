@@ -9,12 +9,16 @@ import Edit from '@mui/icons-material/Edit';
 import GetAppIcon from '@mui/icons-material/GetApp';
 import ReduceCapacityIcon from '@mui/icons-material/ReduceCapacity';
 import Visibility from '@mui/icons-material/Visibility';
-import { Box, Button, Dialog, DialogContent, Grid } from '@mui/material';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Dialog from '@mui/material/Dialog';
+import DialogContent from '@mui/material/DialogContent';
+import Grid from '@mui/material/Grid';
 import IconButton from '@mui/material/IconButton';
 import Tooltip from '@mui/material/Tooltip';
 import { proposalTechnicalReviewValidationSchema } from '@user-office-software/duo-validation';
 import { TFunction } from 'i18next';
-import React, { useContext, useState, useEffect } from 'react';
+import React, { useContext, useState, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 
@@ -46,6 +50,7 @@ import {
   WorkflowType,
   PaginationSortDirection,
 } from 'generated/sdk';
+import { useFormattedDateTime } from 'hooks/admin/useFormattedDateTime';
 import { useInstrumentScientistCallsData } from 'hooks/call/useInstrumentScientistCallsData';
 import { useCheckAccess } from 'hooks/common/useCheckAccess';
 import { useLocalStorage } from 'hooks/common/useLocalStorage';
@@ -107,6 +112,10 @@ let columns: Column<ProposalViewData>[] = [
     title: 'Title',
     field: 'title',
     ...{ width: 'auto' },
+  },
+  {
+    title: 'Submitted date',
+    field: 'submittedDate',
   },
   {
     title: 'Principal Investigator',
@@ -182,7 +191,7 @@ const fapReviewColumns = (t: TFunction<'translation', undefined>) => [
 ];
 
 const PREFETCH_SIZE = 200;
-const SELECT_ALL_ACTION_TOOLTIP = 'select-all-prefetched-proposals';
+const SELECT_ALL_ACTION_TOOLTIP = 'Select all prefetched proposals';
 /**
  * NOTE: This toolbar "select all" option works only with all prefetched proposals. Currently that value is set to "PREFETCH_SIZE=200"
  * For example if we change the PREFETCH_SIZE to 100, that would mean that it can select up to 100 prefetched proposals at once.
@@ -205,10 +214,12 @@ const ToolbarWithSelectAllPrefetched = (props: {
       <MTableToolbar {...props} />
       {tableHasData && !!selectAllAction && allItemsSelectedOnThePage && (
         <Box
-          textAlign="center"
-          padding={1}
-          bgcolor={(theme) => theme.palette.background.default}
           data-cy="select-all-proposals"
+          sx={{
+            textAlign: 'center',
+            padding: 1,
+            bgcolor: (theme) => theme.palette.background.default,
+          }}
         >
           {selectAllAction.iconProps?.hidden ? (
             <>
@@ -255,6 +266,10 @@ const ProposalTableInstrumentScientist = ({
   const featureContext = useContext(FeatureContext);
   const { api } = useDataApiWithFeedback();
   const { settingsMap } = useContext(SettingsContext);
+  const { toFormattedDateTime } = useFormattedDateTime({
+    shouldUseTimeZone: true,
+    settingsFormatToUse: SettingsId.DATE_FORMAT,
+  });
   const [actionsMenuAnchorElement, setActionsMenuAnchorElement] =
     useState<null | HTMLElement>(null);
   const [openDownloadAttachment, setOpenDownloadAttachment] = useState(false);
@@ -290,7 +305,11 @@ const ProposalTableInstrumentScientist = ({
   const dataType = searchParams.get('dataType');
   const reviewer = searchParams.get('reviewer');
   const search = searchParams.get('search');
-  const selection = searchParams.getAll('selection');
+  const selectionKey = JSON.stringify(searchParams.getAll('selection'));
+  const selection: string[] = useMemo(
+    () => JSON.parse(selectionKey),
+    [selectionKey]
+  );
   const sortField = searchParams.get('sortField');
   const sortDirection = searchParams.get('sortDirection');
   const reviewModal = searchParams.get('reviewModal');
@@ -398,7 +417,7 @@ const ProposalTableInstrumentScientist = ({
       );
       setSelectedProposals([]);
     }
-  }, [proposalsData, JSON.stringify(selection)]);
+  }, [proposalsData, selection]);
 
   const downloadPDFProposal = useDownloadPDFProposal();
   const downloadProposalAttachment = useDownloadProposalAttachment();
@@ -715,6 +734,18 @@ const ProposalTableInstrumentScientist = ({
   };
 
   // NOTE: We are remapping only the hidden field because functions like `render` can not be stringified.
+  columns = columns.map((column) =>
+    column.field === 'submittedDate'
+      ? {
+          ...column,
+          render: (rowData: ProposalViewData) =>
+            rowData.submittedDate
+              ? toFormattedDateTime(rowData.submittedDate)
+              : '',
+        }
+      : column
+  );
+
   if (localStorageValue) {
     columns = columns.map((column) => ({
       ...column,
@@ -826,7 +857,7 @@ const ProposalTableInstrumentScientist = ({
     });
     tableActions.push({
       icon: ReduceCapacityIconComponent,
-      tooltip: 'Reassign selected Techniqual Reviews',
+      tooltip: 'Reassign selected technical reviews',
       onClick: handleBulkTechnicalReviewsReassign,
       position: 'toolbarOnSelect',
     });
@@ -950,7 +981,12 @@ const ProposalTableInstrumentScientist = ({
       )}
       {isInstrumentScientist && (
         <Grid container spacing={2}>
-          <Grid item sm={2} xs={12}>
+          <Grid
+            size={{
+              sm: 2,
+              xs: 12,
+            }}
+          >
             <ReviewerFilterComponent
               reviewer={reviewer ?? ReviewerFilter.ALL}
               onChange={(reviewer) =>
@@ -958,7 +994,12 @@ const ProposalTableInstrumentScientist = ({
               }
             />
           </Grid>
-          <Grid item sm={10} xs={12}>
+          <Grid
+            size={{
+              sm: 10,
+              xs: 12,
+            }}
+          >
             <ProposalFilterBar
               calls={{ data: calls, isLoading: loadingCalls }}
               instruments={{ data: instruments, isLoading: loadingInstruments }}
@@ -1008,13 +1049,15 @@ const ProposalTableInstrumentScientist = ({
           searchText: search || undefined,
           selection: true,
           headerSelectionProps: {
-            inputProps: { 'aria-label': 'Select All Rows' },
+            slotProps: { input: { 'aria-label': 'Select All Rows' } },
           },
           debounceInterval: 600,
           columnsButton: true,
           selectionProps: (rowData: ProposalViewData) => ({
-            inputProps: {
-              'aria-label': `${rowData.title}-select`,
+            slotProps: {
+              input: {
+                'aria-label': `${rowData.title}-select`,
+              },
             },
           }),
           pageSize: 20,

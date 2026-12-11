@@ -154,6 +154,13 @@ export class StfcUserDataSource implements UserDataSource {
     StfcUserDataSource.rolesCacheSecondsToLive
   ).enableStatsLogging('stfcRolesCache');
 
+  async updateOAuthRefreshToken(
+    userId: number,
+    refreshToken: string
+  ): Promise<void> {
+    throw new Error('Method not implemented.');
+  }
+
   private async getStfcBasicPersonByUserNumber(
     userNumber: string,
     searchableOnly?: boolean
@@ -594,7 +601,7 @@ export class StfcUserDataSource implements UserDataSource {
 
       const BasicPeopleByLastName: BasicPersonDetailsDTO[] | null =
         await UOWSClient.basicPersonDetails
-          .getBasicPersonDetails(undefined, searchText, undefined)
+          .getBasicPersonDetails(undefined, [searchText], undefined)
           .catch((error) => {
             logger.logError(
               'An error occurred while fetching searchable person details using getBasicPersonDetails',
