@@ -68,6 +68,7 @@ const CallGeneralInfo = ({
   experimentSafetyPdfTemplates,
   fapReviewTemplates,
   technicalReviewTemplates,
+  postAwardTemplates,
   loadingTemplates,
   reloadTemplates,
   reloadEsi,
@@ -75,6 +76,7 @@ const CallGeneralInfo = ({
   reloadExperimentSafetyPdfTemplates,
   reloadFapReviewTemplates,
   reloadTechnicalReviewTemplates,
+  reloadPostAwardTemplates,
   reloadProposalWorkflows,
   reloadExperimentWorkflows,
   loadingExperimentWorkflows,
@@ -85,6 +87,7 @@ const CallGeneralInfo = ({
   reloadExperimentSafetyPdfTemplates: () => void;
   reloadFapReviewTemplates: () => void;
   reloadTechnicalReviewTemplates: () => void;
+  reloadPostAwardTemplates: () => void;
   reloadProposalWorkflows: () => void;
   reloadExperimentWorkflows: () => void;
   templates: GetTemplatesQuery['templates'];
@@ -93,6 +96,7 @@ const CallGeneralInfo = ({
   experimentSafetyPdfTemplates: GetTemplatesQuery['templates'];
   fapReviewTemplates: GetTemplatesQuery['templates'];
   technicalReviewTemplates: GetTemplatesQuery['templates'];
+  postAwardTemplates: GetTemplatesQuery['templates'];
   loadingTemplates: boolean;
   proposalWorkflows: Workflow[];
   experimentWorkflows: Workflow[];
@@ -141,6 +145,12 @@ const CallGeneralInfo = ({
 
   const technicalReviewTemplateOptions =
     technicalReviewTemplates?.map((template) => ({
+      text: template.name,
+      value: template.templateId,
+    })) || [];
+
+  const postAwardTemplateOptions =
+    postAwardTemplates?.map((template) => ({
       text: template.name,
       value: template.templateId,
     })) || [];
@@ -480,6 +490,17 @@ const CallGeneralInfo = ({
           ),
         }}
         required
+      />
+      <FormikUIAutocomplete
+        name="postAwardTemplateId"
+        label="Post award template"
+        loading={loadingTemplates}
+        noOptionsText="No templates"
+        items={postAwardTemplateOptions}
+        InputProps={{
+          'data-cy': 'call-post-award-template',
+          endAdornment: <RefreshListIcon onClick={reloadPostAwardTemplates} />,
+        }}
       />
       <FormikUIAutocomplete
         name="proposalWorkflowId"

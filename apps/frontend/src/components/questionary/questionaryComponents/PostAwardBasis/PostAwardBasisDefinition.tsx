@@ -1,33 +1,30 @@
-import DescriptionIcon from '@mui/icons-material/Description';
+import EventAvailableIcon from '@mui/icons-material/EventAvailable';
 import React from 'react';
 
-import { DataType, ReviewStatus } from 'generated/sdk';
-import { FapReviewSubmissionState } from 'models/questionary/fapReview/FapReviewSubmissionState';
+import defaultRenderer from 'components/questionary/DefaultQuestionRenderer';
+import { DataType } from 'generated/sdk';
 
-import { createFapReviewBasisValidationSchema } from './createFapReviewBasisValidationSchema';
-import { QuestionaryComponentFapReviewBasis } from './QuestionaryComponentFapReviewBasis';
-import { QuestionFapReviewBasisForm } from './QuestionFapReviewBasisForm';
-import { QuestionTemplateRelationFapReviewBasisForm } from './QuestionTemplateRelationFapReviewBasisForm';
+import PostAwardBasisAnswerRenderer from './PostAwardBasisAnswerRenderer';
+import { QuestionaryComponentPostAwardBasis } from './QuestionaryComponentPostAwardBasis';
+import { QuestionPostAwardBasisForm } from './QuestionPostAwardBasisForm';
+import { QuestionTemplateRelationPostAwardBasisForm } from './QuestionTemplateRelationPostAwardBasisForm';
 import { QuestionaryComponentDefinition } from '../../QuestionaryComponentRegistry';
 
 export const postAwardBasisDefinition: QuestionaryComponentDefinition = {
   dataType: DataType.POST_AWARD_BASIS,
   name: 'Post Award Basis',
-  questionaryComponent: QuestionaryComponentFapReviewBasis,
-  questionForm: () => QuestionFapReviewBasisForm,
+  questionaryComponent: QuestionaryComponentPostAwardBasis,
+  questionForm: () => QuestionPostAwardBasisForm,
   questionTemplateRelationForm: () =>
-    QuestionTemplateRelationFapReviewBasisForm,
-  readonly: true,
+    QuestionTemplateRelationPostAwardBasisForm,
+  // the dates are stored as this question's answer, so it must produce one
+  readonly: false,
   creatable: false,
-  icon: <DescriptionIcon />,
-  createYupValidationSchema: createFapReviewBasisValidationSchema,
-  getYupInitialValue: ({ state }) => {
-    const fapReviewState = state as FapReviewSubmissionState;
-
-    return {
-      comment: fapReviewState.fapReview.comment || '',
-      grade: fapReviewState.fapReview.grade?.toString() || '',
-      submitted: fapReviewState.fapReview.status === ReviewStatus.SUBMITTED,
-    };
+  icon: <EventAvailableIcon />,
+  renderers: {
+    questionRenderer: defaultRenderer.questionRenderer,
+    answerRenderer: PostAwardBasisAnswerRenderer,
   },
+  createYupValidationSchema: null,
+  getYupInitialValue: ({ answer }) => answer.value,
 };

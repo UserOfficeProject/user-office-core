@@ -193,6 +193,15 @@ fragment fieldConfig on FieldConfig {
     readPermissions
   }
 
+  ... on PostAwardBasisConfig {
+    small_label
+    required
+    tooltip
+    readPermissions
+    enablePreferredDates
+    enableNonPreferredDates
+  }
+
   ... on GenericTemplateBasisConfig {
     titlePlaceholder
     questionLabel

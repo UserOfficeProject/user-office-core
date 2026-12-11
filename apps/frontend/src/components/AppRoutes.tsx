@@ -86,6 +86,9 @@ const ProposalEsiPage = lazy(() => import('./template/EsiPage'));
 const FeedbackTemplatesPage = lazy(
   () => import('./template/FeedbackTemplatesPage')
 );
+const PostAwardTemplatesPage = lazy(
+  () => import('./template/PostAwardTemplatesPage')
+);
 const GenericTemplatesPage = lazy(
   () => import('./template/GenericTemplatesPage')
 );
@@ -513,6 +516,15 @@ const AppRoutes = () => {
             <TitledRoute
               title="Feedback Templates"
               element={<FeedbackTemplatesPage />}
+            />
+          }
+        />
+        <Route
+          path="/PostAwardTemplates"
+          element={
+            <TitledRoute
+              title="Post Award Templates"
+              element={<PostAwardTemplatesPage />}
             />
           }
         />

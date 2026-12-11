@@ -25,6 +25,7 @@ mutation updateCall(
   $experimentSafetyPdfTemplateId: Int
   $fapReviewTemplateId: Int
   $technicalReviewTemplateId: Int
+  $postAwardTemplateId: Int
   $title: String
   $description: String
   $faps: [Int!]
@@ -60,6 +61,7 @@ mutation updateCall(
       experimentSafetyPdfTemplateId: $experimentSafetyPdfTemplateId
       fapReviewTemplateId: $fapReviewTemplateId
       technicalReviewTemplateId: $technicalReviewTemplateId
+      postAwardTemplateId: $postAwardTemplateId
       title: $title
       description: $description
       faps: $faps

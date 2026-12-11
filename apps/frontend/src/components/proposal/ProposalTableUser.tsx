@@ -28,9 +28,11 @@ export type PartialProposalsDataType = {
       | 'startCall'
       | 'endCall'
       | 'endCallInternal'
+      | 'postAwardTemplateId'
     >
   >;
   proposerId?: number;
+  postAwardQuestionaryId?: number | null;
 };
 
 export type UserProposalDataType = {
@@ -76,6 +78,7 @@ const ProposalTableUser = () => {
                   created: proposal.created,
                   notified: proposal.notified,
                   proposerId: proposal.proposer?.id,
+                  postAwardQuestionaryId: proposal.postAwardQuestionaryId,
                   call: proposal.call,
                 };
               }

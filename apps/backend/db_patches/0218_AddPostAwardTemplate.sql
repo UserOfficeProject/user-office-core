@@ -2,6 +2,7 @@ DO
 $$
 DECLARE
     post_award_template_id_var int;
+    post_award_topic_id_var int;
 BEGIN
     IF register_patch(
         '0218_AddPostAwardTemplate.sql',
@@ -44,7 +45,17 @@ BEGIN
             RETURNING template_id INTO post_award_template_id_var;
 
         INSERT INTO topics(topic_title, is_enabled, sort_order, template_id)
-            VALUES('Post award', TRUE, 0, post_award_template_id_var);
+            VALUES('Post award', TRUE, 0, post_award_template_id_var)
+            RETURNING topic_id INTO post_award_topic_id_var;
+
+        INSERT INTO templates_has_questions(question_id, template_id, topic_id, sort_order, config)
+            VALUES(
+                'post_award_basis',
+                post_award_template_id_var,
+                post_award_topic_id_var,
+                0,
+                '{"required":false,"small_label":"","tooltip":"","readPermissions":[],"enablePreferredDates":true,"enableNonPreferredDates":true}'
+            );
     END IF;
 END;
 $$

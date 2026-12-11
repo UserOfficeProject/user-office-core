@@ -153,6 +153,7 @@ describe('Test Call Mutations', () => {
       callFapReviewEnded: false,
       templateId: 1,
       isActive: true,
+      postAwardTemplateId: null,
     });
   });
 

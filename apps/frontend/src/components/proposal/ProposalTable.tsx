@@ -2,6 +2,7 @@ import { Column, OrderByCollection } from '@material-table/core';
 import AddIcon from '@mui/icons-material/Add';
 import DeleteIcon from '@mui/icons-material/Delete';
 import Edit from '@mui/icons-material/Edit';
+import EventAvailableIcon from '@mui/icons-material/EventAvailable';
 import FileCopy from '@mui/icons-material/FileCopy';
 import GetAppIcon from '@mui/icons-material/GetApp';
 import PeopleIcon from '@mui/icons-material/People';
@@ -32,6 +33,7 @@ import withConfirm, { WithConfirmType } from 'utils/withConfirm';
 import AcceptInviteWithCode from './AcceptInviteWithCode';
 import CallSelectModalOnProposalsClone from './CallSelectModalOnProposalClone';
 import DataAccessUsersModal from './DataAccessUsersModal';
+import PostAwardModal from './PostAwardModal';
 import { ProposalStatusDefaultShortCodes } from './ProposalsSharedConstants';
 import {
   PartialProposalsDataType,
@@ -106,6 +108,9 @@ const ProposalTable = ({
   const [selectedProposalPk, setSelectedProposalPk] = useState<
     number | undefined
   >();
+  const [postAwardProposalPk, setPostAwardProposalPk] = useState<number | null>(
+    null
+  );
 
   const refreshTableData = () => {
     tableRef.current?.onQueryChange({});
@@ -195,6 +200,13 @@ const ProposalTable = ({
         open={isDataAccessUsersModalOpen}
         onClose={() => setIsDataAccessUsersModalOpen(false)}
         proposalPk={selectedProposalPk}
+      />
+      <PostAwardModal
+        proposalPk={postAwardProposalPk}
+        onClose={() => {
+          setPostAwardProposalPk(null);
+          refreshTableData();
+        }}
       />
       <MaterialTable
         tableRef={tableRef}
@@ -290,6 +302,17 @@ const ProposalTable = ({
               },
             };
           },
+          (rowData) => ({
+            icon: () => <EventAvailableIcon data-cy="post-award-icon" />,
+            tooltip: 'Post award information',
+            hidden:
+              rowData.publicStatus !== ProposalPublicStatus.ACCEPTED ||
+              !rowData.call?.postAwardTemplateId,
+            onClick: (_event, rowData) =>
+              setPostAwardProposalPk(
+                (rowData as PartialProposalsDataType).primaryKey
+              ),
+          }),
           {
             icon: GetAppIcon,
             tooltip: 'Download proposal',

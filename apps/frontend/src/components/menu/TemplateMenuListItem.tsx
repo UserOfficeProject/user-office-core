@@ -1,6 +1,7 @@
 import DescriptionIcon from '@mui/icons-material/Description';
 import DynamicFeedIcon from '@mui/icons-material/DynamicFeed';
 import EmailIcon from '@mui/icons-material/Email';
+import EventAvailableIcon from '@mui/icons-material/EventAvailable';
 import ExpandLess from '@mui/icons-material/ExpandLess';
 import ExpandMore from '@mui/icons-material/ExpandMore';
 import FeedbackIcon from '@mui/icons-material/Feedback';
@@ -34,6 +35,7 @@ const menuMap = {
   ShipmentDeclarationTemplates: '/ShipmentDeclarationTemplates',
   VisitTemplates: '/VisitTemplates',
   FeedbackTemplates: '/FeedbackTemplates',
+  PostAwardTemplates: '/PostAwardTemplates',
   EsiTemplates: '/EsiTemplates',
   SampleEsiTemplates: '/SampleEsiTemplates',
   EmailTemplates: '/EmailTemplates',
@@ -226,6 +228,18 @@ export function TemplateMenuListItem() {
               <DescriptionIcon />
             </ListItemIcon>
             <ListItemText primary="Technical Review" />
+          </ListItemButton>
+        </Tooltip>
+
+        <Tooltip title="Post Award">
+          <ListItemButton
+            component={NavLink}
+            to={menuMap['PostAwardTemplates']}
+          >
+            <ListItemIcon>
+              <EventAvailableIcon />
+            </ListItemIcon>
+            <ListItemText primary="Post Award" />
           </ListItemButton>
         </Tooltip>
 

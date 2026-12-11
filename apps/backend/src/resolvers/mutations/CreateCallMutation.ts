@@ -100,6 +100,9 @@ export class CreateCallInput {
 
   @Field(() => Int, { nullable: true })
   public technicalReviewTemplateId?: number;
+
+  @Field(() => Int, { nullable: true })
+  public postAwardTemplateId?: number | null;
 }
 
 @Resolver()

@@ -10,17 +10,10 @@ import React, { useEffect } from 'react';
 
 import DayTimeRangePicker from 'components/common/FormikUIDayTimeRangePicker';
 import { BasicComponentProps } from 'components/proposal/IBasicComponentProps';
+import { PostAwardBasisConfig } from 'generated/sdk';
 import { useFormattedDateTime } from 'hooks/admin/useFormattedDateTime';
 
 import Hint from '../Hint';
-
-// TODO: replace with the generated type once PostAwardBasisConfig exists in the backend schema
-type PostAwardBasisConfig = {
-  tooltip?: string;
-  required?: boolean;
-  enablePreferredDates?: boolean;
-  enableNonPreferredDates?: boolean;
-};
 
 type DateRange = { from: string; to: string };
 
@@ -100,11 +93,11 @@ export function QuestionaryComponentPostAwardBasis(props: BasicComponentProps) {
             allowSameDateSelection
             textField={{
               fullWidth: true,
-              required: true,
+              required: required,
               'data-cy': 'preferred-dates',
             }}
             desktopModeMediaQuery={theme.breakpoints.up('sm')}
-            required
+            required={required}
           />
         )}
 
