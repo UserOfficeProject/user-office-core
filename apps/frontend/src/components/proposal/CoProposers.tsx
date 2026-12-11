@@ -8,7 +8,7 @@ import {
   createMissingContextErrorMessage,
   QuestionaryContext,
 } from 'components/questionary/QuestionaryContext';
-import { BasicUserDetails, GetBasicUserDetailsDocument } from 'generated/sdk';
+import { BasicUserDetails } from 'generated/sdk';
 
 import { ProposalContextType } from './ProposalContainer';
 

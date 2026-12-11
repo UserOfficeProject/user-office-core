@@ -210,7 +210,10 @@ export default class UserQueries {
   }
 
   @Authorized()
-  async getHasUserPassedMandatoryTraining(agent: UserWithRole | null, oidcSub : string | null) {
+  async getHasUserPassedMandatoryTraining(
+    agent: UserWithRole | null,
+    oidcSub: string | null
+  ) {
     return true;
   }
 

@@ -218,7 +218,7 @@ function ProposalPeopleSelectorModal({
     };
   };
 
-   const handleSubmit = async () => {
+  const handleSubmit = async () => {
     const { users, invites } = categorizeSelectedItems(selectedItems);
     setQuery('');
     setSelectedItems([]);
