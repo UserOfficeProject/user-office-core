@@ -21,22 +21,18 @@ import { SettingsId } from '../../models/Settings';
 import { BasicUserDetails } from '../../models/User';
 import { MailService } from '../MailService/MailService';
 
-function formatEmailDate(
-  value: Date | null,
-  format = 'dd-MM-yyyy HH:mm',
-  timezone = process.env.TZ ?? 'Europe/Stockholm'
-) {
+function formatEmailDate(value: Date | null, format = 'dd-MM-yyyy') {
   if (!value) {
     return '';
   }
 
-  const dateTime = DateTime.fromJSDate(value, { zone: timezone });
+  const dateTime = DateTime.fromJSDate(value);
 
   if (!dateTime.isValid) {
     return String(value);
   }
 
-  return `${dateTime.toFormat(format)} ${dateTime.setLocale('en-GB').toFormat('ZZZZ')}`;
+  return dateTime.toFormat(format);
 }
 
 export async function essEmailHandler(event: ApplicationEvent) {
@@ -523,10 +519,9 @@ export async function essEmailHandler(event: ApplicationEvent) {
         Tokens.AdminDataSource
       );
 
-      const [formatSetting, timezoneSetting] = await Promise.all([
-        adminDataSource.getSetting(SettingsId.DATE_TIME_FORMAT),
-        adminDataSource.getSetting(SettingsId.TIMEZONE),
-      ]);
+      const formatSetting = await adminDataSource.getSetting(
+        SettingsId.DATE_FORMAT
+      );
 
       const visitRegistration = await visitDataSource.getRegistration(
         event.visitregistration.userId,
@@ -567,13 +562,11 @@ export async function essEmailHandler(event: ApplicationEvent) {
             preferredname: user.preferredname,
             startsAt: formatEmailDate(
               visitRegistration.startsAt,
-              formatSetting?.settingsValue,
-              timezoneSetting?.settingsValue
+              formatSetting?.settingsValue
             ),
             endsAt: formatEmailDate(
               visitRegistration.endsAt,
-              formatSetting?.settingsValue,
-              timezoneSetting?.settingsValue
+              formatSetting?.settingsValue
             ),
             proposalTitle: proposal.title,
             proposalId: proposal.proposalId,
