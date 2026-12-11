@@ -835,35 +835,72 @@ export default class PostgresFapDataSource implements FapDataSource {
   }
 
   async assignProposalsToFaps(dataToInsert: AssignProposalsToFapsInput[]) {
-    const proposalFapPairs: {
-      proposal_pk: number;
-      fap_id: number;
-    }[] = await database.transaction(async (trx) => {
-      try {
-        await database('fap_proposals')
-          .del()
-          .whereIn(
-            'proposal_pk',
-            dataToInsert.map((data) => data.proposal_pk)
-          )
-          .transacting(trx);
+    const proposalPks = dataToInsert.map((data) => data.proposal_pk);
 
-        const result = await database('fap_proposals')
-          .insert(dataToInsert)
-          .returning(['*'])
-          .transacting(trx);
+    const proposalFapPairs: FapProposalRecord[] = await database.transaction(
+      async (trx) => {
+        try {
+          // Fetch the current assignments so the FAP overridden time
+          // (fap_time_allocation) can be preserved for instruments that remain
+          // in the same FAP. When an instrument is moved to a different FAP the
+          // override no longer applies, so it is intentionally reset to null.
+          const existingRows: {
+            proposal_pk: number;
+            instrument_id: number | null;
+            fap_id: number;
+            fap_time_allocation: number | null;
+          }[] = await database('fap_proposals')
+            .select([
+              'proposal_pk',
+              'instrument_id',
+              'fap_id',
+              'fap_time_allocation',
+            ])
+            .whereIn('proposal_pk', proposalPks)
+            .transacting(trx);
 
-        return await trx.commit(result);
-      } catch (error) {
-        throw new GraphQLError(
-          `Could not assign proposals ${dataToInsert
-            .map((data) => data.proposal_pk)
-            .toString()} to FAPs with ids: ${dataToInsert
-            .map((data) => data.fap_id)
-            .toString()}`
-        );
+          const existingByKey = new Map(
+            existingRows.map((row) => [
+              `${row.proposal_pk}-${row.instrument_id}-${row.fap_id}`,
+              row,
+            ])
+          );
+
+          const rowsToInsert = dataToInsert.map((data) => {
+            const existing = existingByKey.get(
+              `${data.proposal_pk}-${data.instrument_id}-${data.fap_id}`
+            );
+
+            return {
+              ...data,
+              fap_time_allocation: existing
+                ? existing.fap_time_allocation
+                : null,
+            };
+          });
+
+          await database('fap_proposals')
+            .del()
+            .whereIn('proposal_pk', proposalPks)
+            .transacting(trx);
+
+          const result = await database('fap_proposals')
+            .insert(rowsToInsert)
+            .returning(['*'])
+            .transacting(trx);
+
+          return await trx.commit(result);
+        } catch (error) {
+          throw new GraphQLError(
+            `Could not assign proposals ${dataToInsert
+              .map((data) => data.proposal_pk)
+              .toString()} to FAPs with ids: ${dataToInsert
+              .map((data) => data.fap_id)
+              .toString()}`
+          );
+        }
       }
-    });
+    );
 
     const returnedProposalPks = removeDuplicates(
       proposalFapPairs.map((proposalFapPair) => proposalFapPair.proposal_pk)
@@ -912,11 +949,30 @@ export default class PostgresFapDataSource implements FapDataSource {
     return fapProposalRecords.map((fpr) => createFapProposalObject(fpr));
   }
 
+  /**
+   * Delete the FAP reviews of the given proposals that no longer have a
+   * matching FAP proposal assignment. No instrument on that FAP
+   */
+  async deleteOrphanedFapReviews(proposalPks: number[]): Promise<void> {
+    if (!proposalPks.length) {
+      return;
+    }
+
+    await database('fap_reviews as fr')
+      .whereIn('fr.proposal_pk', proposalPks)
+      .whereNotExists(function () {
+        this.select('*')
+          .from('fap_proposals as fp')
+          .whereRaw('fp.proposal_pk = fr.proposal_pk')
+          .andWhereRaw('fp.fap_id = fr.fap_id');
+      })
+      .del();
+  }
+
   async assignMembersToFapProposals(
     assignments: {
       proposalPk: number;
       memberId: number;
-      fapProposalId: number;
       questionaryId: number;
       rank?: number;
     }[],
@@ -928,7 +984,6 @@ export default class PostgresFapDataSource implements FapDataSource {
         proposal_pk: assignment.proposalPk,
         status: ReviewStatus.DRAFT,
         fap_id: fapId,
-        fap_proposal_id: assignment.fapProposalId,
         questionary_id: assignment.questionaryId,
         rank: assignment.rank || null,
       }))

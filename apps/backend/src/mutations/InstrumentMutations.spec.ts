@@ -143,6 +143,27 @@ describe('Test Instrument Mutations', () => {
     ).resolves.toBe(true);
   });
 
+  test('Removing proposals from an instrument deletes the orphaned FAP reviews', async () => {
+    const fapDataSource = (
+      instrumentMutations as unknown as { fapDataSource: unknown }
+    ).fapDataSource as {
+      deleteOrphanedFapReviews: (pks: number[]) => Promise<void>;
+    };
+
+    const spy = jest.spyOn(fapDataSource, 'deleteOrphanedFapReviews');
+
+    await expect(
+      instrumentMutations.removeProposalsFromInstrument(
+        dummyUserOfficerWithRole,
+        {
+          proposalPks: [1],
+        }
+      )
+    ).resolves.toBe(true);
+
+    expect(spy).toHaveBeenCalledWith([1]);
+    spy.mockRestore();
+  });
   test('A logged in user officer can assign scientist/s to instrument', () => {
     return expect(
       instrumentMutations.assignScientistsToInstrument(

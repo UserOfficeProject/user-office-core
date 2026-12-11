@@ -2,25 +2,42 @@ import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import Container from '@mui/material/Container';
 import Grid from '@mui/material/Grid';
+import InputAdornment from '@mui/material/InputAdornment';
 import Typography from '@mui/material/Typography';
 import { Form, Formik } from 'formik';
-import React from 'react';
+import React, { useContext } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import i18n from 'i18n';
 
 import FormikUIAutocomplete from 'components/common/FormikUIAutocomplete';
-import { InstrumentMinimalFragment } from 'generated/sdk';
+import { UserContext } from 'context/UserContextProvider';
+import {
+  FapInstrument,
+  FapInstrumentInput,
+  InstrumentMinimalFragment,
+  UserRole,
+} from 'generated/sdk';
+import { useFapsData } from 'hooks/fap/useFapsData';
 import { useInstrumentsMinimalData } from 'hooks/instrument/useInstrumentsMinimalData';
 import { getUniqueArray } from 'utils/helperFunctions';
+
+type InstrumentAssignmentValues = {
+  selectedInstrumentIds: number[] | null;
+} & {
+  [key: `selectedFapIds_${number}`]: number | null;
+};
 
 type AssignProposalsToInstrumentsProps = {
   close: () => void;
   assignProposalsToInstruments: (
-    instrument: InstrumentMinimalFragment[] | null
+    instrument: InstrumentMinimalFragment[] | null,
+    fapInstruments?: FapInstrumentInput[]
   ) => Promise<void>;
   callIds: number[];
   instrumentIds: (number | null)[];
+  isFapEnabled?: boolean;
+  fapInstruments?: (FapInstrument | null)[];
 };
 
 const AssignProposalsToInstruments = ({
@@ -28,13 +45,35 @@ const AssignProposalsToInstruments = ({
   assignProposalsToInstruments,
   callIds,
   instrumentIds,
+  isFapEnabled,
+  fapInstruments,
 }: AssignProposalsToInstrumentsProps) => {
   const { t } = useTranslation();
+  const { currentRole } = useContext(UserContext);
 
   const { instruments, loadingInstruments } =
     useInstrumentsMinimalData(callIds);
 
+  const { faps, loadingFaps } = useFapsData({
+    filter: '',
+    active: true,
+    role: currentRole as UserRole,
+  });
+
   const uniqueInstrumentIds = getUniqueArray(instrumentIds);
+
+  // Prefill the FAP of each already assigned instrument, so the user can
+  // keep it as-is or change it in the same step.
+  const initialValues: InstrumentAssignmentValues = {
+    selectedInstrumentIds: uniqueInstrumentIds || null,
+  };
+
+  (uniqueInstrumentIds || []).forEach((instrumentId) => {
+    initialValues[`selectedFapIds_${instrumentId}`] =
+      fapInstruments?.find(
+        (fapInstrument) => fapInstrument?.instrumentId === instrumentId
+      )?.fapId || null;
+  });
 
   return (
     <Container
@@ -43,17 +82,26 @@ const AssignProposalsToInstruments = ({
       data-cy="proposals-instrument-assignment"
     >
       <Formik
-        initialValues={{
-          selectedInstrumentIds: uniqueInstrumentIds || null,
-        }}
+        initialValues={initialValues}
         onSubmit={async (values): Promise<void> => {
+          const selectedInstrumentIds: number[] =
+            values.selectedInstrumentIds || [];
+
           const selectedInstruments = instruments.filter((instrument) =>
-            values.selectedInstrumentIds.find(
-              (selectedInstrumentId) => selectedInstrumentId === instrument.id
-            )
+            selectedInstrumentIds.includes(instrument.id)
           );
 
-          await assignProposalsToInstruments(selectedInstruments || null);
+          const selectedFapInstruments: FapInstrumentInput[] = isFapEnabled
+            ? selectedInstrumentIds.map((instrumentId) => ({
+                instrumentId: instrumentId,
+                fapId: values[`selectedFapIds_${instrumentId}`] ?? null,
+              }))
+            : [];
+
+          await assignProposalsToInstruments(
+            selectedInstruments.length ? selectedInstruments : null,
+            selectedFapInstruments
+          );
           close();
         }}
       >
@@ -88,7 +136,49 @@ const AssignProposalsToInstruments = ({
                   data-cy="instrument-selection"
                 />
               </Grid>
+
+              {isFapEnabled &&
+                (values.selectedInstrumentIds || []).map(
+                  (instrumentId: number | null) => {
+                    const instrument = instruments.find(
+                      (i) => i.id === instrumentId
+                    );
+
+                    return (
+                      <Grid size={12} key={instrumentId}>
+                        <FormikUIAutocomplete
+                          name={`selectedFapIds_${instrumentId}`}
+                          label={`Select ${t('FAP')} (optional)`}
+                          loading={loadingFaps}
+                          items={faps.map((fap) => ({
+                            value: fap.id,
+                            text: fap.code,
+                          }))}
+                          InputProps={{
+                            startAdornment: (
+                              <InputAdornment position="start">
+                                {instrument?.name}:
+                              </InputAdornment>
+                            ),
+                          }}
+                          disabled={isSubmitting}
+                          noOptionsText={`No ${t('FAP', 'plural')}`}
+                          data-cy="fap-selection"
+                        />
+                      </Grid>
+                    );
+                  }
+                )}
             </Grid>
+
+            {isFapEnabled && !!values.selectedInstrumentIds?.length && (
+              <Alert severity="info">
+                {`Leaving the ${t('fap')} selection empty keeps the ${t('fap')}
+                currently assigned to the instrument (or the ${t('fap')} configured
+                on the call).`}
+              </Alert>
+            )}
+
             <Alert severity="error" data-cy="remove-instrument-alert">
               {`Removing instruments from proposals with `}
               <strong>{'technical reviews'}</strong>
@@ -100,7 +190,7 @@ const AssignProposalsToInstruments = ({
               <strong>{`This action is irreversible.`}</strong>
             </Alert>
 
-            {!values.selectedInstrumentIds.length && (
+            {!values.selectedInstrumentIds?.length && (
               <Alert severity="warning" data-cy="remove-instrument-alert">
                 {`Be aware that leaving ${i18n.format(
                   t('instrument'),

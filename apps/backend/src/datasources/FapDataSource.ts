@@ -129,6 +129,7 @@ export interface FapDataSource {
     proposalPk: number,
     instrumentIds: number[]
   ): Promise<FapProposal[]>;
+  deleteOrphanedFapReviews(proposalPks: number[]): Promise<void>;
   assignMembersToFapProposals(
     assignments: { proposalPk: number; memberId: number }[],
     fapId: number

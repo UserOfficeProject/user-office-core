@@ -203,6 +203,48 @@ describe('Test FapMutations', () => {
     ).resolves.toStrictEqual(new ProposalPks([1]));
   });
 
+  test('Assigning proposals to Faps deletes the orphaned FAP reviews', async () => {
+    const fapDataSource = (
+      FapMutationsInstance as unknown as { dataSource: unknown }
+    ).dataSource as {
+      deleteOrphanedFapReviews: (pks: number[]) => Promise<void>;
+    };
+
+    const spy = jest.spyOn(fapDataSource, 'deleteOrphanedFapReviews');
+
+    await expect(
+      FapMutationsInstance.assignProposalsToFaps(dummyUserOfficerWithRole, {
+        proposalPks: [1],
+        fapInstruments: [{ fapId: 1, instrumentId: 3 }],
+      })
+    ).resolves.toStrictEqual(new ProposalPks([1]));
+
+    expect(spy).toHaveBeenCalledWith([1]);
+    spy.mockRestore();
+  });
+
+  test('A user cannot assign proposals to Faps and no reviews are deleted', async () => {
+    const fapDataSource = (
+      FapMutationsInstance as unknown as { dataSource: unknown }
+    ).dataSource as {
+      deleteOrphanedFapReviews: (pks: number[]) => Promise<void>;
+    };
+
+    const spy = jest.spyOn(fapDataSource, 'deleteOrphanedFapReviews');
+
+    const result = (await FapMutationsInstance.assignProposalsToFaps(
+      dummyUserWithRole,
+      {
+        proposalPks: [1],
+        fapInstruments: [{ fapId: 1, instrumentId: 3 }],
+      }
+    )) as Rejection;
+
+    expect(result.reason).toBe('INSUFFICIENT_PERMISSIONS');
+    expect(spy).not.toHaveBeenCalled();
+    spy.mockRestore();
+  });
+
   test('A user can not remove proposal from Fap', async () => {
     const result = (await FapMutationsInstance.removeProposalsFromFaps(
       dummyUserWithRole,
@@ -222,6 +264,26 @@ describe('Test FapMutations', () => {
         fapIds: [1],
       })
     ).resolves.toStrictEqual([dummyFapProposal]);
+  });
+
+  test('Removing proposals from Faps deletes the orphaned FAP reviews', async () => {
+    const fapDataSource = (
+      FapMutationsInstance as unknown as { dataSource: unknown }
+    ).dataSource as {
+      deleteOrphanedFapReviews: (pks: number[]) => Promise<void>;
+    };
+
+    const spy = jest.spyOn(fapDataSource, 'deleteOrphanedFapReviews');
+
+    await expect(
+      FapMutationsInstance.removeProposalsFromFaps(dummyUserOfficerWithRole, {
+        proposalPks: [1],
+        fapIds: [1],
+      })
+    ).resolves.toStrictEqual([dummyFapProposal]);
+
+    expect(spy).toHaveBeenCalledWith([1]);
+    spy.mockRestore();
   });
 
   test('A user can not assign Fap members to proposals', async () => {

@@ -361,6 +361,9 @@ export default class FapMutations {
 
     const result = await this.dataSource.assignProposalsToFaps(dataToInsert);
 
+    // Reviews on a FAP that the proposal no longer is on
+    await this.dataSource.deleteOrphanedFapReviews(args.proposalPks);
+
     if (result.proposalPks.length !== args.proposalPks.length) {
       return rejection('Could not assign proposal to facility access panel', {
         agent,
@@ -383,13 +386,23 @@ export default class FapMutations {
       );
     }
 
-    return this.dataSource.removeProposalsFromFaps(args).catch((err) => {
-      return rejection(
-        'Could not remove assigned proposals from facility access panel',
-        { agent },
-        err
-      );
-    });
+    return this.dataSource
+      .removeProposalsFromFaps(args)
+      .then(async (fapProposals) => {
+        // Delete the FAP reviews that lost their proposal-FAP assignment.
+        if (fapProposals.length) {
+          await this.dataSource.deleteOrphanedFapReviews(args.proposalPks);
+        }
+
+        return fapProposals;
+      })
+      .catch((err) => {
+        return rejection(
+          'Could not remove assigned proposals from facility access panel',
+          { agent },
+          err
+        );
+      });
   }
 
   @Authorized([Roles.USER_OFFICER])
@@ -471,7 +484,6 @@ export default class FapMutations {
 
       fapReviewAssignments.push({
         ...assignment,
-        fapProposalId: fapProposal.fapProposalId,
         questionaryId: fapReviewQuestionary.questionaryId,
       });
     }

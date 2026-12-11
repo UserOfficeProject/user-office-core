@@ -549,6 +549,10 @@ export class FapDataSourceMock implements FapDataSource {
     );
   }
 
+  async deleteOrphanedFapReviews(_proposalPks: number[]): Promise<void> {
+    // No-op: the mock data source holds no FAP review data to clean up.
+  }
+
   async assignMembersToFapProposals(
     assignments: { proposalPk: number; memberId: number }[],
     fapId: number

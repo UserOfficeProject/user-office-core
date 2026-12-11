@@ -336,6 +336,16 @@ export default class InstrumentMutations {
   ): Promise<boolean | Rejection> {
     return this.dataSource
       .removeProposalsFromInstrument(args.proposalPks)
+      .then(async (result) => {
+        if (result) {
+          // Removing the proposal-instrument link cascade-deletes the
+          // matching FAP proposal rows, so delete the FAP reviews that no
+          // longer have a matching proposal-FAP assignment.
+          await this.fapDataSource.deleteOrphanedFapReviews(args.proposalPks);
+        }
+
+        return result;
+      })
       .catch((error) => {
         return rejection(
           'Could not remove assigned proposal/s from instrument',

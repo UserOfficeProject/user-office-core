@@ -773,8 +773,13 @@ const ProposalTableOfficer = ({
   };
 
   const assignProposalsToInstruments = async (
-    instruments: InstrumentMinimalFragment[] | null
+    instruments: InstrumentMinimalFragment[] | null,
+    fapInstruments: FapInstrumentInput[] = []
   ): Promise<void> => {
+    const selectedFapInstruments = fapInstruments.filter(
+      (fapInstrument) => fapInstrument.fapId
+    );
+
     if (instruments?.length) {
       await api({
         toastSuccessMessage: `Proposal/s assigned to the selected ${i18n.format(
@@ -784,6 +789,9 @@ const ProposalTableOfficer = ({
       }).assignProposalsToInstruments({
         proposalPks: getSelectedProposalPks(),
         instrumentIds: instruments.map((instrument) => instrument.id),
+        fapInstruments: selectedFapInstruments.length
+          ? selectedFapInstruments
+          : undefined,
       });
     } else {
       await api({
@@ -1250,6 +1258,8 @@ const ProposalTableOfficer = ({
                 )
               )
               .flat()}
+            isFapEnabled={isFapEnabled}
+            fapInstruments={proposalFapInstruments}
           />
         </DialogContent>
       </Dialog>

@@ -10,6 +10,7 @@ import {
 
 import { ResolverContext } from '../../context';
 import { isRejection } from '../../models/Rejection';
+import { FapInstrument } from '../types/ProposalView';
 
 @ArgsType()
 export class AssignProposalsToInstrumentsArgs {
@@ -18,6 +19,11 @@ export class AssignProposalsToInstrumentsArgs {
 
   @Field(() => [Int])
   public instrumentIds: number[];
+
+  // Optional explicit FAP per instrument. When provided, the given FAP wins
+  // over the FAP auto-assigned from the call's instrument mapping.
+  @Field(() => [FapInstrument], { nullable: true })
+  public fapInstruments?: FapInstrument[];
 }
 
 @ArgsType()
@@ -53,6 +59,32 @@ export class AssignProposalsToInstrumentsMutation {
         ),
       }
     );
+
+    // The FAP assignment below is only authorized for user officers, which is
+    // enforced by the instrument assignment above. Do not run it (or mask the
+    // original error) when that assignment failed.
+    if (isRejection(res)) {
+      return res;
+    }
+
+    const selectedFapInstruments = (args.fapInstruments ?? []).filter(
+      (fapInstrument) => fapInstrument.fapId
+    );
+
+    if (selectedFapInstruments.length) {
+      const fapResult =
+        await context.mutations.fap.assignProposalsToFapsInternal(
+          context.user,
+          {
+            proposalPks: args.proposalPks,
+            fapInstruments: selectedFapInstruments,
+          }
+        );
+
+      if (isRejection(fapResult)) {
+        return fapResult;
+      }
+    }
 
     return isRejection(res) ? res : true;
   }
