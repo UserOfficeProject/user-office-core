@@ -1658,6 +1658,188 @@ context('Settings tests', () => {
         'No technical reviews found for the selected proposal'
       ).should('not.exist');
     });
+
+    describe('Feasibility outcome events', () => {
+      let feasibilityReviewWorkflowStatusId: number;
+      let fapReviewForFeasibleWorkflowStatusId: number;
+      let fapReviewForPartiallyFeasibleWorkflowStatusId: number;
+      let notFeasibleWorkflowStatusId: number;
+      let instrumentIds: number[];
+
+      const addFeasibilityOutcomeBranch = (
+        statusId: string,
+        posX: number,
+        statusChangingEvent: Event
+      ) =>
+        cy
+          .addStatusToWorkflow({
+            statusId,
+            workflowId: createdWorkflowId,
+            posX,
+            posY: 200,
+            prevId: feasibilityReviewWorkflowStatusId,
+          })
+          .then((result) =>
+            cy
+              .setStatusChangingEventsOnConnection({
+                workflowConnectionId: result.createWorkflowConnection.id,
+                statusChangingEvents: [statusChangingEvent],
+              })
+              .then(() => result.addStatusToWorkflow.workflowStatusId)
+          );
+
+      const createInstrumentOnCall = () =>
+        cy
+          .createInstrument({
+            name: faker.lorem.words(2),
+            shortCode: faker.string.alphanumeric(15),
+            description: faker.lorem.words(5),
+            managerUserId: initialDBData.users.user1.id,
+          })
+          .then((result) => result.createInstrument.id);
+
+      const submitProposalWithTechnicalReviews = (
+        statuses: TechnicalReviewStatus[]
+      ) =>
+        cy.createProposal({ callId: initialDBData.call.id }).then((result) => {
+          const proposalPk = result.createProposal.primaryKey;
+
+          cy.updateProposal({
+            proposalPk,
+            title: faker.lorem.words(3),
+            abstract: faker.lorem.words(5),
+            proposerId: initialDBData.users.user1.id,
+          });
+          cy.submitProposal({ proposalPk });
+          cy.waitForProposalStatus(proposalPk, 'FEASIBILITY_REVIEW');
+          cy.assignProposalsToInstruments({
+            instrumentIds: instrumentIds.slice(0, statuses.length),
+            proposalPks: [proposalPk],
+          });
+
+          statuses.forEach((status, index) => {
+            cy.addProposalTechnicalReview({
+              proposalPk,
+              status,
+              timeAllocation: 1,
+              submitted: true,
+              reviewerId: 0,
+              instrumentId: instrumentIds[index],
+              questionaryId: initialDBData.technicalReview.questionaryId,
+            });
+          });
+
+          return cy.wrap(proposalPk);
+        });
+
+      const expectProposalInWorkflowStatus = (
+        proposalPk: number,
+        statusId: string,
+        workflowStatusId: number
+      ) =>
+        cy
+          .waitForProposalStatus(proposalPk, statusId)
+          .its('workflowStatusId')
+          .should('eq', workflowStatusId);
+
+      beforeEach(() => {
+        cy.addStatusToWorkflow({
+          statusId: statuses.feasibilityReview.id,
+          workflowId: createdWorkflowId,
+          posX: 0,
+          posY: 100,
+          prevId: createdDraftWorkflowStatusId,
+        }).then((result) => {
+          feasibilityReviewWorkflowStatusId =
+            result.addStatusToWorkflow.workflowStatusId;
+
+          cy.setStatusChangingEventsOnConnection({
+            workflowConnectionId: result.createWorkflowConnection.id,
+            statusChangingEvents: [Event.PROPOSAL_SUBMITTED],
+          });
+
+          addFeasibilityOutcomeBranch(
+            statuses.fapReview.id,
+            -200,
+            Event.PROPOSAL_FEASIBILITY_OUTCOME_FEASIBLE
+          ).then((id) => (fapReviewForFeasibleWorkflowStatusId = id));
+          addFeasibilityOutcomeBranch(
+            statuses.fapReview.id,
+            0,
+            Event.PROPOSAL_FEASIBILITY_OUTCOME_PARTIALLY_FEASIBLE
+          ).then((id) => (fapReviewForPartiallyFeasibleWorkflowStatusId = id));
+          addFeasibilityOutcomeBranch(
+            statuses.notFeasible.id,
+            200,
+            Event.PROPOSAL_FEASIBILITY_OUTCOME_UNFEASIBLE
+          ).then((id) => (notFeasibleWorkflowStatusId = id));
+        });
+
+        createInstrumentOnCall().then((firstInstrumentId) => {
+          createInstrumentOnCall().then((secondInstrumentId) => {
+            instrumentIds = [firstInstrumentId, secondInstrumentId];
+
+            cy.assignInstrumentToCall({
+              callId: initialDBData.call.id,
+              instrumentFapIds: instrumentIds.map((instrumentId) => ({
+                instrumentId,
+              })),
+            });
+          });
+        });
+      });
+
+      it('moves the proposal to FAP_REVIEW when all technical reviews are feasible', () => {
+        submitProposalWithTechnicalReviews([
+          TechnicalReviewStatus.FEASIBLE,
+          TechnicalReviewStatus.FEASIBLE,
+        ]).then((proposalPk) =>
+          expectProposalInWorkflowStatus(
+            proposalPk,
+            statuses.fapReview.id,
+            fapReviewForFeasibleWorkflowStatusId
+          )
+        );
+      });
+
+      it('moves the proposal to NOT_FEASIBLE when all technical reviews are unfeasible', () => {
+        submitProposalWithTechnicalReviews([
+          TechnicalReviewStatus.UNFEASIBLE,
+          TechnicalReviewStatus.UNFEASIBLE,
+        ]).then((proposalPk) =>
+          expectProposalInWorkflowStatus(
+            proposalPk,
+            statuses.notFeasible.id,
+            notFeasibleWorkflowStatusId
+          )
+        );
+      });
+
+      it('moves the proposal through the partially feasible branch for mixed technical reviews', () => {
+        submitProposalWithTechnicalReviews([
+          TechnicalReviewStatus.FEASIBLE,
+          TechnicalReviewStatus.UNFEASIBLE,
+        ]).then((proposalPk) =>
+          expectProposalInWorkflowStatus(
+            proposalPk,
+            statuses.fapReview.id,
+            fapReviewForPartiallyFeasibleWorkflowStatusId
+          )
+        );
+      });
+
+      it('moves the proposal through the partially feasible branch for a partially feasible technical review', () => {
+        submitProposalWithTechnicalReviews([
+          TechnicalReviewStatus.PARTIALLY_FEASIBLE,
+        ]).then((proposalPk) =>
+          expectProposalInWorkflowStatus(
+            proposalPk,
+            statuses.fapReview.id,
+            fapReviewForPartiallyFeasibleWorkflowStatusId
+          )
+        );
+      });
+    });
   });
 
   describe('Experiment workflow tests', () => {

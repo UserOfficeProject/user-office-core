@@ -20,7 +20,43 @@ import { ProposalEndStatus } from '../models/Proposal';
 import { ReviewStatus } from '../models/Review';
 import { SampleStatus } from '../models/Sample';
 import { TechnicalReviewStatus } from '../models/TechnicalReview';
-import { checkAllReviewsSubmittedOnProposal } from '../utils/helperFunctions';
+import {
+  checkAllReviewsSubmittedOnProposal,
+  getFeasibilityOutcome,
+} from '../utils/helperFunctions';
+
+type FeasibilityProposalEventType =
+  | Event.PROPOSAL_FEASIBILITY_REVIEW_FEASIBLE
+  | Event.PROPOSAL_FEASIBILITY_REVIEW_PARTIALLY_FEASIBLE
+  | Event.PROPOSAL_FEASIBILITY_REVIEW_UNFEASIBLE
+  | Event.PROPOSAL_FEASIBILITY_OUTCOME_FEASIBLE
+  | Event.PROPOSAL_FEASIBILITY_OUTCOME_PARTIALLY_FEASIBLE
+  | Event.PROPOSAL_FEASIBILITY_OUTCOME_UNFEASIBLE
+  | Event.PROPOSAL_ALL_FEASIBILITY_REVIEWS_SUBMITTED;
+
+const getFeasibilityReviewEvent = (status: TechnicalReviewStatus | null) => {
+  switch (status) {
+    case TechnicalReviewStatus.FEASIBLE:
+      return Event.PROPOSAL_FEASIBILITY_REVIEW_FEASIBLE;
+    case TechnicalReviewStatus.PARTIALLY_FEASIBLE:
+      return Event.PROPOSAL_FEASIBILITY_REVIEW_PARTIALLY_FEASIBLE;
+    case TechnicalReviewStatus.UNFEASIBLE:
+      return Event.PROPOSAL_FEASIBILITY_REVIEW_UNFEASIBLE;
+    default:
+      return null;
+  }
+};
+
+const getFeasibilityOutcomeEvent = (outcome: TechnicalReviewStatus) => {
+  switch (outcome) {
+    case TechnicalReviewStatus.FEASIBLE:
+      return Event.PROPOSAL_FEASIBILITY_OUTCOME_FEASIBLE;
+    case TechnicalReviewStatus.UNFEASIBLE:
+      return Event.PROPOSAL_FEASIBILITY_OUTCOME_UNFEASIBLE;
+    default:
+      return Event.PROPOSAL_FEASIBILITY_OUTCOME_PARTIALLY_FEASIBLE;
+  }
+};
 
 export default function createCustomHandler() {
   const proposalDataSource = container.resolve<ProposalDataSource>(
@@ -131,78 +167,36 @@ export default function createCustomHandler() {
           event.technicalreview.proposalPk
         );
 
-        const allProposalTechnicalReviews =
-          await reviewDataSource.getTechnicalReviews(
-            event.technicalreview.proposalPk
-          );
-
-        const allTechnicalReviewsSubmitted = allProposalTechnicalReviews?.every(
-          (technicalReview) => technicalReview.submitted
-        );
-
-        if (allTechnicalReviewsSubmitted) {
+        const publishProposalEvent = (type: FeasibilityProposalEventType) =>
           eventBus.publish({
-            type: Event.PROPOSAL_ALL_FEASIBILITY_REVIEWS_SUBMITTED,
+            type,
             proposal: foundProposal,
             isRejection: false,
             key: 'proposal',
             loggedInUserId: event.loggedInUserId,
           });
 
-          const allTechnicalReviewsFeasible =
-            allProposalTechnicalReviews?.every(
-              (technicalReview) =>
-                technicalReview.status === TechnicalReviewStatus.FEASIBLE
-            );
+        const reviewEvent = getFeasibilityReviewEvent(
+          event.technicalreview.status
+        );
 
-          if (allTechnicalReviewsFeasible) {
-            eventBus.publish({
-              type: Event.PROPOSAL_ALL_FEASIBILITY_REVIEWS_FEASIBLE,
-              proposal: foundProposal,
-              isRejection: false,
-              key: 'proposal',
-              loggedInUserId: event.loggedInUserId,
-            });
-          }
-
-          const allTechnicalReviewsUnFeasible =
-            allProposalTechnicalReviews?.every(
-              (technicalReview) =>
-                technicalReview.status === TechnicalReviewStatus.UNFEASIBLE
-            );
-
-          if (allTechnicalReviewsUnFeasible) {
-            eventBus.publish({
-              type: Event.PROPOSAL_ALL_FEASIBILITY_REVIEWS_UNFEASIBLE,
-              proposal: foundProposal,
-              isRejection: false,
-              key: 'proposal',
-              loggedInUserId: event.loggedInUserId,
-            });
-          }
+        if (reviewEvent) {
+          await publishProposalEvent(reviewEvent);
         }
 
-        switch (event.technicalreview.status) {
-          case TechnicalReviewStatus.FEASIBLE:
-            eventBus.publish({
-              type: Event.PROPOSAL_FEASIBILITY_REVIEW_FEASIBLE,
-              proposal: foundProposal,
-              isRejection: false,
-              key: 'proposal',
-              loggedInUserId: event.loggedInUserId,
-            });
-            break;
-          case TechnicalReviewStatus.UNFEASIBLE:
-            eventBus.publish({
-              type: Event.PROPOSAL_FEASIBILITY_REVIEW_UNFEASIBLE,
-              proposal: foundProposal,
-              isRejection: false,
-              key: 'proposal',
-              loggedInUserId: event.loggedInUserId,
-            });
-            break;
-          default:
-            break;
+        const feasibilityOutcome = getFeasibilityOutcome(
+          await reviewDataSource.getTechnicalReviews(
+            event.technicalreview.proposalPk
+          )
+        );
+
+        if (feasibilityOutcome !== null) {
+          await publishProposalEvent(
+            getFeasibilityOutcomeEvent(feasibilityOutcome)
+          );
+          await publishProposalEvent(
+            Event.PROPOSAL_ALL_FEASIBILITY_REVIEWS_SUBMITTED
+          );
         }
         break;
       }

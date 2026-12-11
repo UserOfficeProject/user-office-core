@@ -48,6 +48,11 @@ interface ProposalFeasibleEvent extends GeneralEvent {
   proposal: Proposal;
 }
 
+interface ProposalPartiallyFeasibleEvent extends GeneralEvent {
+  type: Event.PROPOSAL_FEASIBILITY_REVIEW_PARTIALLY_FEASIBLE;
+  proposal: Proposal;
+}
+
 interface ProposalUnfeasibleEvent extends GeneralEvent {
   type: Event.PROPOSAL_FEASIBILITY_REVIEW_UNFEASIBLE;
   proposal: Proposal;
@@ -119,13 +124,19 @@ interface ProposalALLFeasibilityReviewSubmittedEvent extends GeneralEvent {
   proposal: Proposal;
 }
 
-interface ProposalALLFeasibilityReviewFeasibleEvent extends GeneralEvent {
-  type: Event.PROPOSAL_ALL_FEASIBILITY_REVIEWS_FEASIBLE;
+interface ProposalFeasibilityOutcomeFeasibleEvent extends GeneralEvent {
+  type: Event.PROPOSAL_FEASIBILITY_OUTCOME_FEASIBLE;
   proposal: Proposal;
 }
 
-interface ProposalALLFeasibilityReviewUnFeasibleEvent extends GeneralEvent {
-  type: Event.PROPOSAL_ALL_FEASIBILITY_REVIEWS_UNFEASIBLE;
+interface ProposalFeasibilityOutcomePartiallyFeasibleEvent
+  extends GeneralEvent {
+  type: Event.PROPOSAL_FEASIBILITY_OUTCOME_PARTIALLY_FEASIBLE;
+  proposal: Proposal;
+}
+
+interface ProposalFeasibilityOutcomeUnfeasibleEvent extends GeneralEvent {
+  type: Event.PROPOSAL_FEASIBILITY_OUTCOME_UNFEASIBLE;
   proposal: Proposal;
 }
 
@@ -520,6 +531,7 @@ export type ApplicationEvent =
   | ProposalSubmittedEvent
   | ProposalSubmittedInternalEvent
   | ProposalFeasibleEvent
+  | ProposalPartiallyFeasibleEvent
   | ProposalUnfeasibleEvent
   | ProposalSampleSafeEvent
   | ProposalRejectedEvent
@@ -547,8 +559,9 @@ export type ApplicationEvent =
   | ProposalFeasibilityReviewUpdatedEvent
   | ProposalFeasibilityReviewSubmittedEvent
   | ProposalALLFeasibilityReviewSubmittedEvent
-  | ProposalALLFeasibilityReviewFeasibleEvent
-  | ProposalALLFeasibilityReviewUnFeasibleEvent
+  | ProposalFeasibilityOutcomeFeasibleEvent
+  | ProposalFeasibilityOutcomePartiallyFeasibleEvent
+  | ProposalFeasibilityOutcomeUnfeasibleEvent
   | ProposalFapReviewUpdatedEvent
   | ProposalFapReviewSubmittedEvent
   | ProposalAllFapReviewsSubmittedEvent
