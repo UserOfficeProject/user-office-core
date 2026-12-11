@@ -117,15 +117,6 @@ export default defineConfig([
       'no-restricted-imports': [
         'error',
         {
-          paths: [
-            {
-              // "type": "module". See components/common/MaterialTable.ts.
-              name: '@material-table/core',
-              importNames: ['default'],
-              message:
-                "Import MaterialTable from 'components/common/MaterialTable'",
-            },
-          ],
           patterns: [
             {
               // Avoid MUI barrel imports (slow dev startup). Use path imports,
