@@ -48,27 +48,27 @@ function CreateUpdateVisit({
   )?.isEnabled;
 
   type ExtendedUserDetails = BasicUserDetails & {
-    hasCompletedSafetyForm: boolean;
+    hasCompletedMandatoryTraining: boolean;
   };
 
   async function basicConvertToExtended(user: BasicUserDetails): Promise<ExtendedUserDetails> {
     if (user.oidcSub){
-      const response = await api().GetUserSafetyStatus({ oidcSub: user.oidcSub  });
+      const response = await api().GetUserMandatoryTrainingStatus({ oidcSub: user.oidcSub  });
 
       return {
-        hasCompletedSafetyForm: response.hasUserPassedSafetyForm ?? false,
+        hasCompletedMandatoryTraining: response.hasUserPassedMandatoryTraining ?? false,
         ...user,
       };
     }
           return {
-        hasCompletedSafetyForm: false,
+        hasCompletedMandatoryTraining: false,
         ...user,
       };
     
   }
   
-    const isSafetyFormEnabled = featureContext.featuresMap.get(
-      FeatureId.SAFETY_FORM
+    const isMandatoryTrainingEnabled = featureContext.featuresMap.get(
+      FeatureId.MANDATORY_TRAINING
     )?.isEnabled;
 
   const [loadingSafety, setLoadingSafety] = useState(true);
@@ -76,7 +76,7 @@ function CreateUpdateVisit({
 
   useEffect(() => {
     const fetchSafety = async () => {
-      if (isSafetyFormEnabled){
+      if (isMandatoryTrainingEnabled){
         const team = visit?.registrations.map((registration) => registration.user!) || [];
         const extendedTeam = await Promise.all(team.map(user => basicConvertToExtended(user)));
         setInitialTeam(extendedTeam)
@@ -89,7 +89,7 @@ function CreateUpdateVisit({
   fetchSafety()
 
   },
-  [isSafetyFormEnabled]);
+  [isMandatoryTrainingEnabled]);
   
   const [initialTeam, setInitialTeam] = useState<any[]>(
     visit?.registrations.map((registration) => registration.user!) || []
@@ -185,7 +185,7 @@ function CreateUpdateVisit({
           <Typography variant="h6" sx={{ mb: 1 }}>
             {visit ? 'Update the visit' : 'Create new visit'}
           </Typography>
-          { isSafetyFormEnabled && <UserManagementTable<ExtendedUserDetails>
+          { isMandatoryTrainingEnabled && <UserManagementTable<ExtendedUserDetails>
             title="Visitors"
             addModalTitle={readonly ? 'View Visitors' : 'Edit Visitors'}
             readonly={readonly}
@@ -201,16 +201,16 @@ function CreateUpdateVisit({
             columnsToShow={[
         { title: 'Name', render: (user) => getFullUserName(user) },
         { title: 'Institution', field: 'institution' },
-         { title: 'Has Completed Safety Form', field: 'hasCompletedSafetyForm' }
+         { title: 'Has Completed Mandatory Training', field: 'hasCompletedMandatoryTraining' }
       ]}
             compact
             convertUserToExtendedUser={basicConvertToExtended}
             mtOptions={{rowStyle: (rowData: ExtendedUserDetails) => ({
-              backgroundColor: rowData.hasCompletedSafetyForm ? '#54af23' : '#b24343',
+              backgroundColor: rowData.hasCompletedMandatoryTraining ? '#54af23' : '#b24343',
             })}}
           />
 }
-{ !isSafetyFormEnabled && <UserManagementTable<BasicUserDetails>
+{ !isMandatoryTrainingEnabled && <UserManagementTable<BasicUserDetails>
             title="Visitors"
             addModalTitle={readonly ? 'View Visitors' : 'Edit Visitors'}
             readonly={readonly}

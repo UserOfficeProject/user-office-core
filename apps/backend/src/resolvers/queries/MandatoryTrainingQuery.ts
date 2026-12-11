@@ -2,12 +2,12 @@ import { Query, Ctx, Arg, Resolver } from 'type-graphql';
 import { ResolverContext } from '../../context';
 
 @Resolver()
-export class SafetyFormQuery {
+export class MandatoryTrainingQuery {
   @Query(() => Boolean, { nullable: true })
-  hasUserPassedSafetyForm(
+  hasUserPassedMandatoryTraining(
     @Ctx() context: ResolverContext,
     @Arg('oidcSub', () => String) oidcSub: string
   ) {    
-      return context.queries.user.getHasUserPassedSafetyTest(context.user, oidcSub);
+      return context.queries.user.getHasUserPassedMandatoryTraining(context.user, oidcSub);
   }
 }
