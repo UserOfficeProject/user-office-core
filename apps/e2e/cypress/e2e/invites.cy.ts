@@ -362,6 +362,66 @@ context('Invites tests', () => {
     });
   });
 
+  describe('Joining with an invite code from the overview page', () => {
+    beforeEach(function () {
+      cy.resetDB();
+      cy.getAndStoreFeaturesEnabled().then(() => {
+        const features = featureFlags.getEnabledFeatures();
+        if (
+          !features.get(FeatureId.EMAIL_INVITE) ||
+          !features.get(FeatureId.SCHEDULER)
+        ) {
+          this.skip();
+        }
+      });
+    });
+
+    it('Should show the empty upcoming experiments table with a Join experiment button', () => {
+      cy.login('user1', initialDBData.roles.user);
+      cy.visit('/');
+
+      cy.get('[data-cy="upcoming-experiments"]')
+        .should(
+          'contain.text',
+          'No upcoming experiments. Have an invite code? Use Join experiment.'
+        )
+        .find('[data-cy="join-experiment-btn"]')
+        .should('be.visible')
+        .and('contain.text', 'Join experiment')
+        .click();
+
+      cy.get('[role="dialog"]')
+        .should('contain.text', 'Join experiment')
+        .find('#code')
+        .should('exist');
+    });
+
+    it('Should show Join proposal in the proposals table toolbar and a hint when there are no proposals', () => {
+      cy.login('user3', initialDBData.roles.user);
+      cy.visit('/');
+
+      cy.get('[data-cy="proposal-table"]')
+        .should(
+          'contain.text',
+          'No proposals. Have an invite code? Use Join proposal.'
+        )
+        .find('[data-cy="join-proposal-btn"]')
+        .as('joinProposalBtn');
+
+      cy.get('@joinProposalBtn').then(($button) => {
+        cy.get('[data-cy="proposal-table"] table').then(($table) => {
+          expect($button[0].getBoundingClientRect().bottom).to.be.at.most(
+            $table[0].getBoundingClientRect().top
+          );
+        });
+      });
+
+      cy.get('@joinProposalBtn').click();
+
+      cy.get('[role="dialog"]').should('contain.text', 'Join proposal');
+    });
+  });
+
   describe('Previous collaborators', () => {
     const prevCollabLastName = initialDBData.users.user2.lastName;
 
