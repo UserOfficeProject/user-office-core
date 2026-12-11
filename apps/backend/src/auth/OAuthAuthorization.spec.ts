@@ -1,3 +1,5 @@
+const mockRefresh = jest.fn();
+
 const mockOpenIdClient = {
   login: jest.fn().mockResolvedValue({}),
   loginUrl: jest.fn().mockResolvedValue('http://test.com'),
@@ -9,6 +11,7 @@ const mockOpenIdClient = {
         issuer: 'test',
       },
     },
+    refresh: mockRefresh,
   }),
 };
 
@@ -328,6 +331,33 @@ describe('OAuthAuthorization', () => {
       await oauthAuthorization.externalTokenLogin('valid', '', null);
 
       expect(mockUserDataSource.addUserRole).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('getAccessTokenFromUserId', () => {
+    it('returns an access token and saves a rotated refresh token', async () => {
+      mockRefresh.mockResolvedValue({
+        access_token: 'AccessToken',
+        refresh_token: 'new-refresh-token',
+      });
+      jest.spyOn(mockUserDataSource, 'getUser').mockResolvedValue({
+        ...dummyUser,
+        oauthRefreshToken: 'db-refresh-token',
+      });
+      jest
+        .spyOn(mockUserDataSource, 'updateOAuthRefreshToken')
+        .mockResolvedValue();
+
+      const result = await oauthAuthorization.getAccessTokenFromUserId(
+        dummyUser.id
+      );
+
+      expect(result).toBe('AccessToken');
+      expect(mockRefresh).toHaveBeenCalledWith('db-refresh-token');
+      expect(mockUserDataSource.updateOAuthRefreshToken).toHaveBeenCalledWith(
+        dummyUser.id,
+        'new-refresh-token'
+      );
     });
   });
 });
