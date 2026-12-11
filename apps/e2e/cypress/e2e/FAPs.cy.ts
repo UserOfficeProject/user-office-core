@@ -3124,7 +3124,7 @@ context('Fap meeting components tests', () => {
       });
       cy.addProposalTechnicalReview({
         proposalPk: firstCreatedProposalPk,
-        status: TechnicalReviewStatus.UNFEASIBLE,
+        status: TechnicalReviewStatus.PARTIALLY_FEASIBLE,
         timeAllocation: firstProposalTimeAllocation,
         submitted: true,
         reviewerId: 0,
@@ -3206,7 +3206,7 @@ context('Fap meeting components tests', () => {
       });
       cy.addProposalTechnicalReview({
         proposalPk: firstCreatedProposalPk,
-        status: TechnicalReviewStatus.UNFEASIBLE,
+        status: TechnicalReviewStatus.PARTIALLY_FEASIBLE,
         timeAllocation: firstProposalTimeAllocation,
         submitted: true,
         reviewerId: 0,

@@ -891,7 +891,7 @@ context('Proposal administration tests', () => {
 
           cy.addProposalTechnicalReview({
             proposalPk: createdProposalPk,
-            status: TechnicalReviewStatus.UNFEASIBLE,
+            status: TechnicalReviewStatus.PARTIALLY_FEASIBLE,
             timeAllocation: 1,
             submitted: true,
             reviewerId: initialDBData.users.officer.id,
