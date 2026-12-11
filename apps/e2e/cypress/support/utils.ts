@@ -217,18 +217,23 @@ const getDatePickerSections = (selector: string) =>
     .closest('.MuiPickersInputBase-root')
     .find('.MuiPickersSectionList-sectionContent');
 
-const setDatePickerValue = (selector: string, value: string) =>
-  getDatePickerSections(selector)
-    // NOTE: Points to the first sub-field which is usually the date. Typing
-    // digits replaces the focused section and advances to the next one.
-    .first()
-    .click()
-    .type(numbersOnly(value));
-
 const clearDatePickerValue = (selector: string) =>
   getDatePickerSections(selector).each(($section) => {
     cy.wrap($section).click().type('{backspace}');
   });
+
+const setDatePickerValue = (selector: string, value: string) => {
+  clearDatePickerValue(selector);
+
+  return (
+    getDatePickerSections(selector)
+      // NOTE: Points to the first sub-field which is usually the date. Typing
+      // digits replaces the focused section and advances to the next one.
+      .first()
+      .click()
+      .type(numbersOnly(value))
+  );
+};
 
 const getTinyMceContent = (tinyMceId: string) => {
   cy.get(`#${tinyMceId}`).should('exist');
