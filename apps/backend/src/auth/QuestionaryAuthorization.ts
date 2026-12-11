@@ -9,6 +9,7 @@ import { ExperimentSafetyReviewQuestionaryAuthorizer } from './questionary/Exper
 import { FapReviewQuestionaryAuthorizer } from './questionary/FapReviewQuestionaryAuthorizer';
 import { FeedbackQuestionaryAuthorizer } from './questionary/FeedbackQuestionaryAuthorizer';
 import { GenericTemplateQuestionaryAuthorizer } from './questionary/GenericTemplateQuestionaryAuthorizer';
+import { PostAwardQuestionaryAuthorizer } from './questionary/PostAwardQuestionaryAuthorizer';
 import { ProposalEsiQuestionaryAuthorizer } from './questionary/ProposalEsiQuestionaryAuthorizer';
 import { ProposalQuestionaryAuthorizer } from './questionary/ProposalQuestionaryAuthorizer';
 import { SampleDeclarationQuestionaryAuthorizer } from './questionary/SampleDeclarationQuestionaryAuthorizer';
@@ -78,6 +79,10 @@ export class QuestionaryAuthorization {
     this.authorizers.set(
       TemplateGroupId.EXPERIMENT_SAFETY_REVIEW,
       container.resolve(ExperimentSafetyReviewQuestionaryAuthorizer)
+    );
+    this.authorizers.set(
+      TemplateGroupId.POST_AWARD,
+      container.resolve(PostAwardQuestionaryAuthorizer)
     );
   }
 

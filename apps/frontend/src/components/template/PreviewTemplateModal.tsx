@@ -9,6 +9,10 @@ import ExperimentSafetyContainer, {
   createExperimentSafetyStub,
 } from 'components/experimentSafety/ExperimentSafetyContainer';
 import ExperimentSafetyReviewContainer from 'components/experimentSafetyReview/ExperimentSafetyReviewContainer';
+import {
+  createPostAwardProposalStub,
+  PostAwardQuestionary,
+} from 'components/proposal/PostAwardModal';
 import ProposalContainer from 'components/proposal/ProposalContainer';
 import { createProposalStub } from 'components/proposal/ProposalCreate';
 import { GenericTemplateContainer } from 'components/questionary/questionaryComponents/GenericTemplate/GenericTemplateContainer';
@@ -139,6 +143,13 @@ const PreviewTemplateModal = ({
               user as unknown as BasicUserDetails,
               user as unknown as BasicUserDetails
             )}
+            previewMode={true}
+          />
+        );
+      case TemplateGroupId.POST_AWARD:
+        return (
+          <PostAwardQuestionary
+            proposal={createPostAwardProposalStub(templateId, questionarySteps)}
             previewMode={true}
           />
         );

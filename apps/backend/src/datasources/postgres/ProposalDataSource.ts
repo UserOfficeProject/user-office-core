@@ -31,8 +31,10 @@ import { TechnicalReview } from '../../models/TechnicalReview';
 import { Technique } from '../../models/Technique';
 import { UserWithRole } from '../../models/User';
 import { UpdateTechnicalReviewAssigneeInput } from '../../resolvers/mutations/UpdateTechnicalReviewAssigneeMutation';
-import { UserProposalsFilter } from '../../resolvers/types/User';
-import { OrderByCollection } from '../../resolvers/types/User';
+import {
+  UserProposalsFilter,
+  OrderByCollection,
+} from '../../resolvers/types/User';
 import { PaginationSortDirection } from '../../utils/pagination';
 import { AdminDataSource } from '../AdminDataSource';
 import { ProposalDataSource } from '../ProposalDataSource';
@@ -335,6 +337,33 @@ export default class PostgresProposalDataSource implements ProposalDataSource {
       .then((proposal: ProposalRecord) => {
         return proposal ? createProposalObject(proposal) : null;
       });
+  }
+
+  async getByPostAwardQuestionaryId(
+    questionaryId: number
+  ): Promise<Proposal | null> {
+    return database
+      .select()
+      .from('proposals')
+      .where('post_award_questionary_id', questionaryId)
+      .first()
+      .then((proposal: ProposalRecord) => {
+        return proposal ? createProposalObject(proposal) : null;
+      });
+  }
+
+  async setPostAwardQuestionaryId(
+    proposalPk: number,
+    questionaryId: number
+  ): Promise<Proposal | null> {
+    // only set it if the proposal doesn't have one yet, so a concurrent
+    // request can't replace a questionary that already holds answers
+    await database('proposals')
+      .update({ post_award_questionary_id: questionaryId })
+      .where('proposal_pk', proposalPk)
+      .whereNull('post_award_questionary_id');
+
+    return this.get(proposalPk);
   }
 
   async getRequestedTime(

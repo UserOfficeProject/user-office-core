@@ -31,6 +31,7 @@ import { instrumentPickerDefinition } from './questionaryComponents/InstrumentPi
 import { intervalDefinition } from './questionaryComponents/Interval/IntervalDefinition';
 import { multipleChoiceDefinition as multiChoiceDefinition } from './questionaryComponents/MultipleChoice/MultipleChoiceDefinition';
 import { numberInputDefinition } from './questionaryComponents/NumberInput/NumberInputDefinition';
+import { postAwardBasisDefinition } from './questionaryComponents/PostAwardBasis/PostAwardBasisDefinition';
 import { proposalBasisDefinition } from './questionaryComponents/ProposalBasis/ProposalBasisDefinition';
 import { proposalEsiBasisDefinition } from './questionaryComponents/ProposalEsiBasis/ProposalEsiBasisDefinition';
 import { richTextInputDefinition } from './questionaryComponents/RichTextInput/RichTextInputDefinition';
@@ -189,6 +190,7 @@ const registry = [
   instrumentPickerDefinition,
   techniquePickerDefinition,
   technicalReviewBasisDefinition,
+  postAwardBasisDefinition,
   experimentSafetyReviewBasisDefinition,
 ];
 

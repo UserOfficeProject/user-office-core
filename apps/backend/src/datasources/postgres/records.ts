@@ -122,6 +122,7 @@ export interface ProposalRecord {
   readonly submitted_date: Date;
   readonly experiment_sequence: number;
   readonly file_id: string;
+  readonly post_award_questionary_id: number | null;
 }
 export interface ProposalViewRecord {
   readonly proposal_pk: number;
@@ -341,6 +342,7 @@ export interface CallRecord {
   readonly experiment_safety_pdf_template_id: number;
   readonly fap_review_template_id: number;
   readonly technical_review_template_id: number;
+  readonly post_award_template_id: number | null;
   readonly is_active: boolean;
   readonly sort_order: number;
   readonly experiment_workflow_id: number;
@@ -808,7 +810,8 @@ export const createProposalObject = (proposal: ProposalRecord) => {
     proposal.management_decision_submitted,
     proposal.submitted_date,
     proposal.experiment_sequence,
-    proposal.file_id
+    proposal.file_id,
+    proposal.post_award_questionary_id ?? null
   );
 };
 
@@ -1043,7 +1046,8 @@ export const createCallObject = (call: CallRecord) => {
     call.technical_review_template_id,
     call.is_active,
     call.sort_order,
-    call.experiment_workflow_id
+    call.experiment_workflow_id,
+    call.post_award_template_id
   );
 };
 

@@ -12,6 +12,7 @@ import {
   EmbellishmentConfig,
   FapReviewBasisConfig,
   TechnicalReviewBasisConfig,
+  PostAwardBasisConfig,
   FeedbackBasisConfig,
   FileUploadConfig,
   GenericTemplateBasisConfig,
@@ -47,6 +48,7 @@ import { genericTemplateBasisDefinition } from './GenericTemplateBasis';
 import { instrumentPickerDefinition } from './InstrumentPicker';
 import { intervalDefinition } from './Interval';
 import { numberInputDefinition } from './NumberInput';
+import { postAwardBasisDefinition } from './PostAwardBasis';
 import { proposalBasisDefinition } from './ProposalBasis';
 import { proposalEsiBasisDefinition } from './ProposalEsiBasis';
 import { richTextInputDefinition } from './RichTextInput';
@@ -97,23 +99,25 @@ export type QuestionDataTypeConfigMapping<T extends DataType> =
                                     ? FapReviewBasisConfig
                                     : T extends DataType.TECHNICAL_REVIEW_BASIS
                                       ? TechnicalReviewBasisConfig
-                                      : T extends DataType.GENERIC_TEMPLATE_BASIS
-                                        ? GenericTemplateBasisConfig
-                                        : T extends DataType.PROPOSAL_ESI_BASIS
-                                          ? ProposalEsiBasisConfig
-                                          : T extends DataType.SAMPLE_ESI_BASIS
-                                            ? SampleEsiBasisConfig
-                                            : T extends DataType.FEEDBACK_BASIS
-                                              ? FeedbackBasisConfig
-                                              : T extends DataType.DYNAMIC_MULTIPLE_CHOICE
-                                                ? DynamicMultipleChoiceConfig
-                                                : T extends DataType.INSTRUMENT_PICKER
-                                                  ? InstrumentPickerConfig
-                                                  : T extends DataType.TECHNIQUE_PICKER
-                                                    ? TechniquePickerConfig
-                                                    : T extends DataType.DATE_TIME_RANGE
-                                                      ? DateTimeRangeConfig
-                                                      : never;
+                                      : T extends DataType.POST_AWARD_BASIS
+                                        ? PostAwardBasisConfig
+                                        : T extends DataType.GENERIC_TEMPLATE_BASIS
+                                          ? GenericTemplateBasisConfig
+                                          : T extends DataType.PROPOSAL_ESI_BASIS
+                                            ? ProposalEsiBasisConfig
+                                            : T extends DataType.SAMPLE_ESI_BASIS
+                                              ? SampleEsiBasisConfig
+                                              : T extends DataType.FEEDBACK_BASIS
+                                                ? FeedbackBasisConfig
+                                                : T extends DataType.DYNAMIC_MULTIPLE_CHOICE
+                                                  ? DynamicMultipleChoiceConfig
+                                                  : T extends DataType.INSTRUMENT_PICKER
+                                                    ? InstrumentPickerConfig
+                                                    : T extends DataType.TECHNIQUE_PICKER
+                                                      ? TechniquePickerConfig
+                                                      : T extends DataType.DATE_TIME_RANGE
+                                                        ? DateTimeRangeConfig
+                                                        : never;
 export interface Question<T extends DataType> {
   /**
    * The enum value from DataType
@@ -206,6 +210,7 @@ const registry = [
   visitBasisDefinition,
   fapReviewBasisDefinition,
   technicalReviewBasisDefinition,
+  postAwardBasisDefinition,
   instrumentPickerDefinition,
   techniquePickerDefinition,
   experimentSafetyReviewBasisDefinition,

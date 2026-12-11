@@ -11,6 +11,7 @@ import { RoleDataSource } from '../datasources/RoleDataSource';
 import { StatusDataSource } from '../datasources/StatusDataSource';
 import { TagDataSource } from '../datasources/TagDataSource';
 import { VisitDataSource } from '../datasources/VisitDataSource';
+import { ProposalEndStatus } from '../models/Proposal';
 import { Roles } from '../models/Role';
 import { ProposalStatusDefaultShortCodes } from '../models/Status';
 import { UserWithRole, UserJWT } from '../models/User';
@@ -419,5 +420,27 @@ export class ProposalAuthorization {
     }
 
     return false;
+  }
+
+  /**
+   * Post award answers can be edited by user officers at any time, and by
+   * proposal members once the proposal has been accepted.
+   */
+  async hasPostAwardWriteRights(
+    agent: UserWithRole | null,
+    proposal: Proposal
+  ): Promise<boolean> {
+    if (!agent) {
+      return false;
+    }
+
+    if (this.userAuth.isUserOfficer(agent)) {
+      return true;
+    }
+
+    return (
+      proposal.finalStatus === ProposalEndStatus.ACCEPTED &&
+      (await this.isMemberOfProposal(agent, proposal))
+    );
   }
 }

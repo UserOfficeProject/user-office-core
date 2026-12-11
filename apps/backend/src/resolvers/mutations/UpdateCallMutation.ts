@@ -122,6 +122,9 @@ export class UpdateCallInput {
   @Field(() => Int, { nullable: true })
   public technicalReviewTemplateId?: number;
 
+  @Field(() => Int, { nullable: true })
+  public postAwardTemplateId?: number | null;
+
   @Field({ nullable: true })
   public title?: string;
 
