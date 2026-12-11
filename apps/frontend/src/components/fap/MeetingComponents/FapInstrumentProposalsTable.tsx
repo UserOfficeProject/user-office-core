@@ -256,29 +256,32 @@ const FapInstrumentProposalsTable = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fapInstrument.submitted]);
 
-  const sortByRankOrder = (a: FapProposal, b: FapProposal) => {
-    const fapMeetingDecisionA = a.proposal.fapMeetingDecisions?.find(
-      (fmd) => fmd.instrumentId === fapInstrument.id
-    );
-    const fapMeetingDecisionB = b.proposal.fapMeetingDecisions?.find(
-      (fmd) => fmd.instrumentId === fapInstrument.id
-    );
-    if (
-      fapMeetingDecisionA?.rankOrder === fapMeetingDecisionB?.rankOrder ||
-      (!fapMeetingDecisionA?.rankOrder && !fapMeetingDecisionB?.rankOrder)
-    ) {
-      return 0;
-    } else if (!fapMeetingDecisionA?.rankOrder) {
-      return 1;
-    } else if (!fapMeetingDecisionB?.rankOrder) {
-      return -1;
-    } else {
-      return (fapMeetingDecisionA?.rankOrder as number) >
-        (fapMeetingDecisionB?.rankOrder as number)
-        ? 1
-        : -1;
-    }
-  };
+  const sortByRankOrder = useCallback(
+    (a: FapProposal, b: FapProposal) => {
+      const fapMeetingDecisionA = a.proposal.fapMeetingDecisions?.find(
+        (fmd) => fmd.instrumentId === fapInstrument.id
+      );
+      const fapMeetingDecisionB = b.proposal.fapMeetingDecisions?.find(
+        (fmd) => fmd.instrumentId === fapInstrument.id
+      );
+      if (
+        fapMeetingDecisionA?.rankOrder === fapMeetingDecisionB?.rankOrder ||
+        (!fapMeetingDecisionA?.rankOrder && !fapMeetingDecisionB?.rankOrder)
+      ) {
+        return 0;
+      } else if (!fapMeetingDecisionA?.rankOrder) {
+        return 1;
+      } else if (!fapMeetingDecisionB?.rankOrder) {
+        return -1;
+      } else {
+        return (fapMeetingDecisionA?.rankOrder as number) >
+          (fapMeetingDecisionB?.rankOrder as number)
+          ? 1
+          : -1;
+      }
+    },
+    [fapInstrument.id]
+  );
 
   const [sortedProposalsWithAverageScore, setSortedProposalsWithAverageScore] =
     useState<FapProposalWithAverageScoreAndAvailabilityZone[]>([]);
