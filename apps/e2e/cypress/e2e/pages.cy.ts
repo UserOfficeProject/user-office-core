@@ -54,6 +54,7 @@ context('Page tests', () => {
     cy.contains('Configuration Settings').click();
     cy.contains('Pages').click();
     cy.contains('Set user homepage');
+    cy.window().its('tinymce.activeEditor.initialized').should('eq', true);
 
     cy.get('[data-cy="role-filter"]').click();
     cy.get('[role="listbox"]').contains('Default').click();
