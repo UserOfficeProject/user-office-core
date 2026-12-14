@@ -44,6 +44,10 @@ export class AssignProposalsToInstrumentsMutation {
       args
     );
 
+    if (isRejection(res)) {
+      return res;
+    }
+
     const proposalsFaps = await context.queries.fap.getProposalsFaps(
       context.user,
       args.proposalPks
@@ -60,25 +64,24 @@ export class AssignProposalsToInstrumentsMutation {
       }
     );
 
-    // The FAP assignment below is only authorized for user officers, which is
-    // enforced by the instrument assignment above. Do not run it (or mask the
-    // original error) when that assignment failed.
-    if (isRejection(res)) {
-      return res;
-    }
+    const fapInstruments = args.fapInstruments || [];
 
-    const selectedFapInstruments = (args.fapInstruments ?? []).filter(
+    // Instruments the user picked a FAP for.
+    const selectedFapInstruments = fapInstruments.filter(
       (fapInstrument) => fapInstrument.fapId
     );
 
     if (selectedFapInstruments.length) {
+      // NOTE: Instruments left on default are not in selectedFapInstruments and
+      // must keep the FAP they already have, so only replace what was requested.
       const fapResult =
         await context.mutations.fap.assignProposalsToFapsInternal(
           context.user,
           {
             proposalPks: args.proposalPks,
             fapInstruments: selectedFapInstruments,
-          }
+          },
+          true
         );
 
       if (isRejection(fapResult)) {
@@ -86,7 +89,31 @@ export class AssignProposalsToInstrumentsMutation {
       }
     }
 
-    return isRejection(res) ? res : true;
+    // Instruments the user explicitly set to no FAP. Only those assignments are
+    // removed, the instruments left on default keep their FAP.
+    const clearedInstrumentIds = fapInstruments
+      .filter(
+        (fapInstrument) => !fapInstrument.fapId && fapInstrument.instrumentId
+      )
+      .map((fapInstrument) => fapInstrument.instrumentId as number);
+
+    if (clearedInstrumentIds.length) {
+      const removeResult =
+        await context.mutations.fap.removeProposalsFromFapsInternal(
+          context.user,
+          {
+            proposalPks: args.proposalPks,
+            fapIds: [],
+            instrumentIds: clearedInstrumentIds,
+          }
+        );
+
+      if (isRejection(removeResult)) {
+        return removeResult;
+      }
+    }
+
+    return true;
   }
 
   @Mutation(() => Boolean)

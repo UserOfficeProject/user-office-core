@@ -28,6 +28,9 @@ type InstrumentAssignmentValues = {
   [key: `selectedFapIds_${number}`]: number | null;
 };
 
+const DEFAULT_FAP_ID = 0;
+const NO_FAP_ID = -1;
+
 type AssignProposalsToInstrumentsProps = {
   close: () => void;
   assignProposalsToInstruments: (
@@ -37,7 +40,7 @@ type AssignProposalsToInstrumentsProps = {
   callIds: number[];
   instrumentIds: (number | null)[];
   isFapEnabled?: boolean;
-  fapInstruments?: (FapInstrument | null)[];
+  proposalFapInstruments?: (FapInstrument | null)[][];
 };
 
 const AssignProposalsToInstruments = ({
@@ -46,7 +49,7 @@ const AssignProposalsToInstruments = ({
   callIds,
   instrumentIds,
   isFapEnabled,
-  fapInstruments,
+  proposalFapInstruments,
 }: AssignProposalsToInstrumentsProps) => {
   const { t } = useTranslation();
   const { currentRole } = useContext(UserContext);
@@ -62,17 +65,52 @@ const AssignProposalsToInstruments = ({
 
   const uniqueInstrumentIds = getUniqueArray(instrumentIds);
 
-  // Prefill the FAP of each already assigned instrument, so the user can
-  // keep it as-is or change it in the same step.
+  // The selected proposals can have a different FAP on the same instrument, so
+  // collect them all per instrument to describe what the default keeps.
+  const fapIdsByInstrument = new Map<number, number[]>();
+
+  (proposalFapInstruments || []).forEach((proposalFapInstrument) =>
+    proposalFapInstrument.forEach((fapInstrument) => {
+      const fapId = fapInstrument?.fapId;
+      const instrumentId = fapInstrument?.instrumentId;
+
+      if (!fapId || !instrumentId) {
+        return;
+      }
+
+      const currentFapIds = fapIdsByInstrument.get(instrumentId) || [];
+
+      if (!currentFapIds.includes(fapId)) {
+        currentFapIds.push(fapId);
+        fapIdsByInstrument.set(instrumentId, currentFapIds);
+      }
+    })
+  );
+
+  // Names of the FAPs that are kept when nothing is chosen. The list is capped
+  // to keep the option readable when many proposals are selected.
+  const getKeptFapNames = (instrumentId: number) => {
+    const fapCodes = (fapIdsByInstrument.get(instrumentId) || [])
+      .map((fapId) => faps.find((fap) => fap.id === fapId)?.code)
+      .filter((code): code is string => !!code);
+
+    if (!fapCodes.length) {
+      return '';
+    }
+
+    const shownFapCodes = fapCodes.slice(0, 2).join(', ');
+
+    return ` (${fapCodes.length > 2 ? `${shownFapCodes} +${fapCodes.length - 2}` : shownFapCodes})`;
+  };
+
+  // Every instrument starts on default: nothing is changed unless a FAP is
+  // picked or the user chooses to remove one.
   const initialValues: InstrumentAssignmentValues = {
     selectedInstrumentIds: uniqueInstrumentIds || null,
   };
 
   (uniqueInstrumentIds || []).forEach((instrumentId) => {
-    initialValues[`selectedFapIds_${instrumentId}`] =
-      fapInstruments?.find(
-        (fapInstrument) => fapInstrument?.instrumentId === instrumentId
-      )?.fapId || null;
+    initialValues[`selectedFapIds_${instrumentId}`] = DEFAULT_FAP_ID;
   });
 
   return (
@@ -92,10 +130,19 @@ const AssignProposalsToInstruments = ({
           );
 
           const selectedFapInstruments: FapInstrumentInput[] = isFapEnabled
-            ? selectedInstrumentIds.map((instrumentId) => ({
-                instrumentId: instrumentId,
-                fapId: values[`selectedFapIds_${instrumentId}`] ?? null,
-              }))
+            ? selectedInstrumentIds
+                .map((instrumentId) => ({
+                  instrumentId: instrumentId,
+                  selectedFapId: values[`selectedFapIds_${instrumentId}`],
+                }))
+                .filter(
+                  ({ selectedFapId }) =>
+                    !!selectedFapId && selectedFapId !== DEFAULT_FAP_ID
+                )
+                .map(({ instrumentId, selectedFapId }) => ({
+                  instrumentId: instrumentId,
+                  fapId: selectedFapId === NO_FAP_ID ? null : selectedFapId,
+                }))
             : [];
 
           await assignProposalsToInstruments(
@@ -148,12 +195,22 @@ const AssignProposalsToInstruments = ({
                       <Grid size={12} key={instrumentId}>
                         <FormikUIAutocomplete
                           name={`selectedFapIds_${instrumentId}`}
-                          label={`Select ${t('FAP')} (optional)`}
+                          label={`Select ${t('FAP')}`}
                           loading={loadingFaps}
-                          items={faps.map((fap) => ({
-                            value: fap.id,
-                            text: fap.code,
-                          }))}
+                          items={[
+                            {
+                              value: DEFAULT_FAP_ID,
+                              text: `Default${instrumentId ? getKeptFapNames(instrumentId) : ''}`,
+                            },
+                            {
+                              value: NO_FAP_ID,
+                              text: `No ${t('fap')} assigned`,
+                            },
+                            ...faps.map((fap) => ({
+                              value: fap.id,
+                              text: fap.code,
+                            })),
+                          ]}
                           InputProps={{
                             startAdornment: (
                               <InputAdornment position="start">
@@ -171,14 +228,6 @@ const AssignProposalsToInstruments = ({
                 )}
             </Grid>
 
-            {isFapEnabled && !!values.selectedInstrumentIds?.length && (
-              <Alert severity="info">
-                {`Leaving the ${t('fap')} selection empty keeps the ${t('fap')}
-                currently assigned to the instrument (or the ${t('fap')} configured
-                on the call).`}
-              </Alert>
-            )}
-
             <Alert severity="error" data-cy="remove-instrument-alert">
               {`Removing instruments from proposals with `}
               <strong>{'technical reviews'}</strong>
@@ -190,15 +239,19 @@ const AssignProposalsToInstruments = ({
               <strong>{`This action is irreversible.`}</strong>
             </Alert>
 
-            {!values.selectedInstrumentIds?.length && (
-              <Alert severity="warning" data-cy="remove-instrument-alert">
-                {`Be aware that leaving ${i18n.format(
-                  t('instrument'),
-                  'lowercase'
-                )} selection empty will remove
-                assigned instrument from proposal/s.`}
-              </Alert>
-            )}
+            {isFapEnabled &&
+              (values.selectedInstrumentIds || []).some(
+                (instrumentId) =>
+                  instrumentId !== null &&
+                  values[`selectedFapIds_${instrumentId}`] === NO_FAP_ID &&
+                  !!fapIdsByInstrument.get(instrumentId)?.length
+              ) && (
+                <Alert severity="error" data-cy="remove-fap-alert">
+                  {`Selecting no ${t('fap')} removes the ${t('fap')} from the selected proposal/s and permanently deletes the ${t('fap')} reviews of it. `}
+                  <strong>{'This action is irreversible.'}</strong>
+                </Alert>
+              )}
+
             <Button
               type="submit"
               fullWidth

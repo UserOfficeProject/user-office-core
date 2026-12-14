@@ -834,7 +834,10 @@ export default class PostgresFapDataSource implements FapDataSource {
     throw new GraphQLError(`Fap not found ${args.fapId}`);
   }
 
-  async assignProposalsToFaps(dataToInsert: AssignProposalsToFapsInput[]) {
+  async assignProposalsToFaps(
+    dataToInsert: AssignProposalsToFapsInput[],
+    onlyRequestedInstruments?: boolean
+  ) {
     const proposalPks = dataToInsert.map((data) => data.proposal_pk);
 
     const proposalFapPairs: FapProposalRecord[] = await database.transaction(
@@ -879,10 +882,28 @@ export default class PostgresFapDataSource implements FapDataSource {
             };
           });
 
-          await database('fap_proposals')
-            .del()
-            .whereIn('proposal_pk', proposalPks)
-            .transacting(trx);
+          if (onlyRequestedInstruments) {
+            await database('fap_proposals')
+              .del()
+              .whereIn(
+                ['proposal_pk', 'instrument_id'],
+                dataToInsert.map((data) => [
+                  data.proposal_pk,
+                  data.instrument_id,
+                ])
+              )
+              .orWhere((query) => {
+                query
+                  .whereIn('proposal_pk', proposalPks)
+                  .whereNull('instrument_id');
+              })
+              .transacting(trx);
+          } else {
+            await database('fap_proposals')
+              .del()
+              .whereIn('proposal_pk', proposalPks)
+              .transacting(trx);
+          }
 
           const result = await database('fap_proposals')
             .insert(rowsToInsert)

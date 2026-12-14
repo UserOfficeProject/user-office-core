@@ -47,10 +47,11 @@ BEGIN
                 JOIN proposals p ON p.proposal_pk = fp.proposal_pk
                 JOIN technical_review tr ON tr.proposal_pk = p.proposal_pk
                     AND tr.instrument_id = fp.instrument_id
-                LEFT JOIN fap_meeting_decisions fmd ON fmd.proposal_pk = p.proposal_pk
                 JOIN call_has_instruments chi ON chi.instrument_id = fp.instrument_id
                     AND chi.call_id = c.call_id
                 JOIN instruments i ON i.instrument_id = chi.instrument_id
+                LEFT JOIN fap_meeting_decisions fmd ON fmd.proposal_pk = p.proposal_pk
+                    AND fmd.instrument_id = i.instrument_id
                 LEFT JOIN workflow_has_statuses whs ON whs.workflow_status_id = p.workflow_status_id
                 WHERE whs.status_id <> 'EXPIRED'
                 AND whs.status_id <> 'DRAFT'
