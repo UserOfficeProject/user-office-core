@@ -33,21 +33,24 @@ export function QuestionaryComponentDateTimeRangePicker(
 
   const isError = !!errors[id];
   const theme = useTheme();
-  const { values, setFieldValue } = useFormikContext<{
-    startEndDate: { from: string; to: string };
-  }>();
+  // Each question needs its own field, otherwise every date time range
+  // question on the same step would share (and save) the same value.
+  const fieldName = `${id}_startEndDate`;
+  const { values, setFieldValue } =
+    useFormikContext<Record<string, { from: string; to: string }>>();
+  const startEndDate = values[fieldName];
 
   // Writes dateTimeRange to db after the user selects it.
   useEffect(() => {
-    onComplete({ dateTimeRanges: [values.startEndDate] });
-  }, [values.startEndDate]);
+    onComplete({ dateTimeRanges: [startEndDate] });
+  }, [startEndDate]);
 
   // Sets the UI from the db on page load.
   useEffect(() => {
     const dateTimeRange = answer?.value?.dateTimeRanges?.[0];
 
     if (dateTimeRange) {
-      setFieldValue('startEndDate', {
+      setFieldValue(fieldName, {
         from: DateTime.fromISO(dateTimeRange.from),
         to: DateTime.fromISO(dateTimeRange.to),
       });
@@ -68,7 +71,7 @@ export function QuestionaryComponentDateTimeRangePicker(
 
       <LocalizationProvider dateAdapter={DateAdapter}>
         <Field
-          name="startEndDate"
+          name={fieldName}
           label={`Start and End date (${timezone})`}
           id="start-end-call-input"
           format={dateTimeFormat}
