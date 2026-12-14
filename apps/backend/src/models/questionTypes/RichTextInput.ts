@@ -6,6 +6,7 @@ import {
   ConfigBase,
   RichTextInputConfig,
 } from '../../resolvers/types/FieldConfig';
+import { stripHtml } from '../../utils/stringStripHtml';
 import { DataType, QuestionTemplateRelation } from '../Template';
 import { Question } from './QuestionRegistry';
 
@@ -80,6 +81,15 @@ export const sanitizerConfigWithImages: IOptions = {
 
 export const richTextInputDefinition: Question<DataType.RICH_TEXT_INPUT> = {
   dataType: DataType.RICH_TEXT_INPUT,
+  getAnswerAsText: async ({ value }) => {
+    if (!value) {
+      return null;
+    }
+
+    const text = stripHtml(String(value)).trim();
+
+    return text === '' ? null : text;
+  },
   validate: (field: QuestionTemplateRelation, value: any) => {
     if (field.question.dataType !== DataType.RICH_TEXT_INPUT) {
       throw new GraphQLError('DataType should be RICH_TEXT_INPUT');

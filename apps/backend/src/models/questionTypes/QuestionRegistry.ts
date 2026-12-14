@@ -32,6 +32,7 @@ import {
   ExperimentSafetyReviewBasisConfig,
   DateTimeRangeConfig,
 } from '../../resolvers/types/FieldConfig';
+import { Answer } from '../Questionary';
 import { DataType, QuestionTemplateRelation } from '../Template';
 import { booleanDefinition } from './Boolean';
 import { dateDefinition } from './Date';
@@ -149,6 +150,11 @@ export interface Question<T extends DataType> {
   readonly getDefaultAnswer: (field: QuestionTemplateRelation) => any;
 
   /**
+   * Returns the answer as human readable text, or null when there is nothing to show
+   */
+  readonly getAnswerAsText?: (answer: Answer) => Promise<string | null>;
+
+  /**
    * Function to transform the value before storing in the database.
    * Good for sanitizing, or adjusting the format of the answer
    */
@@ -256,6 +262,16 @@ export function getDefaultAnswerValue(
   );
 
   return definition.getDefaultAnswer(questionTemplateRelation);
+}
+
+export async function getAnswerAsText(answer: Answer): Promise<string | null> {
+  const definition = getQuestionDefinition(answer.question.dataType);
+
+  if (!definition.getAnswerAsText) {
+    return null;
+  }
+
+  return definition.getAnswerAsText(answer);
 }
 
 export async function getTransformedConfigData<T extends DataType>(

@@ -4,7 +4,9 @@ import { GraphQLError } from 'graphql';
 import { container } from 'tsyringe';
 import * as Yup from 'yup';
 
+import { Question } from './QuestionRegistry';
 import { Tokens } from '../../config/Tokens';
+import { CallDataSource } from '../../datasources/CallDataSource';
 import { InstrumentDataSource } from '../../datasources/InstrumentDataSource';
 import { ProposalDataSource } from '../../datasources/ProposalDataSource';
 import FapMutations from '../../mutations/FapMutations';
@@ -12,7 +14,6 @@ import InstrumentMutations from '../../mutations/InstrumentMutations';
 import { InstrumentPickerConfig } from '../../resolvers/types/FieldConfig';
 import { QuestionFilterCompareOperator } from '../Questionary';
 import { DataType, QuestionTemplateRelation } from '../Template';
-import { Question } from './QuestionRegistry';
 
 export class InstrumentOptionClass {
   constructor(
@@ -21,9 +22,58 @@ export class InstrumentOptionClass {
   ) {}
 }
 
+type InstrumentSelection = { instrumentId: string; timeRequested?: number };
+
+const getSelectedInstruments = (
+  value: InstrumentSelection | InstrumentSelection[] | null | undefined
+): InstrumentSelection[] => {
+  if (Array.isArray(value)) {
+    return value;
+  }
+
+  return value?.instrumentId ? [value] : [];
+};
+
 export const instrumentPickerDefinition: Question<DataType.INSTRUMENT_PICKER> =
   {
     dataType: DataType.INSTRUMENT_PICKER,
+    getAnswerAsText: async ({ answerId, value, config }) => {
+      const selections = getSelectedInstruments(value);
+      const instrumentIds = selections.map((selection) =>
+        Number(selection.instrumentId)
+      );
+      if (instrumentIds.length === 0) {
+        return null;
+      }
+
+      const instrumentDataSource = container.resolve<InstrumentDataSource>(
+        Tokens.InstrumentDataSource
+      );
+      const instruments =
+        await instrumentDataSource.getInstrumentsByIds(instrumentIds);
+      if (instruments.length === 0) {
+        return null;
+      }
+
+      const call =
+        (config as InstrumentPickerConfig).requestTime && answerId !== null
+          ? await container
+              .resolve<CallDataSource>(Tokens.CallDataSource)
+              .getCallByAnswerIdProposal(answerId)
+          : null;
+
+      return instruments
+        .map((instrument) => {
+          const selection = selections.find(
+            (s) => Number(s.instrumentId) === instrument.id
+          );
+
+          return call && selection?.timeRequested !== undefined
+            ? `${instrument.name} (${selection.timeRequested} ${call.allocationTimeUnit})`
+            : instrument.name;
+        })
+        .join(', ');
+    },
     validate: (field: QuestionTemplateRelation, value: string[]) => {
       if (field.question.dataType !== DataType.INSTRUMENT_PICKER) {
         throw new GraphQLError('DataType should be INSTRUMENT_PICKER');

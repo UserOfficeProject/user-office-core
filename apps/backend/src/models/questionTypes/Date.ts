@@ -5,11 +5,25 @@ import { DateTime } from 'luxon';
 
 import { DateConfig } from '../../resolvers/types/FieldConfig';
 import { QuestionFilterCompareOperator } from '../Questionary';
+import { SettingsId } from '../Settings';
 import { DataType, QuestionTemplateRelation } from '../Template';
 import { Question } from './QuestionRegistry';
+import { formatAnswerDate } from './utils/formatAnswerDate';
 
 export const dateDefinition: Question<DataType.DATE> = {
   dataType: DataType.DATE,
+  getAnswerAsText: async ({ value, config }) => {
+    if (!value) {
+      return null;
+    }
+
+    return formatAnswerDate(
+      value,
+      (config as DateConfig).includeTime
+        ? SettingsId.DATE_TIME_FORMAT
+        : SettingsId.DATE_FORMAT
+    );
+  },
   validate: (field: QuestionTemplateRelation, value: Date | null) => {
     if (field.question.dataType !== DataType.DATE) {
       throw new GraphQLError('DataType should be DATE');

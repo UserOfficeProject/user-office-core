@@ -9,6 +9,10 @@ import { Question } from './QuestionRegistry';
 
 export const textInputDefinition: Question<DataType.TEXT_INPUT> = {
   dataType: DataType.TEXT_INPUT,
+  getAnswerAsText: async ({ value }) =>
+    value === null || value === undefined || value === ''
+      ? null
+      : String(value),
   validate: (field: QuestionTemplateRelation, value: any) => {
     if (field.question.dataType !== DataType.TEXT_INPUT) {
       throw new GraphQLError('DataType should be TEXT_INPUT');

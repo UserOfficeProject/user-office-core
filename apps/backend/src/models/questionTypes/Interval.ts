@@ -16,6 +16,19 @@ import { Question } from './QuestionRegistry';
 
 export const intervalDefinition: Question<DataType.INTERVAL> = {
   dataType: DataType.INTERVAL,
+  getAnswerAsText: async ({ value }) => {
+    const isMinAnswered = typeof value?.min === 'number';
+    const isMaxAnswered = typeof value?.max === 'number';
+    if (!isMinAnswered && !isMaxAnswered) {
+      return null;
+    }
+
+    const min = isMinAnswered ? value.min : 'unspecified';
+    const max = isMaxAnswered ? value.max : 'unspecified';
+    const symbol = (value.unit as Unit | null)?.symbol ?? '';
+
+    return `${min} – ${max} ${symbol}`.trim();
+  },
   getDefaultAnswer: (field) => {
     return {
       min: '',

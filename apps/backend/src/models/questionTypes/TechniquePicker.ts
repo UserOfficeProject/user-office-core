@@ -23,6 +23,22 @@ export class TechniqueOptionClass {
 
 export const techniquePickerDefinition: Question<DataType.TECHNIQUE_PICKER> = {
   dataType: DataType.TECHNIQUE_PICKER,
+  getAnswerAsText: async ({ value }) => {
+    if (value === null || value === undefined || value === '') {
+      return null;
+    }
+
+    const techniqueIds = (Array.isArray(value) ? value : [value]).map(Number);
+    const techniqueDataSource = container.resolve<TechniqueDataSource>(
+      Tokens.TechniqueDataSource
+    );
+    const techniques =
+      await techniqueDataSource.getTechniquesByIds(techniqueIds);
+
+    return techniques.length > 0
+      ? techniques.map((technique) => technique.name).join(', ')
+      : null;
+  },
   validate: (field: QuestionTemplateRelation, value: string[]) => {
     if (field.question.dataType !== DataType.TECHNIQUE_PICKER) {
       throw new GraphQLError('DataType should be TECHNIQUE_PICKER');

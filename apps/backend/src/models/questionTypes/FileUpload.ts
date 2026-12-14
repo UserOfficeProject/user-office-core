@@ -10,16 +10,35 @@ import { GuessedFile } from 'magic-bytes.js/dist/model/tree';
 import { createReader } from 'muhammara';
 import { container } from 'tsyringe';
 
+import { Question } from './QuestionRegistry';
+import { Tokens } from '../../config/Tokens';
+import { FileDataSource } from '../../datasources/FileDataSource';
 import FileMutations from '../../mutations/FileMutations';
 import { FileUploadConfig } from '../../resolvers/types/FieldConfig';
 import { QuestionTemplateRelation } from '../../resolvers/types/QuestionTemplateRelation';
 import { QuestionFilterCompareOperator } from '../Questionary';
 import { isRejection } from '../Rejection';
 import { DataType } from '../Template';
-import { Question } from './QuestionRegistry';
 
 export const fileUploadDefinition: Question<DataType.FILE_UPLOAD> = {
   dataType: DataType.FILE_UPLOAD,
+  getAnswerAsText: async ({ value }) => {
+    const fileIds: string[] = Array.isArray(value)
+      ? value.map((file: { id: string }) => file.id).filter(Boolean)
+      : [];
+    if (fileIds.length === 0) {
+      return null;
+    }
+
+    const fileDataSource = container.resolve<FileDataSource>(
+      Tokens.FileDataSource
+    );
+    const files = await fileDataSource.getMetadata(fileIds);
+
+    return files.length > 0
+      ? files.map((file) => file.originalFileName).join(', ')
+      : null;
+  },
   validate: async (field: QuestionTemplateRelation, value: any) => {
     if (!(await fileUploadQuestionValidationSchema(field).isValid(value))) {
       return false;
@@ -100,12 +119,10 @@ export const fileUploadDefinition: Question<DataType.FILE_UPLOAD> = {
       case QuestionFilterCompareOperator.EXISTS:
         if (value === true) {
           return queryBuilder.andWhereRaw(
-            // eslint-disable-next-line quotes
             "jsonb_array_length((answers.answer->>'value')::jsonb) > 0"
           );
         } else {
           return queryBuilder.andWhereRaw(
-            // eslint-disable-next-line quotes
             "jsonb_array_length((answers.answer->>'value')::jsonb) = 0"
           );
         }

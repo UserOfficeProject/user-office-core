@@ -8,6 +8,8 @@ import { Question } from './QuestionRegistry';
 export const dynamicMultipleChoiceDefinition: Question<DataType.DYNAMIC_MULTIPLE_CHOICE> =
   {
     dataType: DataType.DYNAMIC_MULTIPLE_CHOICE,
+    getAnswerAsText: async ({ value }) =>
+      Array.isArray(value) && value.length > 0 ? value.join(', ') : null,
     validate: async (field: QuestionTemplateRelation) => {
       if (field.question.dataType !== DataType.DYNAMIC_MULTIPLE_CHOICE) {
         throw new Error('DataType should be DYNAMIC_MULTIPLE_CHOICE');

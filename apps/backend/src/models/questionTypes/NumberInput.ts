@@ -15,6 +15,16 @@ import { Question } from './QuestionRegistry';
 
 export const numberInputDefinition: Question<DataType.NUMBER_INPUT> = {
   dataType: DataType.NUMBER_INPUT,
+  getAnswerAsText: async ({ value: answerValue }) => {
+    const value = answerValue?.value;
+    if (value === null || value === undefined || value === '') {
+      return null;
+    }
+
+    const symbol = (answerValue.unit as Unit | null)?.symbol;
+
+    return symbol ? `${value} ${symbol}` : `${value}`;
+  },
   getDefaultAnswer: (field) => {
     return {
       value: '',

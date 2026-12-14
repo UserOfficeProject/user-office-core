@@ -10,6 +10,8 @@ import { Question } from './QuestionRegistry';
 export const selectionFromOptionsDefinition: Question<DataType.SELECTION_FROM_OPTIONS> =
   {
     dataType: DataType.SELECTION_FROM_OPTIONS,
+    getAnswerAsText: async ({ value }) =>
+      Array.isArray(value) && value.length > 0 ? value.join(', ') : null,
     validate: (field: QuestionTemplateRelation, value: string[]) => {
       if (field.question.dataType !== DataType.SELECTION_FROM_OPTIONS) {
         throw new GraphQLError('DataType should be SELECTION_FROM_OPTIONS');

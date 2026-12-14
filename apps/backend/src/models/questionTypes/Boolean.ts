@@ -9,6 +9,13 @@ import { Question } from './QuestionRegistry';
 
 export const booleanDefinition: Question<DataType.BOOLEAN> = {
   dataType: DataType.BOOLEAN,
+  getAnswerAsText: async ({ value }) => {
+    if (value === null || value === undefined) {
+      return null;
+    }
+
+    return value === true ? 'Yes' : 'No';
+  },
   validate: (field: QuestionTemplateRelation, value: boolean) => {
     if (field.question.dataType !== DataType.BOOLEAN) {
       throw new GraphQLError('DataType should be BOOLEAN');
