@@ -56,6 +56,23 @@ Ensure the following environment variables are set:
 
 _________________________________________________________________________________________________________
 
+## Experiment safety workflow templates
+
+Experiment safety workflow emails for principal investigators, instrument scientists,
+and experiment safety reviewers support these SparkPost template variables:
+
+| Variable | Value |
+| --- | --- |
+| `{{experiment.experimentId}}` or `{{experimentNumber}}` | Displayed experiment reference |
+| `{{experiment.startsAt}}`, `{{experiment.endsAt}}` | Scheduled start and end as ISO 8601 timestamps in UTC |
+| `{{experiment.status}}` | Experiment status |
+| `{{proposal.proposalId}}`, `{{proposal.title}}` | Displayed proposal reference and title |
+| `{{experimentSafety.experimentSafetyPk}}` | Existing safety record identifier |
+
+These objects omit internal fields such as management comments and database IDs.
+The safety record, experiment, and proposal are required. If the linked experiment
+or proposal cannot be found, the workflow logs the error and does not send the email.
+
 ## SMTP vs SparkPost
 
 ### SMTP

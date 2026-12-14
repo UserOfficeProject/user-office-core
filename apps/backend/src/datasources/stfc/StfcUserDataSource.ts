@@ -154,6 +154,13 @@ export class StfcUserDataSource implements UserDataSource {
     StfcUserDataSource.rolesCacheSecondsToLive
   ).enableStatsLogging('stfcRolesCache');
 
+  async updateOAuthRefreshToken(
+    userId: number,
+    refreshToken: string
+  ): Promise<void> {
+    throw new Error('Method not implemented.');
+  }
+
   private async getStfcBasicPersonByUserNumber(
     userNumber: string,
     searchableOnly?: boolean
