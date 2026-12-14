@@ -150,7 +150,7 @@ const UserManagementTable = ({
 
   const columns: Column<BasicUserDetails>[] = compact
     ? [
-        { title: 'Name', render: (user) => getFullUserName(user) },
+        { title: 'Name', render: (user) => getFullUserName(user, true) },
         { title: 'Institution', field: 'institution' },
       ]
     : [
