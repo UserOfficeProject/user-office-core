@@ -75,7 +75,12 @@ export function QuestionaryComponentDateTimeRangePicker(
         <DayTimeRangePicker
           label={`Start and End date (${timezone})`}
           id="start-end-call-input"
-          field={{ ...formikProps.getFieldProps(fieldName), value: stateValue }}
+          field={{
+            name: fieldName,
+            value: stateValue,
+            onChange: formikProps.handleChange,
+            onBlur: formikProps.handleBlur,
+          }}
           meta={formikProps.getFieldMeta(fieldName)}
           form={{
             ...formikProps,
