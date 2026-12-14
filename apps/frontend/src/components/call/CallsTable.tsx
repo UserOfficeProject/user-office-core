@@ -50,7 +50,7 @@ import CallStatusFilter, {
 import CreateUpdateCall from './CreateUpdateCall';
 
 const DeleteCallMutation = graphql(`
-  mutation DeleteCall($id: Int!) {
+  mutation CallsTable_DeleteCall($id: Int!) {
     deleteCall(id: $id) {
       id
     }

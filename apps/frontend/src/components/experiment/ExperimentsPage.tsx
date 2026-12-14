@@ -23,9 +23,10 @@ import ExperimentFilterBar from './ExperimentFilterBar';
 import ExperimentsTable from './ExperimentsTable';
 
 const ExperimentsPageCallsQuery = graphql(`
-  query ExperimentsPageCalls {
+  query ExperimentsPage_Calls {
     calls {
-      ...CallFilter_Call
+      id
+      shortCode
     }
   }
 `);

@@ -23,7 +23,7 @@ import { ProposalContextType } from './ProposalContainer';
 import { ProposalStatusDefaultShortCodes } from './ProposalsSharedConstants';
 
 const ProposalSummaryCallQuery = graphql(`
-  query ProposalSummaryCall($callId: Int!) {
+  query ProposalSummary_Call($callId: Int!) {
     call(callId: $callId) {
       submissionMessage
       proposalWorkflow {

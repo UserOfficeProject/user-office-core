@@ -6,18 +6,10 @@ import TextField from '@mui/material/TextField';
 import React, { Dispatch } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
-import { graphql } from 'gql';
-import { CallFilter_CallFragment } from 'gql/graphql';
-
-export const CallFilterCallFragment = graphql(`
-  fragment CallFilter_Call on Call {
-    id
-    shortCode
-  }
-`);
+import { Call } from 'gql/graphql';
 
 type CallFilterProps = {
-  calls?: CallFilter_CallFragment[];
+  calls?: Pick<Call, 'id' | 'shortCode'>[];
   isLoading?: boolean;
   onChange?: Dispatch<number>;
   shouldShowAll?: boolean;
