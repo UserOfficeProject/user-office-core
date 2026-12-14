@@ -167,7 +167,9 @@ jobs:
         id: cached-sdk-frontend
         uses: actions/cache@v5
         with:
-          path: apps/frontend/src/generated
+          path: |
+            apps/frontend/src/generated
+            apps/frontend/src/gql
           key: ${{ env.FRONTEND_SDK_KEY }}
 
       - name: Generate frontend SDK
@@ -235,7 +237,9 @@ jobs:
         id: cached-sdk-frontend
         uses: actions/cache@v5
         with:
-          path: apps/frontend/src/generated
+          path: |
+            apps/frontend/src/generated
+            apps/frontend/src/gql
           key: ${{ env.FRONTEND_SDK_KEY }}
           restore-keys: |
             ${{ env.FRONTEND_SDK_KEY }}
@@ -416,7 +420,9 @@ jobs:
         id: cached-sdk-frontend
         uses: actions/cache@v5
         with:
-          path: apps/frontend/src/generated
+          path: |
+            apps/frontend/src/generated
+            apps/frontend/src/gql
           key: ${{ env.FRONTEND_SDK_KEY }}
           restore-keys: |
             ${{ env.FRONTEND_SDK_KEY }}

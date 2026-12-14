@@ -16,6 +16,7 @@
 
 #SDK file
 /src/generated
+/src/gql
 
 # Env files
 .env*

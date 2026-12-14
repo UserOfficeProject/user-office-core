@@ -19,6 +19,7 @@ export default defineConfig([
       'src/serviceWorker.js',
       'src/setupProxy.js',
       'src/generated/sdk.ts',
+      'src/gql',
       'server.js',
     ],
   },
@@ -73,7 +74,7 @@ export default defineConfig([
           pathGroups: [
             {
               pattern:
-                '+(components|context|generated|graphql|hooks|images|models|styles|utils)/**',
+                '+(components|context|generated|gql|graphql|hooks|images|models|styles|utils){,/**}',
               group: 'internal',
               position: 'after',
             },
