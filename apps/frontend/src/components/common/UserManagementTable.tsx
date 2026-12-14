@@ -165,12 +165,11 @@ const UserManagementTable = <T extends BasicUserDetails>({
               resolve();
             }),
         };
-
   const columns: Column<T>[] =
     columnsToShow ??
     (compact
       ? [
-          { title: 'Name', render: (user) => getFullUserName(user) },
+          { title: 'Name', render: (user) => getFullUserName(user, true) },
           { title: 'Institution', field: 'institution' },
         ]
       : [
