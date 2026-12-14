@@ -2193,10 +2193,10 @@ context('Fap reviews tests', () => {
       cy.contains(comment1).should('not.exist');
     });
 
-    it('Fap Reviewer should see legacy FAP proposals page', () => {
+    it('Fap Reviewer should see past FAP proposals page', () => {
       cy.createCall({
         ...updatedCall,
-        shortCode: 'legacy call',
+        shortCode: 'past call',
         esiTemplateId: createdEsiTemplateId,
         proposalWorkflowId: createdWorkflowId,
         faps: [createdFapId],
@@ -2243,7 +2243,7 @@ context('Fap reviews tests', () => {
           cy.updateCall({
             id: createdCallId,
             ...closedCall,
-            shortCode: 'legacy call',
+            shortCode: 'past call',
             proposalWorkflowId: createdWorkflowId,
             esiTemplateId: createdEsiTemplateId,
             faps: [createdFapId],
@@ -2257,7 +2257,7 @@ context('Fap reviews tests', () => {
           cy.contains(firstCreatedProposalId).should('exist');
           cy.contains(createdProposal.proposalId).should('not.exist');
 
-          cy.contains('Legacy Proposals').click();
+          cy.contains('Past Proposals').click();
 
           cy.contains(createdProposal.proposalId).should('exist');
           cy.contains(firstCreatedProposalId).should('not.exist');
