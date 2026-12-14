@@ -3,13 +3,23 @@ import Container from '@mui/material/Container';
 import Grid from '@mui/material/Grid';
 import Typography from '@mui/material/Typography';
 import { Form, Formik, Field } from 'formik';
-import React, { ChangeEvent } from 'react';
+import React, { ChangeEvent, useState } from 'react';
 import * as yup from 'yup';
 
 import FormikUIAutocomplete from 'components/common/FormikUIAutocomplete';
 import CheckboxWithLabel from 'components/common/FormikUICheckboxWithLabel';
-import { Call } from 'generated/sdk';
-import { useCallsData } from 'hooks/call/useCallsData';
+import { graphql } from 'gql';
+import { Call } from 'gql/graphql';
+import { useQuery } from 'hooks/common/useQuery';
+
+const CallSelectModalOnProposalsCloneCallsQuery = graphql(`
+  query CallSelectModalOnProposalsClone_Calls($filter: CallsFilter) {
+    calls(filter: $filter) {
+      id
+      shortCode
+    }
+  }
+`);
 
 const callSelectModalOnProposalsCloneValidationSchema = yup.object().shape({
   selectedCallId: yup.number().required('You must select active call'),
@@ -17,7 +27,7 @@ const callSelectModalOnProposalsCloneValidationSchema = yup.object().shape({
 
 type CallSelectModalOnProposalsCloneProps = {
   close: () => void;
-  cloneProposalsToCall: (call: Call) => Promise<void>;
+  cloneProposalsToCall: (call: Pick<Call, 'id'>) => Promise<void>;
   isUserOfficeView: boolean;
 };
 
@@ -35,7 +45,12 @@ const CallSelectModalOnProposalsClone = ({
     isActive: true,
   };
 
-  const callsData = useCallsData(standardProposalsFilter);
+  const [showAllCalls, setShowAllCalls] = useState(false);
+  const { data: callsData, loading: loadingCalls } = useQuery(
+    CallSelectModalOnProposalsCloneCallsQuery,
+    { filter: showAllCalls ? allProposalsFilter : standardProposalsFilter }
+  );
+  const calls = callsData?.calls ?? [];
 
   return (
     <Container component="main" maxWidth="xs">
@@ -45,7 +60,7 @@ const CallSelectModalOnProposalsClone = ({
           showAllCalls: false,
         }}
         onSubmit={async (values, actions): Promise<void> => {
-          const selectedCall = callsData.calls.find(
+          const selectedCall = calls.find(
             (call) => call.id === values.selectedCallId
           );
 
@@ -79,11 +94,11 @@ const CallSelectModalOnProposalsClone = ({
                 <FormikUIAutocomplete
                   name="selectedCallId"
                   label="Select call"
-                  items={callsData.calls.map((call) => ({
+                  items={calls.map((call) => ({
                     value: call.id,
                     text: call.shortCode,
                   }))}
-                  loading={callsData.loadingCalls}
+                  loading={loadingCalls}
                   required
                   data-cy="call-selection"
                 />
@@ -111,11 +126,7 @@ const CallSelectModalOnProposalsClone = ({
                 }}
                 onChange={(e: ChangeEvent<HTMLInputElement>) => {
                   handleChange(e);
-                  callsData.setCallsFilter(
-                    e.target.checked
-                      ? allProposalsFilter
-                      : standardProposalsFilter
-                  );
+                  setShowAllCalls(e.target.checked);
                 }}
               />
             )}

@@ -153,7 +153,7 @@ const ProposalTable = ({
 
     return readonly;
   };
-  const cloneProposalsToCall = async (call: Call) => {
+  const cloneProposalsToCall = async (call: Pick<Call, 'id'>) => {
     setProposalToClone(null);
 
     if (!call?.id || !proposalToClone) {

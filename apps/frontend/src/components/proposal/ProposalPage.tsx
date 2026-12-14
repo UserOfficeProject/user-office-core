@@ -4,7 +4,8 @@ import { useSearchParams } from 'react-router-dom';
 import { parseInstrumentQuery } from 'components/common/proposalFilters/InstrumentFilter';
 import { parseStatusQuery } from 'components/common/proposalFilters/StatusFilter';
 import { ProposalsFilter, WorkflowType } from 'generated/sdk';
-import { useCallsData } from 'hooks/call/useCallsData';
+import { graphql } from 'gql';
+import { useQuery } from 'hooks/common/useQuery';
 import { useInstrumentsMinimalData } from 'hooks/instrument/useInstrumentsMinimalData';
 import { useStatusesData } from 'hooks/settings/useStatusesData';
 import { StyledContainer, StyledPaper } from 'styles/StyledComponents';
@@ -13,6 +14,16 @@ import ProposalFilterBar, {
   questionaryFilterFromUrlQuery,
 } from './ProposalFilterBar';
 import ProposalTableOfficer from './ProposalTableOfficer';
+
+const ProposalPageCallsQuery = graphql(`
+  query ProposalPage_Calls {
+    calls {
+      id
+      shortCode
+      templateId
+    }
+  }
+`);
 
 export interface ProposalUrlQueryParams extends URLSearchParams {
   call?: string;
@@ -55,7 +66,9 @@ export default function ProposalPage() {
       value,
     }),
   });
-  const { calls, loadingCalls } = useCallsData();
+  const { data: callsData, loading: loadingCalls } = useQuery(
+    ProposalPageCallsQuery
+  );
   const { instruments, loadingInstruments } = useInstrumentsMinimalData();
   const {
     statuses: proposalStatuses,
@@ -66,7 +79,7 @@ export default function ProposalPage() {
     <StyledContainer maxWidth={false}>
       <StyledPaper data-cy="officer-proposals-table">
         <ProposalFilterBar
-          calls={{ data: calls, isLoading: loadingCalls }}
+          calls={{ data: callsData?.calls ?? [], isLoading: loadingCalls }}
           instruments={{
             data: instruments,
             isLoading: loadingInstruments,

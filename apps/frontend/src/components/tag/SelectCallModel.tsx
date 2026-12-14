@@ -11,7 +11,17 @@ import React, { useState } from 'react';
 
 import MaterialTable from 'components/common/MaterialTable';
 import { Call } from 'generated/sdk';
-import { useCallsData } from 'hooks/call/useCallsData';
+import { graphql } from 'gql';
+import { useQuery } from 'hooks/common/useQuery';
+
+const SelectCallModelCallsQuery = graphql(`
+  query SelectCallModel_Calls {
+    calls {
+      id
+      shortCode
+    }
+  }
+`);
 
 export const SelectCallModel = ({
   preSelectedCalls,
@@ -30,7 +40,12 @@ export const SelectCallModel = ({
     Pick<Call, 'id' | 'shortCode'>[]
   >([]);
 
-  const { calls, loadingCalls } = useCallsData();
+  const { data: callsData, loading: loadingCalls } = useQuery(
+    SelectCallModelCallsQuery,
+    undefined,
+    { skip: !open }
+  );
+  const calls = callsData?.calls ?? [];
 
   const onClickHandlerUpdateBtn = () => {
     addCalls(selectedCalls);

@@ -1,11 +1,22 @@
 import Grid from '@mui/material/Grid';
-import React, { useEffect } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 import CallFilter from 'components/common/proposalFilters/CallFilter';
-import { useCallsData } from 'hooks/call/useCallsData';
+import { graphql } from 'gql';
+import { useQuery } from 'hooks/common/useQuery';
 
 import FapMeetingInstrumentsTable from './FapMeetingInstrumentsTable';
+
+const FapMeetingComponentsViewCallsQuery = graphql(`
+  query FapMeetingComponentsView_Calls($fapId: Int!) {
+    calls(filter: { fapIds: [$fapId] }) {
+      id
+      shortCode
+      allocationTimeUnit
+    }
+  }
+`);
 
 type FapMeetingComponentsViewProps = {
   fapId: number;
@@ -16,7 +27,11 @@ const FapMeetingComponentsView = ({
   fapId,
   code,
 }: FapMeetingComponentsViewProps) => {
-  const { loadingCalls, calls } = useCallsData({ fapIds: [fapId] });
+  const { data: callsData, loading: loadingCalls } = useQuery(
+    FapMeetingComponentsViewCallsQuery,
+    { fapId }
+  );
+  const calls = useMemo(() => callsData?.calls ?? [], [callsData]);
 
   const [searchParams, setSearchParams] = useSearchParams();
 

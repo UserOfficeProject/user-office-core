@@ -1,5 +1,5 @@
 import Grid from '@mui/material/Grid';
-import React, { useEffect } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 import CallFilter from 'components/common/proposalFilters/CallFilter';
@@ -7,11 +7,21 @@ import InstrumentFilter, {
   parseInstrumentQuery,
 } from 'components/common/proposalFilters/InstrumentFilter';
 import { Fap } from 'generated/sdk';
-import { useCallsData } from 'hooks/call/useCallsData';
+import { graphql } from 'gql';
+import { useQuery } from 'hooks/common/useQuery';
 import { useFapProposalsData } from 'hooks/fap/useFapProposalsData';
 import { useFapInstruments } from 'hooks/instrument/useFapInstruments';
 
 import FapPastProposalsTable from './FapPastProposalsTable';
+
+const PastFapProposalsCallsQuery = graphql(`
+  query PastFapProposals_Calls($fapId: Int!) {
+    calls(filter: { fapIds: [$fapId], isFapReviewEnded: true }) {
+      id
+      shortCode
+    }
+  }
+`);
 
 type PastFapProposalsProps = {
   /** Id of the Fap we are assigning members to */
@@ -23,10 +33,11 @@ const PastFapProposals = ({
   data: fapData,
   onFapUpdate,
 }: PastFapProposalsProps) => {
-  const { loadingCalls, calls } = useCallsData({
-    fapIds: [fapData.id],
-    isFapReviewEnded: true,
-  });
+  const { data: callsData, loading: loadingCalls } = useQuery(
+    PastFapProposalsCallsQuery,
+    { fapId: fapData.id }
+  );
+  const calls = useMemo(() => callsData?.calls ?? [], [callsData]);
   // NOTE: Default null means load all calls if nothing is selected
   const { loadingInstruments, instruments } = useFapInstruments(
     fapData.id,

@@ -9,11 +9,26 @@ import React, { Fragment, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { UserContext } from 'context/UserContextProvider';
-import { CallsFilter, PaginationSortDirection } from 'generated/sdk';
+import { graphql } from 'gql';
 import { useFormattedDateTime } from 'hooks/admin/useFormattedDateTime';
-import { useCallsData } from 'hooks/call/useCallsData';
+import { useQuery } from 'hooks/common/useQuery';
 import { StyledContainer, StyledPaper } from 'styles/StyledComponents';
 import { timeRemaining } from 'utils/Time';
+
+const ProposalChooseCallCallsQuery = graphql(`
+  query ProposalChooseCall_Calls($filter: CallsFilter) {
+    calls(filter: $filter, sortField: "sort_order", sortDirection: asc) {
+      id
+      shortCode
+      title
+      description
+      cycleComment
+      endCall
+      endCallInternal
+      templateId
+    }
+  }
+`);
 
 const ProposalChooseCall = () => {
   const navigate = useNavigate();
@@ -24,17 +39,14 @@ const ProposalChooseCall = () => {
     const url = `/ProposalCreate/${callId}/${templateId}`;
     navigate(url);
   };
-  function getDashBoardCallFilter(): CallsFilter {
-    return {
+  const { data } = useQuery(ProposalChooseCallCallsQuery, {
+    filter: {
       isActive: true,
       isEnded: false,
       isActiveInternal: isInternalUser,
-    };
-  }
-  const { calls } = useCallsData(getDashBoardCallFilter(), {
-    sortField: 'sort_order',
-    sortDirection: PaginationSortDirection.ASC,
+    },
   });
+  const calls = data?.calls ?? [];
 
   return (
     <StyledContainer>

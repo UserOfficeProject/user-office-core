@@ -53,9 +53,10 @@ import {
   UserRole,
   WorkflowType,
 } from 'generated/sdk';
+import { graphql } from 'gql';
 import { useFormattedDateTime } from 'hooks/admin/useFormattedDateTime';
-import { CallsDataQuantity, useCallsData } from 'hooks/call/useCallsData';
 import { useCheckAccess } from 'hooks/common/useCheckAccess';
+import { useQuery } from 'hooks/common/useQuery';
 import { useInstrumentsMinimalData } from 'hooks/instrument/useInstrumentsMinimalData';
 import { useDownloadXLSXProposal } from 'hooks/proposal/useDownloadXLSXProposal';
 import { ProposalViewData } from 'hooks/proposal/useProposalsCoreData';
@@ -80,6 +81,19 @@ import ProposalScientistComment from './ProposalScientistComment';
 import TechniqueProposalFilterBar from './TechniqueProposalFilterBar';
 import TechniqueProposalNotice from './TechniqueProposalNotice';
 import { useTechniqueProposalInstrumentsData } from './useTechniqueProposalInstrumentsData';
+
+const TechniqueProposalTableCallsQuery = graphql(`
+  query TechniqueProposalTable_Calls($instrumentIds: [Int!]) {
+    calls(
+      filter: { proposalStatus: "QUICK_REVIEW", instrumentIds: $instrumentIds }
+      sortField: "call_id"
+      sortDirection: desc
+    ) {
+      id
+      shortCode
+    }
+  }
+`);
 
 const TechniqueProposalTable = ({ confirm }: { confirm: WithConfirmType }) => {
   const tableRef = React.useRef<MaterialTableCore<ProposalViewData>>(undefined);
@@ -132,20 +146,13 @@ const TechniqueProposalTable = ({ confirm }: { confirm: WithConfirmType }) => {
         )
       : techniques;
 
-  const { calls, loadingCalls, setCallsFilter } = useCallsData(
-    {
-      proposalStatus: 'QUICK_REVIEW',
-      instrumentIds,
-    },
-    {
-      sortField: 'call_id',
-      sortDirection: PaginationSortDirection.DESC,
-    },
-    CallsDataQuantity.MINIMAL,
-    currentRole !== UserRole.USER_OFFICER
-      ? !instrumentIds || instrumentIds.length <= 0
-      : false
+  const isOfficerRole = currentRole === UserRole.USER_OFFICER;
+  const { data: callsData, loading: loadingCalls } = useQuery(
+    TechniqueProposalTableCallsQuery,
+    { instrumentIds: isOfficerRole ? [] : instrumentIds },
+    { skip: !isOfficerRole && instrumentIds.length === 0 }
   );
+  const calls = useMemo(() => callsData?.calls ?? [], [callsData]);
 
   const callId = useMemo(() => {
     const callParam = searchParams.get('call');
@@ -154,18 +161,6 @@ const TechniqueProposalTable = ({ confirm }: { confirm: WithConfirmType }) => {
 
     return null;
   }, [calls, searchParams]);
-
-  useEffect(() => {
-    if (currentRole === UserRole.USER_OFFICER) {
-      return;
-    }
-    if (instrumentIds.length > 0) {
-      setCallsFilter({
-        proposalStatus: 'QUICK_REVIEW',
-        instrumentIds,
-      });
-    }
-  }, [currentRole, instrumentIds, setCallsFilter]);
 
   // Only show instruments in the user's techniques
   const { allInstruments, techniqueInstruments, loadingInstruments } =

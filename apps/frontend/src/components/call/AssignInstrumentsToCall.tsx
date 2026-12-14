@@ -10,15 +10,13 @@ import i18n from 'i18n';
 import { ActionButtonContainer } from 'components/common/ActionButtonContainer';
 import MaterialTable from 'components/common/DenseMaterialTable';
 import { UserContext } from 'context/UserContextProvider';
-import {
-  AssignInstrumentsToCallMutation,
-  Instrument,
-  UserRole,
-} from 'generated/sdk';
+import { Instrument, UserRole } from 'generated/sdk';
+import { graphql } from 'gql';
+import { AssignInstrumentsToCall_AssignMutation } from 'gql/graphql';
+import { useRequestWithFeedback } from 'hooks/common/useRequest';
 import { useFapsData } from 'hooks/fap/useFapsData';
 import { useInstrumentsData } from 'hooks/instrument/useInstrumentsData';
 import { tableIcons } from 'utils/materialIcons';
-import useDataApiWithFeedback from 'utils/useDataApiWithFeedback';
 
 const FapSelectionComponent = ({
   onChange,
@@ -56,12 +54,38 @@ const FapSelectionComponent = ({
   );
 };
 
+const AssignMutation = graphql(`
+  mutation AssignInstrumentsToCall_Assign(
+    $callId: Int!
+    $instrumentFapIds: [InstrumentFapMappingInput!]!
+  ) {
+    assignInstrumentsToCall(
+      assignInstrumentsToCallInput: {
+        callId: $callId
+        instrumentFapIds: $instrumentFapIds
+      }
+    ) {
+      instruments {
+        id
+        name
+        shortCode
+        description
+        availabilityTime
+        fapId
+        fap {
+          code
+        }
+      }
+    }
+  }
+`);
+
 type AssignInstrumentsToCallProps = {
   assignInstrumentsToCall: (
-    instruments: AssignInstrumentsToCallMutation['assignInstrumentsToCall']['instruments']
+    instruments: AssignInstrumentsToCall_AssignMutation['assignInstrumentsToCall']['instruments']
   ) => void;
   callId: number;
-  assignedInstruments?: Instrument[] | null;
+  assignedInstruments?: Pick<Instrument, 'id'>[] | null;
 };
 
 const AssignInstrumentsToCall = ({
@@ -73,7 +97,7 @@ const AssignInstrumentsToCall = ({
   const [selectedInstruments, setSelectedInstruments] = useState<Instrument[]>(
     []
   );
-  const { api, isExecutingCall } = useDataApiWithFeedback();
+  const { request, isExecutingCall } = useRequestWithFeedback();
   const { t } = useTranslation();
 
   const [instrumentFapMapping, setInstrumentFapMapping] = useState<{
@@ -115,15 +139,17 @@ const AssignInstrumentsToCall = ({
   const onAssignButtonClick = async () => {
     // This would cause a uncaught error but there are other examples of this happening in the codebase that only cause a console warning
     try {
-      const response = await api({
-        toastSuccessMessage: t('instrument') + '/s assigned successfully!',
-      }).assignInstrumentsToCall({
-        callId,
-        instrumentFapIds: selectedInstruments.map((instrumentToAssign) => ({
-          instrumentId: instrumentToAssign.id,
-          fapId: instrumentFapMapping[instrumentToAssign.id],
-        })),
-      });
+      const response = await request(
+        AssignMutation,
+        {
+          callId,
+          instrumentFapIds: selectedInstruments.map((instrumentToAssign) => ({
+            instrumentId: instrumentToAssign.id,
+            fapId: instrumentFapMapping[instrumentToAssign.id],
+          })),
+        },
+        { toastSuccessMessage: t('instrument') + '/s assigned successfully!' }
+      );
 
       assignInstrumentsToCall(response.assignInstrumentsToCall.instruments);
     } catch {

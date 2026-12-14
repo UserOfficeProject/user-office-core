@@ -8,49 +8,11 @@ import { ActionButtonContainer } from 'components/common/ActionButtonContainer';
 import MaterialTable from 'components/common/MaterialTable';
 import StyledDialog from 'components/common/StyledDialog';
 import { FapReviewTemplate, Review, TemplateGroupId } from 'generated/sdk';
-import { useFormattedDateTime } from 'hooks/admin/useFormattedDateTime';
-import { useCallsData } from 'hooks/call/useCallsData';
 import { useReviewsData } from 'hooks/review/useReviewsData';
 import { tableIcons } from 'utils/materialIcons';
 
+import TemplateCallsList from './TemplateCallsList';
 import TemplatesTable, { TemplateRowDataType } from './TemplatesTable';
-
-function CallsList(props: { filterTemplateId: number }) {
-  const { calls, loadingCalls } = useCallsData({
-    fapReviewTemplateIds: [props.filterTemplateId],
-  });
-  const { toFormattedDateTime, timezone } = useFormattedDateTime({
-    shouldUseTimeZone: true,
-  });
-
-  const callListColumns = [
-    { title: 'Short Code', field: 'shortCode' },
-    {
-      title: `Start Date(${timezone})`,
-      field: 'startCallFormatted',
-    },
-    {
-      title: `End Date(${timezone})`,
-      field: 'endCallFormatted',
-    },
-  ];
-
-  const callsWithFormattedDates = calls.map((call) => ({
-    ...call,
-    startCallFormatted: toFormattedDateTime(call.startCall),
-    endCallFormatted: toFormattedDateTime(call.endCall),
-  }));
-
-  return (
-    <MaterialTable
-      icons={tableIcons}
-      title="Calls"
-      columns={callListColumns}
-      data={callsWithFormattedDates}
-      isLoading={loadingCalls}
-    />
-  );
-}
 
 function FapReviewsList(props: { filterTemplateId: number }) {
   const { reviewsData, loading } = useReviewsData({
@@ -101,7 +63,9 @@ function CallsModal(props: {
       fullWidth={true}
       title="Calls using the template"
     >
-      <CallsList filterTemplateId={props.templateId as number} />
+      <TemplateCallsList
+        filter={{ fapReviewTemplateIds: [props.templateId as number] }}
+      />
       <ActionButtonContainer>
         <Button variant="text" onClick={() => props.onClose()}>
           Close

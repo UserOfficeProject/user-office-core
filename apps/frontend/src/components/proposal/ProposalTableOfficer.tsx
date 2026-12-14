@@ -799,7 +799,7 @@ const ProposalTableOfficer = ({
     refreshTableData();
   };
 
-  const cloneProposalsToCall = async (call: Call) => {
+  const cloneProposalsToCall = async (call: Pick<Call, 'id'>) => {
     const proposalPks = getSelectedProposalPks();
     if (!call?.id || !proposalPks.length) {
       return;

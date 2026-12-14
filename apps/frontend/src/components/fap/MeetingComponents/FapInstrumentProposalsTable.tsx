@@ -24,11 +24,11 @@ import {
   InstrumentWithAvailabilityTime,
   UserRole,
   FapMeetingDecision,
-  Call,
   Proposal,
   TechnicalReview,
   ProposalPkWithRankOrder,
 } from 'generated/sdk';
+import { Call } from 'gql/graphql';
 import { useCheckAccess } from 'hooks/common/useCheckAccess';
 import { useFapProposalsByInstrument } from 'hooks/fap/useFapProposalsByInstrument';
 import { tableIcons } from 'utils/materialIcons';
@@ -98,7 +98,7 @@ const rootStyles = {
 type FapInstrumentProposalsTableProps = {
   fapInstrument: InstrumentWithAvailabilityTime;
   fapId: number;
-  selectedCall?: Call;
+  selectedCall?: Pick<Call, 'id' | 'allocationTimeUnit'>;
 };
 
 const FapInstrumentProposalsTable = ({
