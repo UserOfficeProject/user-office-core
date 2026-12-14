@@ -46,9 +46,6 @@ export function QuestionaryComponentDateTimeRangePicker(
   const isError = !!errors[id];
   const fieldName = `${id}_startEndDate`;
 
-  // Like the boolean question, the value shown comes from the answer, not from
-  // the questionary step's Formik values, so it survives the step form
-  // reinitialising when another answer changes.
   const [stateValue, setStateValue] = useState<StartEndDate | undefined>(
     getStartEndDate(answer.value)
   );
