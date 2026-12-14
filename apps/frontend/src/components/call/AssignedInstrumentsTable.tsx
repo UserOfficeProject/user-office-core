@@ -9,36 +9,101 @@ import i18n from 'i18n';
 
 import MaterialTable from 'components/common/DenseMaterialTable';
 import { UserContext } from 'context/UserContextProvider';
+import { UserRole } from 'generated/sdk';
+import { graphql } from 'gql';
 import {
+  AssignedInstrumentsTable_UpdateFapMutation,
   Call,
+  Fap,
   InstrumentWithAvailabilityTime,
-  UpdateFapToCallInstrumentMutation,
-  UserRole,
-} from 'generated/sdk';
+} from 'gql/graphql';
+import { useRequestWithFeedback } from 'hooks/common/useRequest';
 import { useFapsData } from 'hooks/fap/useFapsData';
 import { getMax32BitInteger } from 'utils/helperFunctions';
 import { tableIcons } from 'utils/materialIcons';
-import useDataApiWithFeedback from 'utils/useDataApiWithFeedback';
 
 const MAX_32_BIT_INTEGER = getMax32BitInteger();
 
+const RemoveInstrumentMutation = graphql(`
+  mutation AssignedInstrumentsTable_RemoveInstrument(
+    $callId: Int!
+    $instrumentId: Int!
+  ) {
+    removeAssignedInstrumentFromCall(
+      removeAssignedInstrumentFromCallInput: {
+        callId: $callId
+        instrumentId: $instrumentId
+      }
+    ) {
+      id
+    }
+  }
+`);
+
+const SetAvailabilityTimeMutation = graphql(`
+  mutation AssignedInstrumentsTable_SetAvailabilityTime(
+    $callId: Int!
+    $instrumentId: Int!
+    $availabilityTime: Int!
+  ) {
+    setInstrumentAvailabilityTime(
+      callId: $callId
+      instrumentId: $instrumentId
+      availabilityTime: $availabilityTime
+    )
+  }
+`);
+
+const UpdateFapMutation = graphql(`
+  mutation AssignedInstrumentsTable_UpdateFap(
+    $callId: Int!
+    $instrumentId: Int!
+    $fapId: Int
+  ) {
+    updateFapToCallInstrument(
+      updateFapToCallInstrumentInput: {
+        callId: $callId
+        instrumentId: $instrumentId
+        fapId: $fapId
+      }
+    ) {
+      instruments {
+        id
+        name
+        shortCode
+        description
+        availabilityTime
+        fapId
+        fap {
+          code
+        }
+      }
+    }
+  }
+`);
+
+export type AssignedInstrument = Pick<
+  InstrumentWithAvailabilityTime,
+  'id' | 'name' | 'shortCode' | 'description' | 'availabilityTime' | 'fapId'
+> & { fap?: Pick<Fap, 'code'> | null };
+
 type AssignedInstrumentsTableProps = {
-  call: Call;
+  call: Pick<Call, 'id' | 'allocationTimeUnit'> & {
+    instruments: AssignedInstrument[];
+  };
   removeAssignedInstrumentFromCall: (
-    dataUpdate: InstrumentWithAvailabilityTime[],
+    dataUpdate: AssignedInstrument[],
     callId: number
   ) => void;
   setInstrumentAvailabilityTime: (
-    updatedInstruments: InstrumentWithAvailabilityTime[],
+    updatedInstruments: AssignedInstrument[],
     updatingCallId: number
   ) => void;
-  assignInstrumentsToCall: (
-    instruments: InstrumentWithAvailabilityTime[]
-  ) => void;
+  assignInstrumentsToCall: (instruments: AssignedInstrument[]) => void;
 };
 
 const FapSelectionEditComponent = (
-  props: EditComponentProps<InstrumentWithAvailabilityTime> & {
+  props: EditComponentProps<AssignedInstrument> & {
     helperText?: string;
   }
 ) => {
@@ -75,7 +140,7 @@ const FapSelectionEditComponent = (
 };
 
 const AvailabilityTimeEditComponent = (
-  props: EditComponentProps<InstrumentWithAvailabilityTime> & {
+  props: EditComponentProps<AssignedInstrument> & {
     helperText?: string;
   }
 ) => (
@@ -104,10 +169,10 @@ const AssignedInstrumentsTable = ({
   setInstrumentAvailabilityTime,
   assignInstrumentsToCall,
 }: AssignedInstrumentsTableProps) => {
-  const { api } = useDataApiWithFeedback();
+  const { request } = useRequestWithFeedback();
   const { t } = useTranslation();
 
-  const assignmentColumns: Column<InstrumentWithAvailabilityTime>[] = [
+  const assignmentColumns: Column<AssignedInstrument>[] = [
     {
       title: 'Name',
       field: 'name',
@@ -129,7 +194,7 @@ const AssignedInstrumentsTable = ({
       editable: 'onUpdate',
       emptyValue: '-',
       editComponent: FapSelectionEditComponent,
-      render: (rowData: InstrumentWithAvailabilityTime) => {
+      render: (rowData: AssignedInstrument) => {
         return <span>{rowData.fap?.code}</span>;
       },
     },
@@ -142,7 +207,7 @@ const AssignedInstrumentsTable = ({
       editComponent: AvailabilityTimeEditComponent,
       align: 'left',
       validate: (
-        rowData: InstrumentWithAvailabilityTime & {
+        rowData: AssignedInstrument & {
           tableData?: { editing: string };
         }
       ) => {
@@ -181,15 +246,16 @@ const AssignedInstrumentsTable = ({
   ];
 
   const removeAssignedInstrument = async (instrumentId: number) => {
-    await api({
-      toastSuccessMessage:
-        'Assigned ' +
-        i18n.format(t('instrument'), 'lowercase') +
-        ' removed successfully!',
-    }).removeAssignedInstrumentFromCall({
-      callId: call.id,
-      instrumentId,
-    });
+    await request(
+      RemoveInstrumentMutation,
+      { callId: call.id, instrumentId },
+      {
+        toastSuccessMessage:
+          'Assigned ' +
+          i18n.format(t('instrument'), 'lowercase') +
+          ' removed successfully!',
+      }
+    );
 
     const dataUpdate = call.instruments.filter(
       (instrumentItem) => instrumentItem.id !== instrumentId
@@ -201,13 +267,15 @@ const AssignedInstrumentsTable = ({
     id: number;
     availabilityTime: number | string;
   }) => {
-    await api({
-      toastSuccessMessage: 'Availability time set successfully!',
-    }).setInstrumentAvailabilityTime({
-      callId: call.id,
-      instrumentId: instrumentUpdatedData.id,
-      availabilityTime: +instrumentUpdatedData.availabilityTime,
-    });
+    await request(
+      SetAvailabilityTimeMutation,
+      {
+        callId: call.id,
+        instrumentId: instrumentUpdatedData.id,
+        availabilityTime: +instrumentUpdatedData.availabilityTime,
+      },
+      { toastSuccessMessage: 'Availability time set successfully!' }
+    );
 
     const newUpdatedData = call.instruments.map((instrument) => ({
       ...instrument,
@@ -221,20 +289,19 @@ const AssignedInstrumentsTable = ({
   };
 
   const updateFapToCallInstrument = async (
-    instrumentUpdatedData: InstrumentWithAvailabilityTime
+    instrumentUpdatedData: AssignedInstrument
   ) => {
-    const response = await api({
-      toastSuccessMessage: 'Fap updated successfully!',
-    }).updateFapToCallInstrument({
-      callId: call.id,
-      instrumentId: instrumentUpdatedData.id,
-      fapId: instrumentUpdatedData.fapId,
-    });
-
-    assignInstrumentsToCall(
-      response.updateFapToCallInstrument
-        .instruments as InstrumentWithAvailabilityTime[]
+    const response = await request(
+      UpdateFapMutation,
+      {
+        callId: call.id,
+        instrumentId: instrumentUpdatedData.id,
+        fapId: instrumentUpdatedData.fapId,
+      },
+      { toastSuccessMessage: 'Fap updated successfully!' }
     );
+
+    assignInstrumentsToCall(response.updateFapToCallInstrument.instruments);
 
     return response;
   };
@@ -264,7 +331,7 @@ const AssignedInstrumentsTable = ({
           data={call.instruments}
           editable={{
             onRowDelete: (
-              rowAssignmentsData: InstrumentWithAvailabilityTime
+              rowAssignmentsData: AssignedInstrument
             ): Promise<void> => removeAssignedInstrument(rowAssignmentsData.id),
             onRowUpdate: (instrumentUpdatedData) => {
               const selectedInstrument = call.instruments.find(
@@ -291,7 +358,7 @@ const AssignedInstrumentsTable = ({
               );
 
               const fapUpdatePromise =
-                new Promise<UpdateFapToCallInstrumentMutation>(
+                new Promise<AssignedInstrumentsTable_UpdateFapMutation>(
                   (resolve, reject) => {
                     if (
                       instrumentUpdatedData &&
@@ -313,8 +380,7 @@ const AssignedInstrumentsTable = ({
                 fapUpdatePromise,
               ]).then((values) => {
                 assignInstrumentsToCall(
-                  values[1].updateFapToCallInstrument
-                    .instruments as InstrumentWithAvailabilityTime[]
+                  values[1].updateFapToCallInstrument.instruments
                 );
               });
             },

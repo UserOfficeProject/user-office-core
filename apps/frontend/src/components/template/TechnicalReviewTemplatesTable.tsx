@@ -12,49 +12,11 @@ import {
   TechnicalReviewTemplate,
   TemplateGroupId,
 } from 'generated/sdk';
-import { useFormattedDateTime } from 'hooks/admin/useFormattedDateTime';
-import { useCallsData } from 'hooks/call/useCallsData';
 import { useTechnicalReviewsData } from 'hooks/technicalReview/useTechnicalReviewsData';
 import { tableIcons } from 'utils/materialIcons';
 
+import TemplateCallsList from './TemplateCallsList';
 import TemplatesTable, { TemplateRowDataType } from './TemplatesTable';
-
-function CallsList(props: { filterTemplateId: number }) {
-  const { calls, loadingCalls } = useCallsData({
-    technicalReviewTemplateIds: [props.filterTemplateId],
-  });
-  const { toFormattedDateTime, timezone } = useFormattedDateTime({
-    shouldUseTimeZone: true,
-  });
-
-  const callListColumns = [
-    { title: 'Short Code', field: 'shortCode' },
-    {
-      title: `Start Date(${timezone})`,
-      field: 'startCallFormatted',
-    },
-    {
-      title: `End Date(${timezone})`,
-      field: 'endCallFormatted',
-    },
-  ];
-
-  const callsWithFormattedDates = calls.map((call) => ({
-    ...call,
-    startCallFormatted: toFormattedDateTime(call.startCall),
-    endCallFormatted: toFormattedDateTime(call.endCall),
-  }));
-
-  return (
-    <MaterialTable
-      icons={tableIcons}
-      title="Calls"
-      columns={callListColumns}
-      data={callsWithFormattedDates}
-      isLoading={loadingCalls}
-    />
-  );
-}
 
 function TechnicalReviewsList(props: { filterTemplateId: number }) {
   const { technicalReviewsData, loading } = useTechnicalReviewsData({
@@ -103,7 +65,9 @@ function CallsModal(props: {
       fullWidth={true}
       title="Calls using the template"
     >
-      <CallsList filterTemplateId={props.templateId as number} />
+      <TemplateCallsList
+        filter={{ technicalReviewTemplateIds: [props.templateId as number] }}
+      />
       <ActionButtonContainer>
         <Button variant="text" onClick={() => props.onClose()}>
           Close

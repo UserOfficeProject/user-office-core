@@ -18,7 +18,8 @@ import TextField from 'components/common/FormikUITextField';
 import CallFilter from 'components/common/proposalFilters/CallFilter';
 import StyledDialog from 'components/common/StyledDialog';
 import { Maybe, SampleStatus } from 'generated/sdk';
-import { useCallsData } from 'hooks/call/useCallsData';
+import { graphql } from 'gql';
+import { useQuery } from 'hooks/common/useQuery';
 import { useDownloadPDFSample } from 'hooks/sample/useDownloadPDFSample';
 import { SampleWithProposalData } from 'models/questionary/sample/SampleWithProposalData';
 import { StyledContainer, StyledPaper } from 'styles/StyledComponents';
@@ -26,6 +27,15 @@ import useDataApiWithFeedback from 'utils/useDataApiWithFeedback';
 
 import SampleDetails from './SampleDetails';
 import SamplesTable from './SamplesTable';
+
+const ExperimentSafetyReviewPageCallsQuery = graphql(`
+  query ExperimentSafetyReviewPage_Calls {
+    calls(filter: { isActive: true }) {
+      id
+      shortCode
+    }
+  }
+`);
 
 function ExperimentSafetyReviewDialog(props: {
   sample: SampleWithProposalData;
@@ -181,7 +191,9 @@ const columns = [
 
 function ExperimentSafetyReviewPage() {
   const { api, isExecutingCall } = useDataApiWithFeedback();
-  const { calls, loadingCalls } = useCallsData({ isActive: true });
+  const { data: callsData, loading: loadingCalls } = useQuery(
+    ExperimentSafetyReviewPageCallsQuery
+  );
   const [searchParam] = useSearchParams();
   const call = searchParam.get('call');
 
@@ -264,7 +276,7 @@ function ExperimentSafetyReviewPage() {
             >
               <CallFilter
                 callId={selectedCallId}
-                calls={calls}
+                calls={callsData?.calls ?? []}
                 isLoading={loadingCalls}
                 onChange={(callId) => {
                   setSelectedCallId(callId);

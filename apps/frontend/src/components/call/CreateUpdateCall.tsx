@@ -7,30 +7,88 @@ import { DateTime } from 'luxon';
 import React from 'react';
 
 import { Wizard, WizardStep } from 'components/common/MultistepWizard';
+import UOLoader from 'components/common/UOLoader';
 import {
-  Call,
   AllocationTimeUnits,
-  UpdateCallInput,
   TemplateGroupId,
-  CreateCallInput,
   WorkflowType,
 } from 'generated/sdk';
+import { graphql } from 'gql';
+import {
+  CreateCallInput,
+  CreateUpdateCall_CallQuery,
+  UpdateCallInput,
+} from 'gql/graphql';
 import { useFormattedDateTime } from 'hooks/admin/useFormattedDateTime';
 import { useActiveTemplates } from 'hooks/call/useCallTemplates';
+import { useQuery } from 'hooks/common/useQuery';
+import { useRequestWithFeedback } from 'hooks/common/useRequest';
 import { useWorkflowsData } from 'hooks/settings/useWorkflowsData';
-import useDataApiWithFeedback from 'utils/useDataApiWithFeedback';
 
 import CallGeneralInfo from './CallGeneralInfo';
 import CallNotificationAndCycleInfo from './CallNotificationAndCycleInfo';
 import CallReviewsInfo from './CallReviewsInfo';
 
-type CreateUpdateCallProps = {
-  close: (call: Call | null) => void;
-  call: Call | null;
+const CreateUpdateCallQuery = graphql(`
+  query CreateUpdateCall_Call($callId: Int!) {
+    call(callId: $callId) {
+      id
+      shortCode
+      title
+      description
+      startCall
+      endCall
+      endCallInternal
+      startReview
+      endReview
+      startFapReview
+      endFapReview
+      startNotify
+      endNotify
+      startCycle
+      endCycle
+      cycleComment
+      submissionMessage
+      referenceNumberFormat
+      allocationTimeUnit
+      proposalWorkflowId
+      experimentWorkflowId
+      templateId
+      esiTemplateId
+      proposalPdfTemplateId
+      experimentSafetyPdfTemplateId
+      fapReviewTemplateId
+      technicalReviewTemplateId
+      faps {
+        id
+      }
+    }
+  }
+`);
+
+const CreateCallMutation = graphql(`
+  mutation CreateUpdateCall_CreateCall($input: CreateCallInput!) {
+    createCall(createCallInput: $input) {
+      id
+    }
+  }
+`);
+
+const UpdateCallMutation = graphql(`
+  mutation CreateUpdateCall_UpdateCall($input: UpdateCallInput!) {
+    updateCall(updateCallInput: $input) {
+      id
+    }
+  }
+`);
+
+type CallFormProps = {
+  call: CreateUpdateCall_CallQuery['call'];
+  close: (saved: boolean) => void;
 };
 
-const CreateUpdateCall = ({ call, close }: CreateUpdateCallProps) => {
-  const { api } = useDataApiWithFeedback();
+const CallForm = ({ call, close }: CallFormProps) => {
+  const { request } = useRequestWithFeedback();
   const { timezone } = useFormattedDateTime();
 
   const { templates: proposalTemplates, refreshTemplates: reloadProposal } =
@@ -148,7 +206,6 @@ const CreateUpdateCall = ({ call, close }: CreateUpdateCallProps) => {
         proposalWorkflowId: null,
         templateId: null,
         esiTemplateId: null,
-        pdfTemplateId: null,
         fapReviewTemplateId: null,
         technicalReviewTemplateId: null,
         allocationTimeUnit: AllocationTimeUnits.DAY,
@@ -165,27 +222,26 @@ const CreateUpdateCall = ({ call, close }: CreateUpdateCallProps) => {
       </Typography>
       <Wizard
         initialValues={initialValues}
-        onSubmit={async (values) => {
+        onSubmit={async ({ startEndDate, ...values }) => {
+          const input = {
+            ...values,
+            startCall: startEndDate.from,
+            endCall: startEndDate.to,
+          };
           if (call) {
-            const { updateCall } = await api({
-              toastSuccessMessage: 'Call updated successfully!',
-            }).updateCall({
-              ...(values as UpdateCallInput),
-              startCall: values.startEndDate.from,
-              endCall: values.startEndDate.to,
-            });
-            close(updateCall as Call);
+            await request(
+              UpdateCallMutation,
+              { input: { ...input, id: call.id } as UpdateCallInput },
+              { toastSuccessMessage: 'Call updated successfully!' }
+            );
           } else {
-            const { createCall } = await api({
-              toastSuccessMessage: 'Call created successfully!',
-            }).createCall({
-              ...(values as CreateCallInput),
-              startCall: values.startEndDate.from,
-              endCall: values.startEndDate.to,
-            });
-
-            close(createCall as Call);
+            await request(
+              CreateCallMutation,
+              { input: input as CreateCallInput },
+              { toastSuccessMessage: 'Call created successfully!' }
+            );
           }
+          close(true);
         }}
         shouldCreate={!call}
       >
@@ -244,6 +300,25 @@ const CreateUpdateCall = ({ call, close }: CreateUpdateCallProps) => {
       </Wizard>
     </>
   );
+};
+
+type CreateUpdateCallProps = {
+  callId: number | null;
+  close: (saved: boolean) => void;
+};
+
+const CreateUpdateCall = ({ callId, close }: CreateUpdateCallProps) => {
+  const { data, loading } = useQuery(
+    CreateUpdateCallQuery,
+    { callId: callId ?? 0 },
+    { skip: callId === null }
+  );
+
+  if (loading) {
+    return <UOLoader />;
+  }
+
+  return <CallForm call={data?.call ?? null} close={close} />;
 };
 
 export default CreateUpdateCall;

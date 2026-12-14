@@ -11,7 +11,13 @@ import Grid from '@mui/material/Grid';
 import Paper from '@mui/material/Paper';
 import Switch from '@mui/material/Switch';
 import Typography from '@mui/material/Typography';
-import React, { useCallback, ReactElement, useState } from 'react';
+import React, {
+  useCallback,
+  ReactElement,
+  SetStateAction,
+  useMemo,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 
@@ -20,27 +26,22 @@ import i18n from 'i18n';
 import ScienceIcon from 'components/common/icons/ScienceIcon';
 import StyledDialog from 'components/common/StyledDialog';
 import SuperMaterialTable from 'components/common/SuperMaterialTable';
-import {
-  UpdateCallInput,
-  AssignInstrumentsToCallMutation,
-  PaginationSortDirection,
-  InstrumentWithAvailabilityTime,
-  UserRole,
-  Call,
-} from 'generated/sdk';
+import { UserRole } from 'generated/sdk';
 import { graphql } from 'gql';
+import { CallsTable_CallsQuery } from 'gql/graphql';
 import { useFormattedDateTime } from 'hooks/admin/useFormattedDateTime';
-import { CallsDataQuantity, useCallsData } from 'hooks/call/useCallsData';
 import { useCheckAccess } from 'hooks/common/useCheckAccess';
+import { useQuery } from 'hooks/common/useQuery';
 import { useRequestWithFeedback } from 'hooks/common/useRequest';
 import { useDownloadXLSXCallFap } from 'hooks/fap/useDownloadXLSXCallFap';
 import { useDownloadXLSXManagementDecision } from 'hooks/managementDecision/useDownloadXLSXManagementDecision';
 import { tableIcons } from 'utils/materialIcons';
-import useDataApiWithFeedback from 'utils/useDataApiWithFeedback';
 import { FunctionType } from 'utils/utilTypes';
 import withConfirm from 'utils/withConfirm';
 
-import AssignedInstrumentsTable from './AssignedInstrumentsTable';
+import AssignedInstrumentsTable, {
+  AssignedInstrument,
+} from './AssignedInstrumentsTable';
 import AssignInstrumentsToCall from './AssignInstrumentsToCall';
 import CallReorder from './CallOrderEditor';
 import CallStatusFilter, {
@@ -48,6 +49,61 @@ import CallStatusFilter, {
   CallStatusFilters,
 } from './CallStatusFilter';
 import CreateUpdateCall from './CreateUpdateCall';
+
+const CallsTableCallsQuery = graphql(`
+  query CallsTable_Calls($filter: CallsFilter) {
+    calls(filter: $filter, sortField: "sort_order", sortDirection: asc) {
+      id
+      shortCode
+      description
+      startCall
+      endCall
+      referenceNumberFormat
+      allocationTimeUnit
+      isActive
+      proposalCount
+      proposalWorkflow {
+        name
+      }
+      experimentWorkflow {
+        name
+      }
+      template {
+        name
+      }
+      faps {
+        id
+      }
+      instruments {
+        id
+        name
+        shortCode
+        description
+        availabilityTime
+        fapId
+        fap {
+          code
+        }
+      }
+    }
+  }
+`);
+
+type CallRow = NonNullable<CallsTable_CallsQuery['calls']>[number];
+
+const SetCallActiveMutation = graphql(`
+  mutation CallsTable_SetCallActive($id: Int!, $isActive: Boolean!) {
+    updateCall(updateCallInput: { id: $id, isActive: $isActive }) {
+      id
+    }
+  }
+`);
+
+const UpdateCallOrderMutation = graphql(`
+  mutation CallsTable_UpdateCallOrder($data: [CallOrderArray!]!) {
+    updateCallOrder(callOrderInput: { data: $data })
+  }
+`);
 
 const DeleteCallMutation = graphql(`
   mutation CallsTable_DeleteCall($id: Int!) {
@@ -102,7 +158,6 @@ export interface CallTableProps {
   confirm: WithConfirmType;
 }
 const CallsTable = ({ confirm, isArchivedTab }: CallTableProps) => {
-  const { api } = useDataApiWithFeedback();
   const { request } = useRequestWithFeedback();
   const { t } = useTranslation();
   const { timezone, toFormattedDateTime } = useFormattedDateTime({
@@ -127,20 +182,24 @@ const CallsTable = ({ confirm, isArchivedTab }: CallTableProps) => {
     callStatus = CallStatus.ALL;
   }
   const {
-    loadingCalls,
-    calls,
-    setCallsWithLoading: setCalls,
-    setCallsFilter,
-    setCallsQueryParams,
-  } = useCallsData(
-    {
-      ...getFilterStatus(
-        (callStatus as CallStatusFilters) ?? CallStatus.ALL,
-        isArchivedTab
-      ),
-    },
-    { sortField: 'sort_order', sortDirection: PaginationSortDirection.ASC },
-    CallsDataQuantity.EXTENDED
+    data,
+    loading: loadingCalls,
+    refetch,
+    setData,
+  } = useQuery(CallsTableCallsQuery, {
+    filter: getFilterStatus(
+      (callStatus as CallStatusFilters) ?? CallStatus.ALL,
+      isArchivedTab
+    ),
+  });
+  const calls = useMemo(() => data?.calls ?? [], [data]);
+  const setCalls = useCallback(
+    (action: SetStateAction<CallRow[]>) =>
+      setData((prev) => ({
+        calls:
+          typeof action === 'function' ? action(prev?.calls ?? []) : action,
+      })),
+    [setData]
   );
 
   const handleStatusFilterChange = (callStatus: CallStatus) => {
@@ -149,27 +208,23 @@ const CallsTable = ({ confirm, isArchivedTab }: CallTableProps) => {
 
       return searchParam;
     });
-
-    setCallsFilter(() => ({
-      ...getFilterStatus(callStatus as CallStatusFilters, isArchivedTab),
-    }));
   };
 
   // NOTE: Here we keep the columns inside the component just because of the timezone shown in the title
-  const columns: Column<Call>[] = [
+  const columns: Column<CallRow>[] = [
     { title: 'Short Code', field: 'shortCode' },
     {
       title: `Start Date (${timezone})`,
       render: (rowdata) => toFormattedDateTime(rowdata.startCall),
       field: 'startCall',
-      customSort: (a: Call, b: Call) =>
+      customSort: (a: CallRow, b: CallRow) =>
         new Date(a.startCall).getTime() - new Date(b.startCall).getTime(),
     },
     {
       title: `End Date (${timezone})`,
       render: (rowdata) => toFormattedDateTime(rowdata.endCall),
       field: 'endCall',
-      customSort: (a: Call, b: Call) =>
+      customSort: (a: CallRow, b: CallRow) =>
         new Date(a.endCall).getTime() - new Date(b.endCall).getTime(),
     },
     {
@@ -207,10 +262,7 @@ const CallsTable = ({ confirm, isArchivedTab }: CallTableProps) => {
   ];
 
   const assignInstrumentsToCall = useCallback(
-    (
-      callId: number,
-      instruments: AssignInstrumentsToCallMutation['assignInstrumentsToCall']['instruments']
-    ) => {
+    (callId: number, instruments: AssignedInstrument[]) => {
       if (calls) {
         const callsWithInstruments = calls.map((callItem) => {
           if (callItem.id === callId) {
@@ -222,25 +274,26 @@ const CallsTable = ({ confirm, isArchivedTab }: CallTableProps) => {
             return callItem;
           }
         });
-        setCalls(callsWithInstruments as Call[]);
+        setCalls(callsWithInstruments);
         setAssigningInstrumentsCallId(null);
       }
     },
     [calls, setCalls, setAssigningInstrumentsCallId]
   );
 
-  const changeCallActiveStatus = (call: Call) => {
+  const changeCallActiveStatus = (call: CallRow) => {
     const shouldActivateCall = !call.isActive;
     confirm(
       async () => {
-        await api({
-          toastSuccessMessage: `Call ${
-            shouldActivateCall ? 'activated' : 'deactivated'
-          } successfully`,
-        }).updateCall({
-          id: call.id,
-          isActive: shouldActivateCall,
-        } as UpdateCallInput);
+        await request(
+          SetCallActiveMutation,
+          { id: call.id, isActive: shouldActivateCall },
+          {
+            toastSuccessMessage: `Call ${
+              shouldActivateCall ? 'activated' : 'deactivated'
+            } successfully`,
+          }
+        );
 
         const newCallsArray = calls.filter(
           (objectItem) => objectItem.id !== call.id
@@ -257,14 +310,15 @@ const CallsTable = ({ confirm, isArchivedTab }: CallTableProps) => {
   };
 
   const deleteCall = async (id: number | string) => {
+    const idAsInt = parseInt(id as string);
     try {
       await request(
         DeleteCallMutation,
-        { id: id as number },
+        { id: idAsInt },
         { toastSuccessMessage: 'Call deleted successfully' }
       );
       const newObjectsArray = calls.filter(
-        (objectItem) => objectItem.id !== id
+        (objectItem) => objectItem.id !== idAsInt
       );
       setCalls(newObjectsArray);
 
@@ -277,9 +331,9 @@ const CallsTable = ({ confirm, isArchivedTab }: CallTableProps) => {
   const ScienceIconComponent = () => <ScienceIcon />;
 
   const AssignedInstruments = React.useCallback(
-    ({ rowData }: Record<'rowData', Call>) => {
+    ({ rowData }: Record<'rowData', CallRow>) => {
       const removeAssignedInstrumentFromCall = (
-        updatedInstruments: InstrumentWithAvailabilityTime[],
+        updatedInstruments: AssignedInstrument[],
         callToRemoveFromId: number
       ) => {
         if (calls) {
@@ -300,7 +354,7 @@ const CallsTable = ({ confirm, isArchivedTab }: CallTableProps) => {
       };
 
       const setInstrumentAvailabilityTime = (
-        updatedInstruments: InstrumentWithAvailabilityTime[],
+        updatedInstruments: AssignedInstrument[],
         updatingCallId: number
       ) => {
         if (calls) {
@@ -322,9 +376,9 @@ const CallsTable = ({ confirm, isArchivedTab }: CallTableProps) => {
       return (
         <AssignedInstrumentsTable
           call={rowData}
-          assignInstrumentsToCall={(
-            instruments: InstrumentWithAvailabilityTime[]
-          ) => assignInstrumentsToCall(rowData.id, instruments)}
+          assignInstrumentsToCall={(instruments) =>
+            assignInstrumentsToCall(rowData.id, instruments)
+          }
           removeAssignedInstrumentFromCall={removeAssignedInstrumentFromCall}
           setInstrumentAvailabilityTime={setInstrumentAvailabilityTime}
         />
@@ -338,22 +392,25 @@ const CallsTable = ({ confirm, isArchivedTab }: CallTableProps) => {
   );
 
   const createModal = (
-    onUpdate: FunctionType<void, [Call | null]>,
-    onCreate: FunctionType<void, [Call | null]>,
-    editCall: Call | null
+    onUpdate: FunctionType<void, [CallRow | null]>,
+    onCreate: FunctionType<void, [CallRow | null]>,
+    editCall: CallRow | null
   ) => (
     <CreateUpdateCall
-      call={editCall}
-      close={(call): void => {
-        !!editCall ? onUpdate(call) : onCreate(call);
+      callId={editCall?.id ?? null}
+      close={(saved): void => {
+        !!editCall ? onUpdate(null) : onCreate(null);
+        if (saved) {
+          refetch();
+        }
       }}
     />
   );
   const reorder = (
-    list: Call[],
+    list: CallRow[],
     startIndex: number,
     endIndex: number
-  ): Call[] => {
+  ): CallRow[] => {
     const result = Array.from(list);
     const [removed] = result.splice(startIndex, 1);
     result.splice(endIndex, 0, removed);
@@ -381,32 +438,11 @@ const CallsTable = ({ confirm, isArchivedTab }: CallTableProps) => {
       sort_order: item.sort_order,
     }));
 
-    api()
-      .updateCallOrder({
-        data: callOrderList,
-      })
-      .then(() => {
-        setCallsQueryParams((prev) => ({
-          ...prev,
-          sortField: 'sort_order',
-          sortDirection: PaginationSortDirection.ASC,
-        }));
-      })
+    request(UpdateCallOrderMutation, { data: callOrderList })
+      .then(refetch)
       .catch(() => {
         throw new Error('Failed to update call order');
       });
-  };
-
-  const getCallOrder = (): void => {
-    setCallsFilter(() => ({
-      ...getFilterStatus(callStatus as CallStatusFilters, isArchivedTab),
-    }));
-
-    setCallsQueryParams((prevQueryParams) => ({
-      ...prevQueryParams,
-      sortField: 'sort_order',
-      sortDirection: PaginationSortDirection.ASC,
-    }));
   };
 
   return (
@@ -437,7 +473,7 @@ const CallsTable = ({ confirm, isArchivedTab }: CallTableProps) => {
                 checked={isCallReorderMode}
                 onChange={(): void => {
                   if (!isCallReorderMode) {
-                    getCallOrder();
+                    refetch();
                   }
                   setIsCallReorderMode(!isCallReorderMode);
                 }}
@@ -512,13 +548,13 @@ const CallsTable = ({ confirm, isArchivedTab }: CallTableProps) => {
               icon: ScienceIconComponent,
               tooltip: 'Assign ' + t('instrument'),
               onClick: (event, rowData): void =>
-                setAssigningInstrumentsCallId((rowData as Call).id),
+                setAssigningInstrumentsCallId((rowData as CallRow).id),
               position: 'row',
             },
             (rowData) => ({
               icon: rowData.isActive ? Archive : Unarchive,
               tooltip: `${rowData.isActive ? 'Archive' : 'Unarchive'} call`,
-              onClick: (): void => changeCallActiveStatus(rowData as Call),
+              onClick: (): void => changeCallActiveStatus(rowData),
               position: 'row',
             }),
             (rowData) => ({

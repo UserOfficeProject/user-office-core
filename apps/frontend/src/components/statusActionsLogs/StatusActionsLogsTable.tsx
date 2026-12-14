@@ -11,7 +11,7 @@ import Badge from '@mui/material/Badge';
 import Grid from '@mui/material/Grid';
 import { useTheme } from '@mui/material/styles';
 import Typography from '@mui/material/Typography';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link as ReactRouterLink, useSearchParams } from 'react-router-dom';
 
 import MaterialTable from 'components/common/DenseMaterialTable';
@@ -23,9 +23,10 @@ import {
   StatusActionsLogsFilter,
   StatusActionType,
 } from 'generated/sdk';
+import { graphql } from 'gql';
 import { useFormattedDateTime } from 'hooks/admin/useFormattedDateTime';
-import { useCallsData } from 'hooks/call/useCallsData';
 import { useLocalStorage } from 'hooks/common/useLocalStorage';
+import { useQuery } from 'hooks/common/useQuery';
 import { setSortDirectionOnSortField } from 'utils/helperFunctions';
 import { tableIcons } from 'utils/materialIcons';
 import useDataApiWithFeedback from 'utils/useDataApiWithFeedback';
@@ -34,6 +35,15 @@ import withConfirm, { WithConfirmType } from 'utils/withConfirm';
 import StatusActionsStatusFilter, {
   StatusActionsLogStatus,
 } from './StatusActionsStatusFilter';
+
+const StatusActionsLogsTableCallsQuery = graphql(`
+  query StatusActionsLogsTable_Calls {
+    calls {
+      id
+      shortCode
+    }
+  }
+`);
 
 interface StatusActionsLogsTableProps {
   confirm: WithConfirmType;
@@ -49,7 +59,10 @@ const StatusActionsLogsTable = ({
   const tableRef = React.useRef<MaterialTableCore<StatusActionsLog>>(undefined);
   const { api } = useDataApiWithFeedback();
   const theme = useTheme();
-  const { calls, loadingCalls } = useCallsData();
+  const { data: callsData, loading: loadingCalls } = useQuery(
+    StatusActionsLogsTableCallsQuery
+  );
+  const calls = useMemo(() => callsData?.calls ?? [], [callsData]);
   const [selectedCallName, setSelectedCallName] = useState<string | undefined>(
     undefined
   );

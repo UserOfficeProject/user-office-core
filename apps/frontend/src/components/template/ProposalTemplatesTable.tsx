@@ -14,49 +14,14 @@ import {
   ProposalTemplate,
   TemplateGroupId,
 } from 'generated/sdk';
-import { useFormattedDateTime } from 'hooks/admin/useFormattedDateTime';
-import { useCallsData } from 'hooks/call/useCallsData';
 import {
   ProposalsDataQuantity,
   useProposalsData,
 } from 'hooks/proposal/useProposalsData';
 import { tableIcons } from 'utils/materialIcons';
 
+import TemplateCallsList from './TemplateCallsList';
 import TemplatesTable, { TemplateRowDataType } from './TemplatesTable';
-
-function CallsList(props: { filterTemplateId: number }) {
-  const { calls } = useCallsData({ templateIds: [props.filterTemplateId] });
-  const { toFormattedDateTime, timezone } = useFormattedDateTime({
-    shouldUseTimeZone: true,
-  });
-
-  const callListColumns = [
-    { title: 'Short Code', field: 'shortCode' },
-    {
-      title: `Start Date(${timezone})`,
-      field: 'startCallFormatted',
-    },
-    {
-      title: `End Date(${timezone})`,
-      field: 'endCallFormatted',
-    },
-  ];
-
-  const callsWithFormattedDates = calls.map((call) => ({
-    ...call,
-    startCallFormatted: toFormattedDateTime(call.startCall),
-    endCallFormatted: toFormattedDateTime(call.endCall),
-  }));
-
-  return (
-    <MaterialTable
-      icons={tableIcons}
-      title="Calls"
-      columns={callListColumns}
-      data={callsWithFormattedDates}
-    />
-  );
-}
 
 function ProposalsList(props: { filterTemplateId: number }) {
   const filter = useMemo<ProposalsFilter>(
@@ -118,7 +83,9 @@ function CallsModal(props: {
       title="Calls using the template"
     >
       <DialogContent dividers>
-        <CallsList filterTemplateId={props.templateId as number} />
+        <TemplateCallsList
+          filter={{ templateIds: [props.templateId as number] }}
+        />
       </DialogContent>
       <DialogActions>
         <Button variant="text" onClick={() => props.onClose()}>

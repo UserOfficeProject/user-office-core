@@ -3,10 +3,10 @@ import ListItem from '@mui/material/ListItem';
 import ListItemText from '@mui/material/ListItemText';
 import React from 'react';
 
-import { Call } from 'generated/sdk';
+import { Call } from 'gql/graphql';
 
 export type CallListDragItemProps = {
-  item: Call;
+  item: Pick<Call, 'id' | 'shortCode' | 'description'>;
   index: number;
 };
 

@@ -5,12 +5,10 @@ import {
 } from '@hello-pangea/dnd';
 import React from 'react';
 
-import { Call } from 'generated/sdk';
-
-import DraggableListItem from './CallListItem';
+import DraggableListItem, { CallListDragItemProps } from './CallListItem';
 
 export default function CallReorder(props: {
-  items: Call[];
+  items: CallListDragItemProps['item'][];
   onDragEnd: OnDragEndResponder;
 }) {
   return (

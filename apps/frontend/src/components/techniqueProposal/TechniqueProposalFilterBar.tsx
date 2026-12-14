@@ -9,15 +9,15 @@ import InstrumentFilter, {
 import ProposalStatusFilter from 'components/common/proposalFilters/StatusFilter';
 import TechniqueFilter from 'components/common/proposalFilters/TechniqueFilter';
 import {
-  Call,
   InstrumentMinimalFragment,
   TechniqueMinimalFragment,
   ProposalsFilter,
   Status,
 } from 'generated/sdk';
+import { Call } from 'gql/graphql';
 
 type ProposalFilterBarProps = {
-  calls?: { data: Call[]; isLoading: boolean };
+  calls?: { data: Pick<Call, 'id' | 'shortCode'>[]; isLoading: boolean };
   instruments?: { data: InstrumentMinimalFragment[]; isLoading: boolean };
   techniques?: { data: TechniqueMinimalFragment[]; isLoading: boolean };
   proposalStatuses?: { data: Status[]; isLoading: boolean };

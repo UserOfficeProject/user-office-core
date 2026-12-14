@@ -17,7 +17,8 @@ import i18n from 'i18n';
 
 import MaterialTable from 'components/common/DenseMaterialTable';
 import FapInstrumentProposalsTable from 'components/fap/MeetingComponents/FapInstrumentProposalsTable';
-import { Call, InstrumentWithAvailabilityTime, UserRole } from 'generated/sdk';
+import { InstrumentWithAvailabilityTime, UserRole } from 'generated/sdk';
+import { Call } from 'gql/graphql';
 import { useCheckAccess } from 'hooks/common/useCheckAccess';
 import { useDownloadXLSXFap } from 'hooks/fap/useDownloadXLSXFap';
 import { useInstrumentsByFapData } from 'hooks/instrument/useInstrumentsByFapData';
@@ -30,7 +31,7 @@ import FapUpdateInstrumentTime from './FapUpdateInstrumentTime';
 
 type FapMeetingInstrumentsTableProps = {
   fapId: number;
-  selectedCall: Call;
+  selectedCall: Pick<Call, 'id' | 'shortCode' | 'allocationTimeUnit'>;
   confirm: WithConfirmType;
   code: string;
 };
