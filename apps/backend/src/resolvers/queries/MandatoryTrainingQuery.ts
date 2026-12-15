@@ -1,4 +1,4 @@
-import { Query, Ctx, Arg, Resolver } from 'type-graphql';
+import { Query, Ctx, Arg, Resolver, Int } from 'type-graphql';
 
 import { ResolverContext } from '../../context';
 
@@ -7,8 +7,8 @@ export class MandatoryTrainingQuery {
   @Query(() => Date, { nullable: true })
   validCertificateDate(
     @Ctx() context: ResolverContext,
-    @Arg('oidcSub', () => String) oidcSub: string
+    @Arg('userId', () => Int) userId: number
   ) {
-    return context.queries.user.getValidCertificateDate(context.user, oidcSub);
+    return context.queries.user.getValidCertificateDate(context.user, userId);
   }
 }

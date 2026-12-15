@@ -34,7 +34,8 @@
 
 - **`DATA ACCESS USERS:`** This allows PIs to add users to an accepted proposal so that they can view the associated data. When the feature is enabled, the PI has an additional icon next to their list of proposals titled "View data access users". When pressed it will give them the ability to add data access users. This list will be displayed when reviewing the proposal. When any data access user logs in, they will be able to view the proposals they are added to on their dashboard.
 
-- **`MANDATORY TRAINING:`** Shows the PI whether users have passed their training when adding them to a visit. It is up to each facility to implement obtaining this information.
+!!! note "Mandatory training"
+    Mandatory training is not a feature toggle. It is turned on by setting `TRAINING_TYPE_FOR_VISIT` in the settings table. When it has a value, the PI sees whether each visitor has passed their training when adding them to a visit, using the rows in `user_trainings` whose `training_type` matches it. Leave it empty to turn the check off. It is up to each facility to implement updating `user_trainings`.
 
 ---
 

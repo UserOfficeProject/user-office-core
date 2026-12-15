@@ -3,10 +3,12 @@ import { inject, injectable } from 'tsyringe';
 
 import { UserAuthorization } from '../auth/UserAuthorization';
 import { Tokens } from '../config/Tokens';
+import { AdminDataSource } from '../datasources/AdminDataSource';
 import { UserDataSource } from '../datasources/UserDataSource';
 import { Authorized, AgentTags } from '../decorators';
 import BasicUserDetailsLoader from '../loaders/BasicUserDetailsLoader';
 import { Roles } from '../models/Role';
+import { SettingsId } from '../models/Settings';
 import {
   BasicUserDetails,
   UserWithRole,
@@ -27,7 +29,9 @@ export default class UserQueries {
     @inject(Tokens.UserAuthorization)
     private userAuth: UserAuthorization,
     @inject(Tokens.BasicUserDetailsLoader)
-    private basicLoader: BasicUserDetailsLoader
+    private basicLoader: BasicUserDetailsLoader,
+    @inject(Tokens.AdminDataSource)
+    private adminDataSource: AdminDataSource
   ) {}
 
   async getAgent(id: number) {
@@ -212,12 +216,19 @@ export default class UserQueries {
   @Authorized()
   async getValidCertificateDate(
     agent: UserWithRole | null,
-    oidcSub: string | null
+    userId: number
   ): Promise<Date | null> {
-    const placeholderDate = new Date();
-    placeholderDate.setFullYear(placeholderDate.getFullYear() + 1);
+    // The training a visitor needs is set by TRAINING_TYPE_FOR_VISIT. When it
+    // is empty no training is required, so there is no certificate to show.
+    const trainingType = (
+      await this.adminDataSource.getSetting(SettingsId.TRAINING_TYPE_FOR_VISIT)
+    )?.settingsValue?.trim();
 
-    return placeholderDate;
+    if (!trainingType) {
+      return null;
+    }
+
+    return this.dataSource.getTrainingValidUntil(userId, trainingType);
   }
 
   async checkToken(token: string): Promise<{

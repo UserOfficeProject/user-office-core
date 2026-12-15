@@ -30,6 +30,10 @@ export interface UserDataSource {
   getByUsername(username: string): Promise<User | null>;
   getByEmail(email: string): Promise<User | null>;
   getByOIDCSub(sub: string): Promise<User | null>;
+  getTrainingValidUntil(
+    userId: number,
+    trainingType: string
+  ): Promise<Date | null>;
   getUserRoles(id: number): Promise<Role[]>;
   getUsers(
     args: UsersArgs

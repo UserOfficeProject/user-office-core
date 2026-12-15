@@ -10,6 +10,7 @@ import ErrorMessage from 'components/common/ErrorMessage';
 import FormikUIAutocomplete from 'components/common/FormikUIAutocomplete';
 import UserManagementTable from 'components/common/UserManagementTable';
 import { FeatureContext } from 'context/FeatureContextProvider';
+import { SettingsContext } from 'context/SettingsContextProvider';
 import { UserContext } from 'context/UserContextProvider';
 import { BasicUserDetails, FeatureId, Invite, SettingsId } from 'generated/sdk';
 import { useFormattedDateTime } from 'hooks/admin/useFormattedDateTime';
@@ -60,26 +61,22 @@ function CreateUpdateVisit({
   async function basicConvertToExtended(
     user: BasicUserDetails
   ): Promise<ExtendedUserDetails> {
-    if (user.oidcSub) {
-      const response = await api().GetUserMandatoryTrainingStatus({
-        oidcSub: user.oidcSub,
-      });
-
-      return {
-        validCertificateDate: response.validCertificateDate ?? null,
-        ...user,
-      };
-    }
+    const response = await api().GetUserMandatoryTrainingStatus({
+      userId: user.id,
+    });
 
     return {
-      validCertificateDate: null,
+      validCertificateDate: response.validCertificateDate ?? null,
       ...user,
     };
   }
 
-  const isMandatoryTrainingEnabled = featureContext.featuresMap.get(
-    FeatureId.MANDATORY_TRAINING
-  )?.isEnabled;
+  // Mandatory training is checked only when a training type is required for
+  // visits, so an empty setting turns the check off.
+  const { settingsMap } = useContext(SettingsContext);
+  const isMandatoryTrainingEnabled = !!settingsMap
+    .get(SettingsId.TRAINING_TYPE_FOR_VISIT)
+    ?.settingsValue?.trim();
 
   const [loadingSafety, setLoadingSafety] = useState(true);
   const [initialTeam, setInitialTeam] = useState<ExtendedUserDetails[]>(
