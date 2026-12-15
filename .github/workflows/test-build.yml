@@ -327,8 +327,6 @@ jobs:
 
       - name: Run backend integration tests
         working-directory: apps/backend
-        env:
-          DATABASE_URL: postgres://duouser:duopassword@127.0.0.1:5432/duo
         run: npm run test:integration
 
       - name: Postgres logs
