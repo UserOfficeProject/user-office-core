@@ -1,4 +1,3 @@
-/* eslint-disable jest/valid-expect */
 /* eslint-disable quotes */
 import 'reflect-metadata';
 import { container } from 'tsyringe';
@@ -18,7 +17,7 @@ async function createProposal(callId: number): Promise<Proposal> {
       title: '[IT] proposal',
       call_id: callId,
       questionary_id: -999,
-      status_id: 1,
+      workflow_status_id: 1,
     })
     .returning('*');
 
@@ -232,7 +231,7 @@ describe('Submit proposal', () => {
     const call = await createCall('211{digits:4}');
     const expectedRefNums: string[] = [];
     const proposals = await Promise.all(
-      new Array(1000).map(async (_prop, index) => {
+      Array.from({ length: 1000 }).map(async (_prop, index) => {
         expectedRefNums.push('211' + String(index).padStart(4, '0'));
 
         return await createProposal(call.id);
@@ -253,7 +252,7 @@ describe('Submit proposal', () => {
     );
 
     expect(invalidSubmissions.length).toBe(0);
-    expect(getCall(call.id)).resolves.toMatchObject({
+    await expect(getCall(call.id)).resolves.toMatchObject({
       proposalSequence: proposals.length,
     });
   });
@@ -279,10 +278,10 @@ describe('Submit proposal', () => {
     const call = await createCall('*invalid*');
     const proposal = await createProposal(call.id);
 
-    expect(async () => {
+    await expect(async () => {
       await proposalDataSource.submitProposal(proposal.primaryKey);
     }).rejects.toThrow('Failed to submit');
-    expect(getProposal(proposal.primaryKey)).resolves.toEqual(
+    await expect(getProposal(proposal.primaryKey)).resolves.toEqual(
       expect.objectContaining({
         proposalId: proposal.proposalId,
         submitted: false,
@@ -295,10 +294,10 @@ describe('Submit proposal', () => {
     const call = await createCall('211{digits:14}');
     const proposal = await createProposal(call.id);
 
-    expect(async () => {
+    await expect(async () => {
       await proposalDataSource.submitProposal(proposal.primaryKey);
     }).rejects.toThrow('Failed to submit');
-    expect(getProposal(proposal.primaryKey)).resolves.toEqual(
+    await expect(getProposal(proposal.primaryKey)).resolves.toEqual(
       expect.objectContaining({
         proposalId: proposal.proposalId,
         submitted: false,
