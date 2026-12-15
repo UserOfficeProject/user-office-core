@@ -1,20 +1,18 @@
-import {
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  Button,
-  TextField,
-  Paper,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  Typography,
-} from '@mui/material';
+import Button from '@mui/material/Button';
+import Dialog from '@mui/material/Dialog';
+import DialogActions from '@mui/material/DialogActions';
+import DialogContent from '@mui/material/DialogContent';
+import DialogTitle from '@mui/material/DialogTitle';
+import Paper from '@mui/material/Paper';
 import { useTheme } from '@mui/material/styles';
+import Table from '@mui/material/Table';
+import TableBody from '@mui/material/TableBody';
+import TableCell from '@mui/material/TableCell';
+import TableContainer from '@mui/material/TableContainer';
+import TableHead from '@mui/material/TableHead';
+import TableRow from '@mui/material/TableRow';
+import TextField from '@mui/material/TextField';
+import Typography from '@mui/material/Typography';
 import React, { ChangeEvent } from 'react';
 
 import { BasicUserDetails } from 'generated/sdk';
@@ -64,7 +62,9 @@ export const MultiRankAssignmentDialog = ({
           variant="body2"
           color="textSecondary"
           gutterBottom
-          margin={2}
+          sx={{
+            margin: 2,
+          }}
         >
           Please assign a unique rank to each user, Ranks must be whole numbers
           and greater than 1.
@@ -103,9 +103,6 @@ export const MultiRankAssignmentDialog = ({
                       type="number"
                       variant="outlined"
                       data-cy={`rank-${row.lastname}`}
-                      InputProps={{
-                        inputProps: { min: 1, step: 1 },
-                      }}
                       error={
                         usersWithRank.some(
                           (user) =>
@@ -134,6 +131,11 @@ export const MultiRankAssignmentDialog = ({
                       required
                       fullWidth
                       margin="none"
+                      slotProps={{
+                        input: {
+                          inputProps: { min: 1, step: 1 },
+                        },
+                      }}
                     />
                   </TableCell>
                 </TableRow>

@@ -1,4 +1,4 @@
-import { PaperProps } from '@mui/material';
+import { PaperProps } from '@mui/material/Paper';
 import React, { useContext, useState } from 'react';
 
 import UOLoader from 'components/common/UOLoader';
@@ -180,9 +180,9 @@ export default function TechnicalReviewQuestionary(
 
   return (
     <>
-      <QuestionaryContext.Provider value={{ state, dispatch }}>
+      <QuestionaryContext value={{ state, dispatch }}>
         <Questionary title="Technical Review" previewMode={previewMode} />
-      </QuestionaryContext.Provider>
+      </QuestionaryContext>
     </>
   );
 }

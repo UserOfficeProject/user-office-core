@@ -1,6 +1,5 @@
 import Button from '@mui/material/Button';
 import { Field, Form, Formik } from 'formik';
-import PropTypes from 'prop-types';
 import React from 'react';
 import * as Yup from 'yup';
 
@@ -67,9 +66,11 @@ const CreateUnit = ({ close, unit }: CreateUnitProps) => {
             type="text"
             component={TextField}
             fullWidth
-            InputProps={{ 'data-cy': 'unit-id' }}
             disabled={isExecutingCall}
             required
+            slotProps={{
+              input: { 'data-cy': 'unit-id' },
+            }}
           />
 
           <Field
@@ -78,9 +79,11 @@ const CreateUnit = ({ close, unit }: CreateUnitProps) => {
             type="text"
             component={TextField}
             fullWidth
-            InputProps={{ 'data-cy': 'unit-name' }}
             disabled={isExecutingCall}
             required
+            slotProps={{
+              input: { 'data-cy': 'unit-name' },
+            }}
           />
           <FormikUIAutocomplete
             name="quantity"
@@ -97,9 +100,11 @@ const CreateUnit = ({ close, unit }: CreateUnitProps) => {
             type="text"
             component={TextField}
             fullWidth
-            InputProps={{ 'data-cy': 'unit-symbol' }}
             disabled={isExecutingCall}
             required
+            slotProps={{
+              input: { 'data-cy': 'unit-symbol' },
+            }}
           />
           <Field
             name="siConversionFormula"
@@ -107,9 +112,11 @@ const CreateUnit = ({ close, unit }: CreateUnitProps) => {
             type="text"
             component={TextField}
             fullWidth
-            InputProps={{ 'data-cy': 'unit-siConversionFormula' }}
             disabled={isExecutingCall}
             required
+            slotProps={{
+              input: { 'data-cy': 'unit-siConversionFormula' },
+            }}
           />
           <Button
             type="submit"
@@ -127,11 +134,6 @@ const CreateUnit = ({ close, unit }: CreateUnitProps) => {
       )}
     </Formik>
   );
-};
-
-CreateUnit.propTypes = {
-  unit: PropTypes.any,
-  close: PropTypes.func.isRequired,
 };
 
 export default CreateUnit;

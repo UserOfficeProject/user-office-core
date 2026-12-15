@@ -1,11 +1,9 @@
-import {
-  FormControl,
-  Grid,
-  InputLabel,
-  MenuItem,
-  Select,
-  TextField,
-} from '@mui/material';
+import FormControl from '@mui/material/FormControl';
+import Grid from '@mui/material/Grid';
+import InputLabel from '@mui/material/InputLabel';
+import MenuItem from '@mui/material/MenuItem';
+import Select from '@mui/material/Select';
+import TextField from '@mui/material/TextField';
 import React, { useState } from 'react';
 
 import { SearchCriteriaInputProps } from 'components/proposal/SearchCriteriaInputProps';
@@ -33,7 +31,7 @@ function IntervalSearchCriteriaComponent({
 
   return (
     <Grid container spacing={2}>
-      <Grid item xs={5}>
+      <Grid size={5}>
         <FormControl fullWidth>
           <InputLabel shrink id="comparator-label">
             Operator
@@ -61,7 +59,7 @@ function IntervalSearchCriteriaComponent({
           </Select>
         </FormControl>
       </Grid>
-      <Grid item xs={3}>
+      <Grid size={3}>
         <TextField
           name="value"
           label="Value"
@@ -76,7 +74,7 @@ function IntervalSearchCriteriaComponent({
           data-cy="value"
         />
       </Grid>
-      <Grid item xs={4}>
+      <Grid size={4}>
         <FormControl fullWidth>
           <InputLabel shrink id="unit-label">
             Unit

@@ -1,6 +1,7 @@
-import MaterialTable, { Column } from '@material-table/core';
+import { Column } from '@material-table/core';
 import React, { useContext, useState, useEffect } from 'react';
 
+import MaterialTable from 'components/common/MaterialTable';
 import { FeatureContext } from 'context/FeatureContextProvider';
 import { Feature, FeatureUpdateAction } from 'generated/sdk';
 import { tableIcons } from 'utils/materialIcons';
@@ -84,12 +85,14 @@ const FeaturesTable = ({ confirm }: { confirm: WithConfirmType }) => {
           search: true,
           selection: true,
           headerSelectionProps: {
-            inputProps: { 'aria-label': 'Select All Rows' },
+            slotProps: { input: { 'aria-label': 'Select All Rows' } },
           },
           debounceInterval: 400,
           selectionProps: (rowData: Feature) => ({
-            inputProps: {
-              'aria-label': `${rowData.id}-select`,
+            slotProps: {
+              input: {
+                'aria-label': `${rowData.id}-select`,
+              },
             },
           }),
           pageSize: 20,

@@ -1,7 +1,7 @@
 // NOTE: This file is needed for newest version of graphql-request to work in the e2e tests because it is commonjs module from version 5.2.0.
 import { resolve as _resolve } from 'path';
 
-module.exports = {
+export default {
   resolve: {
     extensions: ['.tsx', '.ts', '.js'],
     alias: {

@@ -453,6 +453,11 @@ context('visits tests', () => {
       cy.contains(/Please add visitors/i);
       cy.contains(/Please select the team lead/i);
 
+      cy.get('[role="dialog"]')
+        .find('input[placeholder="Search"]')
+        .should('not.exist');
+      cy.get('[data-cy=create-update-visit-button]').should('be.visible');
+
       // add visitors
       cy.get('[data-cy=add-participant-button]').click();
       cy.finishedLoading();
@@ -609,10 +614,8 @@ context('visits tests', () => {
       cy.get('[role="dialog"]')
         .contains('Carlsson')
         .parent()
-        .find('[aria-label=Delete]')
+        .find('[aria-label=Remove]')
         .click();
-
-      cy.get('[aria-label="Save"]').click();
 
       cy.get('[data-cy=create-update-visit-button]').click();
 
@@ -629,6 +632,13 @@ context('visits tests', () => {
         team: [visitor.id],
         teamLeadUserId: visitor.id,
         experimentPk: existingExperimentPk,
+      });
+
+      const visitorPreferredName = 'Davey';
+      const visitorRealName = `${visitor.firstName} ${visitor.lastName}`;
+      cy.updateUserDetails({
+        id: visitor.id,
+        preferredname: visitorPreferredName,
       });
 
       cy.login(visitor);
@@ -648,6 +658,15 @@ context('visits tests', () => {
         .click();
 
       cy.contains('Update the visit');
+
+      cy.get('[role="dialog"]').contains(visitorRealName).should('exist');
+      cy.get('[role="dialog"]')
+        .contains(visitorPreferredName)
+        .should('not.exist');
+      cy.get('[data-cy=team-lead-user-dropdown] input').should(
+        'have.value',
+        visitorRealName
+      );
 
       // Add another visitor to the team.
       cy.get('[data-cy=add-participant-button]').click();
@@ -690,13 +709,11 @@ context('visits tests', () => {
 
       cy.get('[role="dialog"]').contains(teamVisitor.lastName).should('exist');
 
-      // Delete the visitor and confirm the material table row deletion.
       cy.get('[role="dialog"]')
         .contains(teamVisitor.lastName)
         .parent()
-        .find('[aria-label=Delete]')
+        .find('[aria-label=Remove]')
         .click();
-      cy.get('[aria-label="Save"]').click();
 
       cy.get('[role="dialog"]')
         .contains(teamVisitor.lastName)
@@ -797,11 +814,8 @@ context('visits tests', () => {
        * The actions column is dropped entirely rather than being disabled, so
        * neither the column header nor the delete button is rendered.
        */
-      cy.get('[role="dialog"]')
-        .find('thead')
-        .contains('Actions')
-        .should('not.exist');
-      cy.get('[role="dialog"]').find('[aria-label=Delete]').should('not.exist');
+      cy.get('[role="dialog"]').find('thead th').should('have.length', 2);
+      cy.get('[role="dialog"]').find('[aria-label=Remove]').should('not.exist');
     });
   });
 });

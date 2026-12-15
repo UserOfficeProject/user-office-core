@@ -1,4 +1,6 @@
-import { Box, Checkbox, FormControlLabel } from '@mui/material';
+import Box from '@mui/material/Box';
+import Checkbox from '@mui/material/Checkbox';
+import FormControlLabel from '@mui/material/FormControlLabel';
 import React from 'react';
 
 export type ProposalReaderRoleConfig = {
@@ -13,9 +15,10 @@ interface ProposalReaderRoleConfigFormProps {
   onChange: (value: ProposalReaderRoleConfig) => void;
 }
 
-const ProposalReaderRoleConfigForm: React.FC<
-  ProposalReaderRoleConfigFormProps
-> = ({ value, onChange }) => (
+const ProposalReaderRoleConfigForm = ({
+  value,
+  onChange,
+}: ProposalReaderRoleConfigFormProps) => (
   <Box sx={{ mt: 1 }}>
     <FormControlLabel
       data-cy="role-config-has-technical-review-access"

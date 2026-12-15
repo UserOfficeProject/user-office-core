@@ -1,6 +1,7 @@
 import Grid from '@mui/material/Grid';
-import { DatePicker, LocalizationProvider } from '@mui/x-date-pickers';
 import { AdapterLuxon as DateAdapter } from '@mui/x-date-pickers/AdapterLuxon';
+import { DatePicker } from '@mui/x-date-pickers/DatePicker';
+import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { DateTime } from 'luxon';
 import React from 'react';
 
@@ -65,7 +66,12 @@ function DateFilter(props: DateFilterProps) {
   return (
     <Grid container spacing={2}>
       <LocalizationProvider dateAdapter={DateAdapter}>
-        <Grid item sm={4} xs={12}>
+        <Grid
+          size={{
+            sm: 4,
+            xs: 12,
+          }}
+        >
           <DatePicker
             format={inputDateFormat}
             label="From"
@@ -93,7 +99,12 @@ function DateFilter(props: DateFilterProps) {
           />
         </Grid>
 
-        <Grid item sm={4} xs={12}>
+        <Grid
+          size={{
+            sm: 4,
+            xs: 12,
+          }}
+        >
           <DatePicker
             format={inputDateFormat}
             label="To"
@@ -119,10 +130,11 @@ function DateFilter(props: DateFilterProps) {
           />
         </Grid>
         <Grid
-          item
-          sm={4}
-          xs={12}
           sx={{ display: 'flex', justifyContent: 'center' }}
+          size={{
+            sm: 4,
+            xs: 12,
+          }}
         >
           <PresetDateSelector
             value={presetValue}

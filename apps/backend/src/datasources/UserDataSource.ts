@@ -45,6 +45,7 @@ export interface UserDataSource {
     subtractUsers?: [number]
   ): Promise<{ totalCount: number; users: BasicUserDetails[] }>;
   getRoles(): Promise<Role[]>;
+  getRolesByTags(roleTags?: number[]): Promise<Role[]>;
   getProposalUsers(proposalPk: number): Promise<BasicUserDetails[]>;
   getProposalUsersFull(proposalPk: number): Promise<User[]>;
   getProposalUsersWithInstitution(proposalPk: number): Promise<
@@ -74,6 +75,7 @@ export interface UserDataSource {
     rorId?: string
   ): Promise<number>;
   update(user: UpdateUserByIdArgs): Promise<User>;
+  updateOAuthRefreshToken(userId: number, refreshToken: string): Promise<void>;
   setUserRoles(id: number, roles: number[]): Promise<void>;
   removeUserRoles(id: number, roles: number[]): Promise<void>;
   setUserNotPlaceholder(id: number): Promise<User | null>;

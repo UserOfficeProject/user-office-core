@@ -13,6 +13,24 @@ const ThemeWrapper = (props: { children: React.ReactNode }) => {
   const { settingsMap } = useContext(SettingsContext);
   const defaultTheme = useTheme();
 
+  const updateCssPalette = useCallback(
+    async function () {
+      settingsMap.forEach((setting) => {
+        if (setting.id.startsWith('PALETTE')) {
+          document.documentElement.style.setProperty(
+            '--' + setting.id,
+            setting.settingsValue
+          );
+        }
+      });
+    },
+    [settingsMap]
+  );
+
+  useEffect(() => {
+    updateCssPalette();
+  }, [updateCssPalette]);
+
   const palette = {
     primary: {
       dark:
@@ -56,62 +74,65 @@ const ThemeWrapper = (props: { children: React.ReactNode }) => {
         settingsMap.get(SettingsId.PALETTE_INFO_MAIN)?.settingsValue ||
         defaultTheme.palette.info.main,
     },
-    // NOTE: This was previous default background on the body. Now it is white and that's why we are overwriting it.
-    // (https://v4.mui.com/customization/default-theme/#explore vs https://mui.com/customization/default-theme/#explore)
     background: {
       default: '#fafafa',
     },
   };
 
-  // NOTE: If DatePicker/DateTimePicker are added here later we can add the desktopModeMediaQuery as default to fix this:
-  // https://stackoverflow.com/a/69986695/5619063 and https://github.com/cypress-io/cypress/issues/970
+  const baseTheme = createTheme({
+    palette: palette,
+    components: {
+      MuiTextField: {
+        defaultProps: {
+          variant: 'standard',
+          margin: 'normal',
+        },
+      },
+      MuiButton: {
+        defaultProps: {
+          variant: 'contained',
+        },
+      },
+      MuiSelect: {
+        defaultProps: {
+          variant: 'standard',
+        },
+      },
+      MuiFormControl: {
+        defaultProps: {
+          variant: 'standard',
+          margin: 'none',
+        },
+      },
+    },
+  });
+
   const theme = responsiveFontSizes(
-    createTheme({
-      palette: palette,
+    createTheme(baseTheme, {
       components: {
-        MuiTextField: {
-          defaultProps: {
-            variant: 'standard',
-            margin: 'normal',
-          },
-        },
-        MuiButton: {
-          defaultProps: {
-            variant: 'contained',
-          },
-        },
-        MuiSelect: {
+        MuiPickersTextField: {
           defaultProps: {
             variant: 'standard',
           },
         },
-        MuiFormControl: {
+        MuiDatePicker: {
           defaultProps: {
-            variant: 'standard',
-            margin: 'none',
+            desktopModeMediaQuery: baseTheme.breakpoints.up('sm'),
+          },
+        },
+        MuiDateTimePicker: {
+          defaultProps: {
+            desktopModeMediaQuery: baseTheme.breakpoints.up('sm'),
+          },
+        },
+        MuiTimePicker: {
+          defaultProps: {
+            desktopModeMediaQuery: baseTheme.breakpoints.up('sm'),
           },
         },
       },
     })
   );
-
-  const updateCssPalette = useCallback(
-    async function () {
-      settingsMap.forEach((setting) => {
-        if (setting.id.startsWith('PALETTE')) {
-          document.documentElement.style.setProperty(
-            '--' + setting.id,
-            setting.settingsValue
-          );
-        }
-      });
-    },
-    [settingsMap]
-  );
-
-  useEffect(() => {
-    updateCssPalette();
-  }, [updateCssPalette]);
 
   return <ThemeProvider theme={theme}>{props.children}</ThemeProvider>;
 };

@@ -1,19 +1,17 @@
-import {
-  FormControlLabel,
-  FormHelperText,
-  FormLabel,
-  InputAdornment,
-  MenuItem,
-  Radio,
-  RadioGroup,
-  Stack,
-  TextField,
-} from '@mui/material';
 import FormControl from '@mui/material/FormControl';
+import FormControlLabel from '@mui/material/FormControlLabel';
+import FormHelperText from '@mui/material/FormHelperText';
+import FormLabel from '@mui/material/FormLabel';
+import InputAdornment from '@mui/material/InputAdornment';
 import InputLabel from '@mui/material/InputLabel';
+import MenuItem from '@mui/material/MenuItem';
+import Radio from '@mui/material/Radio';
+import RadioGroup from '@mui/material/RadioGroup';
 import Select, { SelectChangeEvent } from '@mui/material/Select';
+import Stack from '@mui/material/Stack';
+import TextField from '@mui/material/TextField';
 import { getIn } from 'formik';
-import React, { useContext, useEffect, useState } from 'react';
+import React, { useCallback, useContext, useEffect, useState } from 'react';
 
 import MultiMenuItem from 'components/common/MultiMenuItem';
 import { BasicComponentProps } from 'components/proposal/IBasicComponentProps';
@@ -77,7 +75,7 @@ export function QuestionaryComponentInstrumentPicker(
   const callAllocatedTimeUnit = state?.proposal?.call?.allocationTimeUnit;
   const fieldError = getIn(errors, id);
   const isError = getIn(touched, id) && !!fieldError;
-  const getValueWithInstrumentName = () => {
+  const getValueWithInstrumentName = useCallback(() => {
     const valueWithInstrumentName = Array.isArray(value)
       ? value.map((v: InstrumentIdAndTime) => {
           return {
@@ -97,7 +95,7 @@ export function QuestionaryComponentInstrumentPicker(
         };
 
     return valueWithInstrumentName;
-  };
+  }, [value, config]);
   const [requestTimeForInstrument, setRequestTimeForInstrument] = useState<
     Array<InstrumentIdNameAndTime> | InstrumentIdNameAndTime
   >(getValueWithInstrumentName());
@@ -109,7 +107,7 @@ export function QuestionaryComponentInstrumentPicker(
     });
 
     setRequestTimeForInstrument(getValueWithInstrumentName());
-  }, [answer, config.instruments.length]);
+  }, [answer, config, getValueWithInstrumentName]);
 
   const label = (
     <>
@@ -183,7 +181,13 @@ export function QuestionaryComponentInstrumentPicker(
 
     return (
       requestTimeForInstrument && (
-        <Stack direction="row" spacing={3} marginTop={3}>
+        <Stack
+          direction="row"
+          spacing={3}
+          sx={{
+            marginTop: 3,
+          }}
+        >
           {requestTime.map((value: InstrumentIdNameAndTime) => {
             if (value.instrumentId)
               return (
@@ -194,16 +198,18 @@ export function QuestionaryComponentInstrumentPicker(
                   error={isError}
                   label={`Request Time${requestTimeUnitText}`}
                   type="number"
-                  InputProps={{
-                    startAdornment: (
-                      <InputAdornment position="start">
-                        {value.instrumentName}:
-                      </InputAdornment>
-                    ),
-                  }}
                   data-time-request={value.instrumentId + '-time-request'}
                   onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => {
                     handleTimeInput(e.target.value, value.instrumentId);
+                  }}
+                  slotProps={{
+                    input: {
+                      startAdornment: (
+                        <InputAdornment position="start">
+                          {value.instrumentName}:
+                        </InputAdornment>
+                      ),
+                    },
                   }}
                 />
               );

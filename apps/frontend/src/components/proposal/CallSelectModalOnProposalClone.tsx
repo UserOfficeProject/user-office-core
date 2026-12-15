@@ -60,7 +60,7 @@ const CallSelectModalOnProposalsClone = ({
         }}
         validationSchema={callSelectModalOnProposalsCloneValidationSchema}
       >
-        {({ isSubmitting, handleChange }): JSX.Element => (
+        {({ isSubmitting, handleChange }) => (
           <Form>
             <Typography
               variant="h6"
@@ -75,7 +75,7 @@ const CallSelectModalOnProposalsClone = ({
             </Typography>
 
             <Grid container spacing={3}>
-              <Grid item xs={12}>
+              <Grid size={12}>
                 <FormikUIAutocomplete
                   name="selectedCallId"
                   label="Select call"

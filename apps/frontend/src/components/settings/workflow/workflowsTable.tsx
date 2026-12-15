@@ -1,6 +1,6 @@
 import Edit from '@mui/icons-material/Edit';
 import FileCopy from '@mui/icons-material/FileCopy';
-import { Typography } from '@mui/material';
+import Typography from '@mui/material/Typography';
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 
@@ -72,8 +72,8 @@ const WorkflowsTable = ({
     }
   };
 
-  const EditIcon = (): JSX.Element => <Edit />;
-  const FileCopyIcon = (): JSX.Element => <FileCopy />;
+  const EditIcon = () => <Edit />;
+  const FileCopyIcon = () => <FileCopy />;
 
   return (
     <div data-cy="workflows-table">

@@ -1,10 +1,5 @@
 import { injectable } from 'tsyringe';
 
-import { Instrument } from '../../models/Instrument';
-import { Technique } from '../../models/Technique';
-import { BasicUserDetails } from '../../models/User';
-import { CreateTechniqueArgs } from '../../resolvers/mutations/CreateTechniqueMutation';
-import { TechniqueDataSource } from '../TechniqueDataSource';
 import database from './database';
 import {
   CountryRecord,
@@ -15,6 +10,11 @@ import {
   createBasicUserObject,
   createInstrumentObject,
 } from './records';
+import { Instrument } from '../../models/Instrument';
+import { Technique } from '../../models/Technique';
+import { BasicUserDetails } from '../../models/User';
+import { CreateTechniqueArgs } from '../../resolvers/mutations/CreateTechniqueMutation';
+import { TechniqueDataSource } from '../TechniqueDataSource';
 
 @injectable()
 export default class PostgresTechniqueDataSource
@@ -124,6 +124,7 @@ export default class PostgresTechniqueDataSource
         'u.user_id': 'ths.user_id',
       })
       .join('institutions as i', { 'u.institution_id': 'i.institution_id' })
+      .leftJoin('countries as c', { 'i.country_id': 'c.country_id' })
       .where('ths.technique_id', techniqueId)
       .then(
         (
