@@ -103,14 +103,23 @@ const AssignProposalsToInstruments = ({
     return ` (${fapCodes.length > 2 ? `${shownFapCodes} +${fapCodes.length - 2}` : shownFapCodes})`;
   };
 
-  // Every instrument starts on default: nothing is changed unless a FAP is
-  // picked or the user chooses to remove one.
+  const fapFieldInstrumentIds = getUniqueArray([
+    ...uniqueInstrumentIds,
+    ...instruments.map((instrument) => instrument.id),
+  ]);
+
   const initialValues: InstrumentAssignmentValues = {
     selectedInstrumentIds: uniqueInstrumentIds || null,
   };
 
-  (uniqueInstrumentIds || []).forEach((instrumentId) => {
-    initialValues[`selectedFapIds_${instrumentId}`] = DEFAULT_FAP_ID;
+  fapFieldInstrumentIds.forEach((instrumentId) => {
+    const assignedFapIds = fapIdsByInstrument.get(instrumentId) || [];
+
+    initialValues[`selectedFapIds_${instrumentId}`] =
+      assignedFapIds.length === 1 &&
+      faps.some((fap) => fap.id === assignedFapIds[0])
+        ? assignedFapIds[0]
+        : DEFAULT_FAP_ID;
   });
 
   return (
@@ -121,6 +130,7 @@ const AssignProposalsToInstruments = ({
     >
       <Formik
         initialValues={initialValues}
+        enableReinitialize
         onSubmit={async (values): Promise<void> => {
           const selectedInstrumentIds: number[] =
             values.selectedInstrumentIds || [];
