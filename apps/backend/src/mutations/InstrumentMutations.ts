@@ -196,6 +196,8 @@ export default class InstrumentMutations {
 
     const instrumentHasProposalIds: number[] = [];
 
+    const proposalsWithRemovedInstruments = new Set<number>();
+
     // TODO: Cleanup this part because it is quite ugly
     for await (const instrumentId of args.instrumentIds) {
       const allProposalsAreOnSameCallAsInstrument =
@@ -239,6 +241,8 @@ export default class InstrumentMutations {
               );
             })
           );
+
+          proposalsWithRemovedInstruments.add(proposalPk);
         }
 
         if (proposalInstruments.find((i) => i.id === instrumentId)) {
@@ -317,6 +321,12 @@ export default class InstrumentMutations {
           }
         }
       }
+    }
+
+    if (proposalsWithRemovedInstruments.size) {
+      await this.fapDataSource.deleteOrphanedFapReviews([
+        ...proposalsWithRemovedInstruments,
+      ]);
     }
 
     result = new InstrumentsHasProposals(
