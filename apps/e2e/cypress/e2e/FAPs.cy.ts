@@ -2193,10 +2193,10 @@ context('Fap reviews tests', () => {
       cy.contains(comment1).should('not.exist');
     });
 
-    it('Fap Reviewer should see legacy FAP proposals page', () => {
+    it('Fap Reviewer should see past FAP proposals page', () => {
       cy.createCall({
         ...updatedCall,
-        shortCode: 'legacy call',
+        shortCode: 'past call',
         esiTemplateId: createdEsiTemplateId,
         proposalWorkflowId: createdWorkflowId,
         faps: [createdFapId],
@@ -2243,7 +2243,7 @@ context('Fap reviews tests', () => {
           cy.updateCall({
             id: createdCallId,
             ...closedCall,
-            shortCode: 'legacy call',
+            shortCode: 'past call',
             proposalWorkflowId: createdWorkflowId,
             esiTemplateId: createdEsiTemplateId,
             faps: [createdFapId],
@@ -2257,7 +2257,7 @@ context('Fap reviews tests', () => {
           cy.contains(firstCreatedProposalId).should('exist');
           cy.contains(createdProposal.proposalId).should('not.exist');
 
-          cy.contains('Legacy Proposals').click();
+          cy.contains('Past Proposals').click();
 
           cy.contains(createdProposal.proposalId).should('exist');
           cy.contains(firstCreatedProposalId).should('not.exist');
@@ -2638,6 +2638,7 @@ context('Fap meeting components tests', () => {
     });
 
     it('Officer should be able to reorder proposal with drag and drop', () => {
+      const largeInstrumentAvailableTime = 27;
       cy.createProposal({ callId: initialDBData.call.id }).then((result) => {
         const createdProposal = result.createProposal;
         if (createdProposal) {
@@ -2674,6 +2675,12 @@ context('Fap meeting components tests', () => {
             workflowStatusId: fapReviewWorkflowStatusId,
             proposalPks: [createdProposal.primaryKey],
           });
+
+          cy.setInstrumentAvailabilityTime({
+            callId: initialDBData.call.id,
+            instrumentId: createdInstrumentId,
+            availabilityTime: largeInstrumentAvailableTime,
+          });
         }
       });
       cy.login('officer');
@@ -2687,11 +2694,11 @@ context('Fap meeting components tests', () => {
 
       cy.get('[data-cy="fap-instrument-proposals-table"] tbody tr')
         .first()
-        .contains(proposal1.title);
+        .contains(proposal2.title);
 
       cy.get('[data-cy="fap-instrument-proposals-table"] tbody tr')
         .last()
-        .contains(proposal2.title);
+        .contains(proposal1.title);
 
       cy.get('[data-cy="drag-icon"]').first().as('firstDragIcon');
       cy.get('[data-cy="drag-icon"]').last().as('secondDragIcon');
@@ -2712,21 +2719,23 @@ context('Fap meeting components tests', () => {
 
       cy.get('[data-cy="fap-instrument-proposals-table"] tbody tr')
         .first()
-        .contains(proposal2.title);
+        .contains(proposal1.title);
 
+      // 27 available time, subtract 25 from proposal 1.
+      // the 5 from proposal 2 is not subtracted because 30 > 27
       cy.get('[data-cy="fap-instrument-proposals-table"] tbody tr')
         .first()
         .should(
           'have.attr',
           'unallocated-time-information',
           `Unallocated time: ${
-            instrumentAvailabilityTime - secondProposalTimeAllocation
+            largeInstrumentAvailableTime - firstProposalTimeAllocation
           } ${initialDBData.call.allocationTimeUnit}s`
         );
 
       cy.get('[data-cy="fap-instrument-proposals-table"] tbody tr')
         .last()
-        .contains(proposal1.title);
+        .contains(proposal2.title);
     });
 
     it('Proposals in Fap meeting components should be ordered by standard deviation as second order parameter if there is no ranking', () => {
@@ -2840,14 +2849,14 @@ context('Fap meeting components tests', () => {
 
       cy.finishedLoading();
 
-      // NOTE: Proposal with higher standard deviation but same average score should be shown first on initial sort
+      // NOTE: Proposal with lower standard deviation but same average score should be shown first on initial sort
       cy.get('[data-cy="fap-instrument-proposals-table"] tbody tr')
         .first()
-        .contains(proposal2.title);
+        .contains(proposal1.title);
 
       cy.get('[data-cy="fap-instrument-proposals-table"] tbody tr')
         .last()
-        .contains(proposal1.title);
+        .contains(proposal2.title);
     });
 
     it('Officer should be able to see proposals that are marked red if they do not fit in availability time', () => {
