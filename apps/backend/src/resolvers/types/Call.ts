@@ -97,6 +97,9 @@ export class Call implements Partial<CallOrigin> {
   @Field(() => Int, { nullable: true })
   public technicalReviewTemplateId?: number;
 
+  @Field(() => Int, { nullable: true })
+  public postAwardTemplateId?: number | null;
+
   @Field({ nullable: true })
   public title: string;
 

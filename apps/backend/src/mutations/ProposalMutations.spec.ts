@@ -3,6 +3,7 @@ import { container } from 'tsyringe';
 
 import ProposalMutations from './ProposalMutations';
 import { Tokens } from '../config/Tokens';
+import { dummyCall } from '../datasources/mockups/CallDataSource';
 import {
   dummyProposal,
   dummyProposalSubmitted,
@@ -833,5 +834,59 @@ describe('Test technique proposal change status', () => {
         ]),
       })
     );
+  });
+});
+
+describe('createPostAwardQuestionary', () => {
+  afterEach(() => {
+    dummyCall.postAwardTemplateId = null;
+  });
+
+  test('A user not on the proposal can not create the post award questionary', async () => {
+    dummyCall.postAwardTemplateId = 5;
+
+    const result = await proposalMutations.createPostAwardQuestionary(
+      dummyUserNotOnProposalWithRole,
+      { proposalPk: dummyProposalSubmitted.primaryKey }
+    );
+
+    expect(isRejection(result)).toBe(true);
+  });
+
+  test('A user can not create the post award questionary before the proposal is accepted', async () => {
+    dummyCall.postAwardTemplateId = 5;
+
+    const result = await proposalMutations.createPostAwardQuestionary(
+      dummyUserWithRole,
+      { proposalPk: dummyProposal.primaryKey }
+    );
+
+    expect(isRejection(result)).toBe(true);
+  });
+
+  test('The post award questionary can not be created when the call has no post award template', async () => {
+    const result = await proposalMutations.createPostAwardQuestionary(
+      dummyUserWithRole,
+      { proposalPk: dummyProposalSubmitted.primaryKey }
+    );
+
+    expect(isRejection(result)).toBe(true);
+  });
+
+  test('A user on an accepted proposal gets the same post award questionary every time', async () => {
+    dummyCall.postAwardTemplateId = 5;
+
+    const first = (await proposalMutations.createPostAwardQuestionary(
+      dummyUserWithRole,
+      { proposalPk: dummyProposalSubmitted.primaryKey }
+    )) as Proposal;
+    expect(isRejection(first)).toBe(false);
+    expect(first.postAwardQuestionaryId).toBe(1);
+
+    const second = (await proposalMutations.createPostAwardQuestionary(
+      dummyUserWithRole,
+      { proposalPk: dummyProposalSubmitted.primaryKey }
+    )) as Proposal;
+    expect(second.postAwardQuestionaryId).toBe(first.postAwardQuestionaryId);
   });
 });

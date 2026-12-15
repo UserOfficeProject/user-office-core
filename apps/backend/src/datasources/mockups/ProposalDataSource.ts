@@ -57,7 +57,8 @@ const dummyProposalFactory = (values?: Partial<Proposal>) => {
     values?.managementDecisionSubmitted || false,
     values?.submittedDate || new Date(),
     values?.experimentSequence || 0,
-    values?.fileId || null
+    values?.fileId || null,
+    values?.postAwardQuestionaryId ?? null
   );
 };
 
@@ -277,6 +278,28 @@ export class ProposalDataSourceMock implements ProposalDataSource {
         (proposal) => proposal.questionaryId === questionaryId
       ) || null
     );
+  }
+
+  async getByPostAwardQuestionaryId(questionaryId: number) {
+    return (
+      allProposals.find(
+        (proposal) => proposal.postAwardQuestionaryId === questionaryId
+      ) || null
+    );
+  }
+
+  async setPostAwardQuestionaryId(proposalPk: number, questionaryId: number) {
+    const proposal = allProposals.find(
+      (proposal) => proposal.primaryKey === proposalPk
+    );
+    if (!proposal) {
+      return null;
+    }
+    if (proposal.postAwardQuestionaryId == null) {
+      proposal.postAwardQuestionaryId = questionaryId;
+    }
+
+    return proposal;
   }
 
   async create(proposerId: number, callId: number, questionaryId: number) {

@@ -33,9 +33,9 @@ import {
   TemplatesHasQuestions,
   Topic,
   TemplateGroupId,
+  TemplateExport,
 } from '../models/Template';
 import { UserWithRole } from '../models/User';
-import { TemplateExport } from './../models/Template';
 import { CreateQuestionArgs } from '../resolvers/mutations/template/CreateQuestionMutation';
 import { CreateQuestionTemplateRelationArgs } from '../resolvers/mutations/template/CreateQuestionTemplateRelationMutation';
 import { CreateTemplateArgs } from '../resolvers/mutations/template/CreateTemplateMutation';
@@ -121,6 +121,14 @@ export default class TemplateMutations {
           0,
           'New technical review',
           'technical_review_basis'
+        );
+        break;
+      case TemplateGroupId.POST_AWARD:
+        await this.createInitialTopic(
+          newTemplate.templateId,
+          0,
+          'Post award',
+          'post_award_basis'
         );
         break;
       case TemplateGroupId.PROPOSAL_ESI:

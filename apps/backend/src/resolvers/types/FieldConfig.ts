@@ -77,6 +77,15 @@ export class FapReviewBasisConfig extends ConfigBase {
 export class TechnicalReviewBasisConfig extends ConfigBase {}
 
 @ObjectType()
+export class PostAwardBasisConfig extends ConfigBase {
+  @Field(() => Boolean)
+  enablePreferredDates: boolean;
+
+  @Field(() => Boolean)
+  enableNonPreferredDates: boolean;
+}
+
+@ObjectType()
 export class BooleanConfig extends ConfigBase {}
 
 @ObjectType()
@@ -422,6 +431,7 @@ export const FieldConfigType = createUnionType({
     VisitBasisConfig,
     FapReviewBasisConfig,
     TechnicalReviewBasisConfig,
+    PostAwardBasisConfig,
     GenericTemplateBasisConfig,
     FeedbackBasisConfig,
     ExperimentSafetyReviewBasisConfig,

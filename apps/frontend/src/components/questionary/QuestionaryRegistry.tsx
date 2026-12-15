@@ -8,6 +8,7 @@ import { experimentSampleQuestionaryDefinition } from './questionaries/experimen
 import { fapReviewQuestionaryDefinition } from './questionaries/fapReview/FapReviewQuestionaryDefinition';
 import { feedbackQuestionaryDefinition } from './questionaries/feedback/FeedbackQuestionaryDefinition';
 import { genericTemplateQuestionaryDefinition } from './questionaries/genericTemplate/GenericTemplateQuestionaryDefinition';
+import { postAwardQuestionaryDefinition } from './questionaries/postAward/PostAwardQuestionaryDefinition';
 import { proposalQuestionaryDefinition } from './questionaries/proposal/ProposalQuestionaryDefinition';
 import { sampleQuestionaryDefinition } from './questionaries/sample/SampleQuestionaryDefinition';
 import { shipmentQuestionaryDefinition } from './questionaries/shipment/ShipmentQuestionaryDefinition';
@@ -53,6 +54,7 @@ const registry = [
   technicalReviewQuestionaryDefinition,
   visitRegistrationQuestionaryDefinition,
   experimentSafetyReviewQuestionaryDefinition,
+  postAwardQuestionaryDefinition,
 ];
 
 Object.freeze(registry);
