@@ -35,7 +35,7 @@ import withConfirm, { WithConfirmType } from 'utils/withConfirm';
 
 import { getCompletedReviews } from './FapProposalsAndAssignmentsTable';
 
-type FapLegacyProposalsTableProps = {
+type FapPastProposalsTableProps = {
   /** Fap we are assigning members to */
   data: Fap;
   /** Call this function in case of Fap assigned members update */
@@ -145,11 +145,11 @@ const FapProposalColumns: Column<FapProposalType>[] = [
   },
 ];
 
-const FapLegacyProposalsTable = ({
+const FapPastProposalsTable = ({
   data,
   onAssignmentsUpdate,
   fapProposals,
-}: FapLegacyProposalsTableProps) => {
+}: FapPastProposalsTableProps) => {
   const [searchParams, setSearchParams] = useSearchParams();
   const reviewModal = searchParams.get('reviewModal');
 
@@ -438,4 +438,4 @@ const FapLegacyProposalsTable = ({
   );
 };
 
-export default withConfirm(FapLegacyProposalsTable);
+export default withConfirm(FapPastProposalsTable);
