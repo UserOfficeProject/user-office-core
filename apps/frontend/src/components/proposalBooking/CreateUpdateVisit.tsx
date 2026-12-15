@@ -11,7 +11,8 @@ import FormikUIAutocomplete from 'components/common/FormikUIAutocomplete';
 import UserManagementTable from 'components/common/UserManagementTable';
 import { FeatureContext } from 'context/FeatureContextProvider';
 import { UserContext } from 'context/UserContextProvider';
-import { BasicUserDetails, FeatureId, Invite } from 'generated/sdk';
+import { BasicUserDetails, FeatureId, Invite, SettingsId } from 'generated/sdk';
+import { useFormattedDateTime } from 'hooks/admin/useFormattedDateTime';
 import { UserExperiment } from 'hooks/experiment/useUserExperiments';
 import useDataApiWithFeedback from 'utils/useDataApiWithFeedback';
 import { getFullUserName } from 'utils/user';
@@ -46,8 +47,15 @@ function CreateUpdateVisit({
   )?.isEnabled;
 
   type ExtendedUserDetails = BasicUserDetails & {
-    hasCompletedMandatoryTraining: boolean;
+    validCertificateDate: string | null;
   };
+
+  const { toFormattedDateTime } = useFormattedDateTime({
+    settingsFormatToUse: SettingsId.DATE_FORMAT,
+  });
+
+  const isCertificateValid = (validCertificateDate: string | null) =>
+    !!validCertificateDate && new Date(validCertificateDate) > new Date();
 
   async function basicConvertToExtended(
     user: BasicUserDetails
@@ -58,14 +66,13 @@ function CreateUpdateVisit({
       });
 
       return {
-        hasCompletedMandatoryTraining:
-          response.hasUserPassedMandatoryTraining ?? false,
+        validCertificateDate: response.validCertificateDate ?? null,
         ...user,
       };
     }
 
     return {
-      hasCompletedMandatoryTraining: false,
+      validCertificateDate: null,
       ...user,
     };
   }
@@ -75,6 +82,12 @@ function CreateUpdateVisit({
   )?.isEnabled;
 
   const [loadingSafety, setLoadingSafety] = useState(true);
+  const [initialTeam, setInitialTeam] = useState<ExtendedUserDetails[]>(
+    visit?.registrations.map((registration) => ({
+      ...registration.user!,
+      validCertificateDate: null,
+    })) || []
+  );
 
   useEffect(() => {
     const fetchSafety = async () => {
@@ -92,10 +105,6 @@ function CreateUpdateVisit({
     };
     fetchSafety();
   }, [isMandatoryTrainingEnabled]);
-
-  const [initialTeam, setInitialTeam] = useState<any[]>(
-    visit?.registrations.map((registration) => registration.user!) || []
-  );
 
   const initialValues = {
     team: initialTeam,
@@ -204,15 +213,20 @@ function CreateUpdateVisit({
                 { title: 'Name', render: (user) => getFullUserName(user) },
                 { title: 'Institution', field: 'institution' },
                 {
-                  title: 'Mandatory Training Valid',
-                  field: 'hasCompletedMandatoryTraining',
+                  title: 'Mandatory Training Valid Until',
+                  render: (user) =>
+                    user.validCertificateDate
+                      ? toFormattedDateTime(user.validCertificateDate)
+                      : 'No valid certificate',
                 },
               ]}
               compact
               convertUserToExtendedUser={basicConvertToExtended}
               mtOptions={{
                 rowStyle: (rowData: ExtendedUserDetails) => ({
-                  backgroundColor: rowData.hasCompletedMandatoryTraining
+                  backgroundColor: isCertificateValid(
+                    rowData.validCertificateDate
+                  )
                     ? '#54af23'
                     : '#b24343',
                 }),

@@ -210,11 +210,14 @@ export default class UserQueries {
   }
 
   @Authorized()
-  async getHasUserPassedMandatoryTraining(
+  async getValidCertificateDate(
     agent: UserWithRole | null,
     oidcSub: string | null
-  ) {
-    return true;
+  ): Promise<Date | null> {
+    const placeholderDate = new Date();
+    placeholderDate.setFullYear(placeholderDate.getFullYear() + 1);
+
+    return placeholderDate;
   }
 
   async checkToken(token: string): Promise<{

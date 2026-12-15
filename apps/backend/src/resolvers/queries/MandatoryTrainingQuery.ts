@@ -4,14 +4,11 @@ import { ResolverContext } from '../../context';
 
 @Resolver()
 export class MandatoryTrainingQuery {
-  @Query(() => Boolean, { nullable: true })
-  hasUserPassedMandatoryTraining(
+  @Query(() => Date, { nullable: true })
+  validCertificateDate(
     @Ctx() context: ResolverContext,
     @Arg('oidcSub', () => String) oidcSub: string
   ) {
-    return context.queries.user.getHasUserPassedMandatoryTraining(
-      context.user,
-      oidcSub
-    );
+    return context.queries.user.getValidCertificateDate(context.user, oidcSub);
   }
 }
