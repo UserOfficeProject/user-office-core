@@ -291,7 +291,7 @@ export class FapDataSourceMock implements FapDataSource {
     );
   }
 
-  getLegacyFapProposals(filter: {
+  getPastFapProposals(filter: {
     fapId: number;
     callId?: number | null;
     instrumentId?: number | null;
