@@ -4,7 +4,7 @@ import FormLabel from '@mui/material/FormLabel';
 import { AdapterLuxon as DateAdapter } from '@mui/x-date-pickers/AdapterLuxon';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { DateTime } from 'luxon';
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 
 import DayTimeRangePicker from 'components/common/FormikUIDayTimeRangePicker';
 import { BasicComponentProps } from 'components/proposal/IBasicComponentProps';
@@ -46,13 +46,7 @@ export function QuestionaryComponentDateTimeRangePicker(
   const isError = !!errors[id];
   const fieldName = `${id}_startEndDate`;
 
-  const [stateValue, setStateValue] = useState<StartEndDate | undefined>(
-    getStartEndDate(answer.value)
-  );
-
-  useEffect(() => {
-    setStateValue(getStartEndDate(answer.value));
-  }, [answer]);
+  const value = getStartEndDate(answer.value);
 
   return (
     <FormControl margin="dense" error={isError} required={required}>
@@ -74,10 +68,10 @@ export function QuestionaryComponentDateTimeRangePicker(
          */}
         <DayTimeRangePicker
           label={`Start and End date (${timezone})`}
-          id="start-end-call-input"
+          id={`${id}-start-end-input`}
           field={{
             name: fieldName,
-            value: stateValue,
+            value,
             onChange: formikProps.handleChange,
             onBlur: formikProps.handleBlur,
           }}
