@@ -11,6 +11,11 @@ services:
       - 5432:5432
     volumes:
       - ./db_patches/:/docker-entrypoint-initdb.d/
+    healthcheck:
+      # TCP only works once init (patches + seeds) is done and the real server is up.
+      test: pg_isready -h localhost -U duouser -d duo
+      interval: 2s
+      retries: 150
 
   rabbitmq:
     image: "rabbitmq:3-management"
