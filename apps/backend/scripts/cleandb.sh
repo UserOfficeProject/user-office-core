@@ -9,8 +9,9 @@ docker compose rm --stop --force --volumes db
 INCLUDE_SEEDS="${INCLUDE_SEEDS-1}" docker compose up --detach --wait db
 
 # A failed patch still leaves a running (half-built) db, so check init finished.
-if ! docker compose logs db | grep -q "PostgreSQL init process complete"; then
-  docker compose logs db | grep -E -A5 "ERROR:|FATAL:" >&2
+logs="$(docker compose logs db)"
+if ! printf '%s\n' "$logs" | grep -q "PostgreSQL init process complete"; then
+  printf '%s\n' "$logs" | grep -E -A5 "ERROR:|FATAL:" >&2
   echo "Database init failed: see above." >&2
   exit 1
 fi
