@@ -562,7 +562,7 @@ export default class FapMutations {
     }
 
     return this.dataSource
-      .updateTimeAllocation(fapId, proposalPk, fapTimeAllocation)
+      .updateTimeAllocation(fapId, proposalPk, instrumentId, fapTimeAllocation)
       .catch((err) => {
         return rejection(
           'Could not update Fap proposal time allocation',
@@ -635,7 +635,7 @@ export default class FapMutations {
       });
   }
 
-  @Authorized([Roles.USER_OFFICER])
+  @Authorized([Roles.USER_OFFICER, Roles.FAP_CHAIR, Roles.FAP_SECRETARY])
   @EventBus(Event.PROPOSAL_FAP_MEETING_REORDER)
   async reorderFapMeetingDecisionProposals(
     agent: UserWithRole | null,

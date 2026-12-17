@@ -1,20 +1,17 @@
-import MaterialTable from '@material-table/core';
 import Clear from '@mui/icons-material/Clear';
 import Person from '@mui/icons-material/Person';
 import PersonAdd from '@mui/icons-material/PersonAdd';
-import {
-  Button,
-  Paper,
-  Stack,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-} from '@mui/material';
+import Button from '@mui/material/Button';
 import Grid from '@mui/material/Grid';
 import IconButton from '@mui/material/IconButton';
+import Paper from '@mui/material/Paper';
+import Stack from '@mui/material/Stack';
+import Table from '@mui/material/Table';
+import TableBody from '@mui/material/TableBody';
+import TableCell from '@mui/material/TableCell';
+import TableContainer from '@mui/material/TableContainer';
+import TableHead from '@mui/material/TableHead';
+import TableRow from '@mui/material/TableRow';
 import TextField from '@mui/material/TextField';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
@@ -22,6 +19,7 @@ import React, { useState, useContext } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ActionButtonContainer } from 'components/common/ActionButtonContainer';
+import MaterialTable from 'components/common/MaterialTable';
 import UOLoader from 'components/common/UOLoader';
 import PeopleSelectorModal from 'components/proposal/PeopleSelectorModal';
 import { UserContext } from 'context/UserContextProvider';
@@ -91,7 +89,7 @@ const FapMembers = ({
     const [fapChair] = value;
 
     await api({
-      toastSuccessMessage: `${t('Fap')} chair assigned successfully!`,
+      toastSuccessMessage: `${t('FAP')} chair assigned successfully!`,
     }).assignChairOrSecretary({
       assignChairOrSecretaryToFapInput: {
         fapId: fapData.id,
@@ -129,7 +127,7 @@ const FapMembers = ({
     const [fapSecretary] = value;
 
     await api({
-      toastSuccessMessage: `${t('Fap')} secretary assigned successfully!`,
+      toastSuccessMessage: `${t('FAP')} secretary assigned successfully!`,
     }).assignChairOrSecretary({
       assignChairOrSecretaryToFapInput: {
         fapId: fapData.id,
@@ -165,7 +163,7 @@ const FapMembers = ({
 
   const addMember = async (users: BasicUserDetails[]): Promise<void> => {
     await api({
-      toastSuccessMessage: `${t('Fap')} member assigned successfully!`,
+      toastSuccessMessage: `${t('FAP')} member assigned successfully!`,
     }).assignReviewersToFap({
       memberIds: users.map((user) => user.id),
       fapId: fapData.id,
@@ -183,7 +181,7 @@ const FapMembers = ({
     user: BasicUserDetailsWithRole
   ): Promise<void> => {
     await api({
-      toastSuccessMessage: `${t('Fap')} member removed successfully!`,
+      toastSuccessMessage: `${t('FAP')} member removed successfully!`,
     }).removeMemberFromFap({
       memberId: user.id,
       fapId: fapData.id,
@@ -224,10 +222,10 @@ const FapMembers = ({
         });
       },
       {
-        title: `Remove ${t('Fap')} member`,
+        title: `Remove ${t('fap')} member`,
         description: `Are you sure you want to remove ${getFullUserName(
           memberToRemove
-        )} from this ${t('Fap')}?`,
+        )} from this ${t('fap')}?`,
       }
     )();
   };
@@ -236,7 +234,7 @@ const FapMembers = ({
     return <UOLoader style={{ marginLeft: '50%', marginTop: '20px' }} />;
   }
 
-  const AddPersonIcon = (): JSX.Element => <PersonAdd data-cy="add-member" />;
+  const AddPersonIcon = () => <PersonAdd data-cy="add-member" />;
 
   const alreadySelectedMembers = FapReviewersData.map(({ userId }) => userId)
     .concat(fapData.fapSecretaries.map((sec) => sec.id))
@@ -246,10 +244,7 @@ const FapMembers = ({
     Object.assign(fapReviewer, { id: fapReviewer.userId })
   );
 
-  const fapChairSecTable = (
-    data: BasicUserDetails[],
-    isChair: boolean
-  ): JSX.Element => {
+  const fapChairSecTable = (data: BasicUserDetails[], isChair: boolean) => {
     const chairOrSec = isChair ? 'Chair' : 'Secretary';
 
     return (
@@ -270,48 +265,50 @@ const FapMembers = ({
                 <TableCell align="left">
                   <TextField
                     key={user.id}
-                    name={`${t('Fap')}${chairOrSec}`}
+                    name={`${t('FAP')}${chairOrSec}`}
                     id={`Fap${chairOrSec}-` + user.id}
-                    label={`${t('Fap')} ${chairOrSec}`}
+                    label={`${t('FAP')} ${chairOrSec}`}
                     type="text"
                     value={getFullUserName(user)}
                     margin="normal"
                     fullWidth
-                    data-cy={`${t('Fap')}${chairOrSec}`}
+                    data-cy={`${t('FAP')}${chairOrSec}`}
                     required
-                    InputProps={{
-                      readOnly: true,
-                      endAdornment: isUserOfficer && (
-                        <>
-                          <Tooltip title={`Remove ${t('Fap')} ${chairOrSec}`}>
-                            <IconButton
-                              aria-label={`Remove ${t('Fap')} ${chairOrSec}`}
-                              onClick={() =>
-                                removeChairOrSecretary(
-                                  user,
+                    slotProps={{
+                      input: {
+                        readOnly: true,
+                        endAdornment: isUserOfficer && (
+                          <>
+                            <Tooltip title={`Remove ${t('FAP')} ${chairOrSec}`}>
+                              <IconButton
+                                aria-label={`Remove ${t('FAP')} ${chairOrSec}`}
+                                onClick={() =>
+                                  removeChairOrSecretary(
+                                    user,
+                                    isChair
+                                      ? UserRole.FAP_CHAIR
+                                      : UserRole.FAP_SECRETARY
+                                  )
+                                }
+                              >
+                                <Clear />
+                              </IconButton>
+                            </Tooltip>
+                            <Tooltip title={`Set ${t('FAP')} ${chairOrSec}`}>
+                              <IconButton
+                                edge="start"
+                                onClick={() =>
                                   isChair
-                                    ? UserRole.FAP_CHAIR
-                                    : UserRole.FAP_SECRETARY
-                                )
-                              }
-                            >
-                              <Clear />
-                            </IconButton>
-                          </Tooltip>
-                          <Tooltip title={`Set ${t('Fap')} ${chairOrSec}`}>
-                            <IconButton
-                              edge="start"
-                              onClick={() =>
-                                isChair
-                                  ? setFapChairModalOpen(true)
-                                  : setFapSecretaryModalOpen(true)
-                              }
-                            >
-                              <Person />
-                            </IconButton>
-                          </Tooltip>
-                        </>
-                      ),
+                                    ? setFapChairModalOpen(true)
+                                    : setFapSecretaryModalOpen(true)
+                                }
+                              >
+                                <Person />
+                              </IconButton>
+                            </Tooltip>
+                          </>
+                        ),
+                      },
                     }}
                   />
                 </TableCell>
@@ -346,7 +343,7 @@ const FapMembers = ({
         close={(): void => setFapChairModalOpen(false)}
         addParticipants={sendFapChairUpdate}
         selectedUsers={alreadySelectedMembers}
-        title={`${t('Fap')} Chair`}
+        title={`${t('FAP')} Chair`}
         invitationUserRole={UserRole.FAP_CHAIR}
         userRole={UserRole.FAP_REVIEWER}
       />
@@ -355,39 +352,57 @@ const FapMembers = ({
         close={(): void => setFapSecretaryModalOpen(false)}
         addParticipants={sendFapSecretaryUpdate}
         selectedUsers={alreadySelectedMembers}
-        title={`${t('Fap')} Secretary`}
+        title={`${t('FAP')} Secretary`}
         invitationUserRole={UserRole.FAP_SECRETARY}
         userRole={UserRole.FAP_REVIEWER}
       />
       <Typography variant="h6" component="h2" gutterBottom>
-        {`${fapData.code} - ${t('Fap')} Members`}
+        {`${fapData.code} - ${t('FAP')} Members`}
       </Typography>
-      <Grid container spacing={3} alignItems="center">
-        <Grid item sm={6} xs={12}>
+      <Grid
+        container
+        spacing={3}
+        sx={{
+          alignItems: 'center',
+        }}
+      >
+        <Grid
+          size={{
+            sm: 6,
+            xs: 12,
+          }}
+        >
           {fapChairSecTable(fapData.fapChairs, true)}
         </Grid>
-        <Grid item sm={6} xs={12}>
+        <Grid
+          size={{
+            sm: 6,
+            xs: 12,
+          }}
+        >
           {fapChairSecTable(fapData.fapSecretaries, false)}
         </Grid>
       </Grid>
       {isUserOfficer && (
         <Stack
           direction="row"
-          display="flex"
-          justifyContent="space-between"
-          marginTop={'10px'}
-          marginBottom={'10px'}
+          sx={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            marginTop: '10px',
+            marginBottom: '10px',
+          }}
         >
           <Button
             onClick={() => setFapChairModalOpen(true)}
-            aria-label={`Add New ${t('Fap')} Chair Button`}
+            aria-label={`Add New ${t('FAP')} Chair Button`}
             data-cy="add-chair-button"
           >
             Add Chair
           </Button>
           <Button
             onClick={() => setFapSecretaryModalOpen(true)}
-            aria-label={`Add New ${t('Fap')} Secretary Button`}
+            aria-label={`Add New ${t('FAP')} Secretary Button`}
             data-cy="add-secretary-button"
           >
             Add Secretary
@@ -395,7 +410,7 @@ const FapMembers = ({
         </Stack>
       )}
       <Grid container spacing={3}>
-        <Grid data-cy="fap-reviewers-table" item xs={12}>
+        <Grid data-cy="fap-reviewers-table" size={12}>
           <MaterialTable
             icons={tableIcons}
             title={

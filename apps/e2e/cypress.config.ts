@@ -4,6 +4,8 @@ import { createServer, Server } from 'http';
 import webpackPreprocessor from '@cypress/webpack-preprocessor';
 import { defineConfig } from 'cypress';
 
+import webpackConfig from './webpack.config.js';
+
 import {
   convertXlsxToJson,
   deleteFile,
@@ -38,13 +40,15 @@ let server: Server;
 const preProcessorOptions = {
   // send in the options from your webpack.config.js, so it works the same
   // as your app's code
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  webpackOptions: require('./webpack.config'),
+  webpackOptions: webpackConfig,
   watchOptions: {},
 };
 
-module.exports = defineConfig({
+export default defineConfig({
   video: false,
+  // React 19 uses more renderer memory and the CI runner executes each shard
+  // twice, which was enough to crash Chrome part-way through a spec.
+  experimentalMemoryManagement: true,
   viewportWidth: 1920,
   viewportHeight: 1080,
   retries: 1,

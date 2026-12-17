@@ -1,15 +1,13 @@
-import {
-  Box,
-  CssBaseline,
-  FormHelperText,
-  InputLabel,
-  ToggleButton,
-  ToggleButtonGroup,
-  useTheme,
-} from '@mui/material';
+import Box from '@mui/material/Box';
+import CssBaseline from '@mui/material/CssBaseline';
+import FormHelperText from '@mui/material/FormHelperText';
+import InputLabel from '@mui/material/InputLabel';
+import { useTheme } from '@mui/material/styles';
+import ToggleButton from '@mui/material/ToggleButton';
+import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import { ErrorMessage, Field } from 'formik';
 import React, { ChangeEvent, useContext, useEffect, useState } from 'react';
-import { Editor as TinyMCEEditor } from 'tinymce';
+import type { Editor as TinyMCEEditor } from 'tinymce';
 
 import Select from 'components/common/FormikUISelect';
 import TextField from 'components/common/FormikUITextField';
@@ -70,6 +68,13 @@ function QuestionaryComponentFapReviewBasis(props: BasicComponentProps) {
 
   const gradeFieldId = `${id}.grade`;
   const commentFieldId = `${id}.comment`;
+
+  const handleGradeChange = (event: ChangeEvent<HTMLInputElement>) => {
+    dispatch({
+      type: 'ITEM_WITH_QUESTIONARY_MODIFIED',
+      itemWithQuestionary: { grade: event.target.value },
+    });
+  };
 
   return (
     <div>
@@ -135,7 +140,12 @@ function QuestionaryComponentFapReviewBasis(props: BasicComponentProps) {
             </ToggleButtonGroup>
           )}
 
-          <Box marginTop={1} width={150}>
+          <Box
+            sx={{
+              marginTop: 1,
+              width: 150,
+            }}
+          >
             <Field
               name={gradeFieldId}
               label={
@@ -148,12 +158,7 @@ function QuestionaryComponentFapReviewBasis(props: BasicComponentProps) {
                   : TextField
               }
               MenuProps={{ 'data-cy': 'grade-proposal-options' }}
-              onChange={(event: ChangeEvent<HTMLInputElement>) => {
-                dispatch({
-                  type: 'ITEM_WITH_QUESTIONARY_MODIFIED',
-                  itemWithQuestionary: { grade: event.target.value },
-                });
-              }}
+              onChange={handleGradeChange}
               formControl={{
                 fullWidth: true,
                 required: true,
@@ -164,13 +169,20 @@ function QuestionaryComponentFapReviewBasis(props: BasicComponentProps) {
                   ? {
                       id: 'grade-proposal',
                     }
+                  : undefined
+              }
+              slotProps={
+                gradeType === 'Classification' || config.decimalPoints === 0
+                  ? undefined
                   : {
-                      id: 'grade-proposal',
-                      step: Math.pow(10, -config.decimalPoints).toString(),
-                      inputMode: 'decimal',
-                      type: 'number',
-                      min: '1',
-                      max: '10',
+                      htmlInput: {
+                        id: 'grade-proposal',
+                        step: Math.pow(10, -config.decimalPoints).toString(),
+                        inputMode: 'decimal',
+                        type: 'number',
+                        min: config.minGrade.toString(),
+                        max: config.maxGrade.toString(),
+                      },
                     }
               }
               data-cy="grade-proposal"
@@ -182,10 +194,15 @@ function QuestionaryComponentFapReviewBasis(props: BasicComponentProps) {
                       value: option,
                     }))
                   : config.decimalPoints === 0
-                    ? [...Array(10)].map((e, i) => ({
-                        text: (i + 1).toString(),
-                        value: (i + 1).toString(),
-                      }))
+                    ? Array.from(
+                        {
+                          length: config.maxGrade - config.minGrade + 1,
+                        },
+                        (_, i) => ({
+                          text: (config.minGrade + i).toString(),
+                          value: (config.minGrade + i).toString(),
+                        })
+                      )
                     : undefined
               }
             />

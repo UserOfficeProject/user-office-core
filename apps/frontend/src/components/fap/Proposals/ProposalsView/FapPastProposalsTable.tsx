@@ -1,7 +1,9 @@
 import { Action, Column } from '@material-table/core';
 import GetAppIcon from '@mui/icons-material/GetApp';
 import Visibility from '@mui/icons-material/Visibility';
-import { IconButton, Tooltip, Typography } from '@mui/material';
+import IconButton from '@mui/material/IconButton';
+import Tooltip from '@mui/material/Tooltip';
+import Typography from '@mui/material/Typography';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
@@ -31,7 +33,9 @@ import {
 import useDataApiWithFeedback from 'utils/useDataApiWithFeedback';
 import withConfirm, { WithConfirmType } from 'utils/withConfirm';
 
-type FapLegacyProposalsTableProps = {
+import { getCompletedReviews } from './FapProposalsAndAssignmentsTable';
+
+type FapPastProposalsTableProps = {
   /** Fap we are assigning members to */
   data: Fap;
   /** Call this function in case of Fap assigned members update */
@@ -90,10 +94,7 @@ const FapProposalColumns: Column<FapProposalType>[] = [
     title: 'Reviews',
     render: (rowData) => {
       const totalReviews = rowData.assignments?.length;
-      const gradedProposals = rowData.assignments?.filter(
-        (assignment) =>
-          assignment.review !== null && assignment.review.grade !== null
-      );
+      const gradedProposals = getCompletedReviews(rowData);
       const countReviews = gradedProposals?.length || 0;
 
       return totalReviews === 0 ? '-' : `${countReviews} / ${totalReviews}`;
@@ -144,11 +145,11 @@ const FapProposalColumns: Column<FapProposalType>[] = [
   },
 ];
 
-const FapLegacyProposalsTable = ({
+const FapPastProposalsTable = ({
   data,
   onAssignmentsUpdate,
   fapProposals,
-}: FapLegacyProposalsTableProps) => {
+}: FapPastProposalsTableProps) => {
   const [searchParams, setSearchParams] = useSearchParams();
   const reviewModal = searchParams.get('reviewModal');
 
@@ -162,7 +163,7 @@ const FapLegacyProposalsTable = ({
   const { t } = useTranslation();
   const { tableRef, expandCollapseAllButton } = useExpandCollapseAll(
     '[data-cy="fap-assignments-table"]',
-    [loadingFapProposals]
+    loadingFapProposals
   );
 
   const translatedColumns = FapProposalColumns.map((column) =>
@@ -344,7 +345,7 @@ const FapLegacyProposalsTable = ({
   return (
     <>
       <ProposalReviewModal
-        title={`${t('Fap')} - Proposal View`}
+        title={`${t('FAP')} - Proposal View`}
         proposalReviewModalOpen={!!reviewModal}
         setProposalReviewModalOpen={() => {
           setSearchParams((searchParams) => {
@@ -370,7 +371,7 @@ const FapLegacyProposalsTable = ({
           columns={translatedColumns}
           title={
             <Typography variant="h6" component="h2">
-              {`${data.code} - ${t('Fap')} Proposals`}
+              {`${data.code} - ${t('FAP')} Proposals`}
             </Typography>
           }
           data={FapProposalsWitIdAndFormattedDate}
@@ -394,9 +395,11 @@ const FapLegacyProposalsTable = ({
             initialPage: page ? +page : 0,
             pageSizeOptions: pageSizeOptions,
             headerSelectionProps: {
-              inputProps: {
-                'aria-label': 'Select all rows',
-                id: 'select-all-table-rows',
+              slotProps: {
+                input: {
+                  'aria-label': 'Select all rows',
+                  id: 'select-all-table-rows',
+                },
               },
             },
           }}
@@ -435,4 +438,4 @@ const FapLegacyProposalsTable = ({
   );
 };
 
-export default withConfirm(FapLegacyProposalsTable);
+export default withConfirm(FapPastProposalsTable);

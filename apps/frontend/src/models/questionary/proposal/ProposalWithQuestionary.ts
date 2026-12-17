@@ -17,6 +17,7 @@ export type ProposalWithQuestionary = Pick<
   | 'users'
   | 'dataAccessUsers'
   | 'coProposerInvites'
+  | 'dataAccessInvites'
   | 'title'
   | 'proposalId'
   | 'callId'
@@ -26,6 +27,7 @@ export type ProposalWithQuestionary = Pick<
   call?: Maybe<
     Pick<
       Call,
+      | 'allocationTimeUnit'
       | 'isActive'
       | 'isActiveInternal'
       | 'referenceNumberFormat'

@@ -1,8 +1,13 @@
-module.exports = {
+import type { Config } from 'jest';
+
+const config: Config = {
   roots: ['<rootDir>/src'],
   transform: {
-    '^.+\\.tsx?$': 'ts-jest',
+    '^.+\\.[tj]sx?$': 'ts-jest',
   },
+  transformIgnorePatterns: [
+    'node_modules/(?!(?:.*/node_modules/)?(?:@faker-js/faker|htmlparser2|domhandler|dom-serializer|domutils|domelementtype|entities)/)',
+  ],
   moduleNameMapper: {
     '^@user-office-software/duo-validation/lib/(.*)$':
       '<rootDir>/../../validation/lib/$1',
@@ -14,3 +19,5 @@ module.exports = {
   setupFiles: ['dotenv/config'],
   workerIdleMemoryLimit: 0.5,
 };
+
+export default config;

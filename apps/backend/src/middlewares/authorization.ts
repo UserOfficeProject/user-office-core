@@ -1,11 +1,11 @@
-import jwt from 'express-jwt';
+import { expressjwt } from 'express-jwt';
 
 import { JwtAlg } from '../utils/jwt';
 
 const secret = process.env.JWT_SECRET as string;
 
 const authorization = () =>
-  jwt({
+  expressjwt({
     credentialsRequired: false,
     secret,
     algorithms: [JwtAlg],

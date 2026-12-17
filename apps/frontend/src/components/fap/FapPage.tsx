@@ -17,7 +17,7 @@ import FapGeneralInfo from './General/FapGeneralInfo';
 import FapMeetingComponentsView from './MeetingComponents/FapMeetingComponentsView';
 import FapMembers from './Members/FapMembers';
 import FapProposalsAndAssignmentsView from './Proposals/ProposalsView/FapProposalsAndAssignmentsView';
-import LegacyFapProposals from './Proposals/ProposalsView/LegacyFapProposals';
+import PastFapProposals from './Proposals/ProposalsView/PastFapProposals';
 import FapReviewersAndAssignmentsView from './Proposals/ReviewersView/FapReviewersAndAssignmentsView';
 
 const FapPage = () => {
@@ -54,7 +54,7 @@ const FapPage = () => {
   if (!fap) {
     return (
       <StyledContainer maxWidth={false}>
-        <StyledPaper>{t('Fap')} not found</StyledPaper>
+        <StyledPaper>{t('FAP')} not found</StyledPaper>
       </StyledContainer>
     );
   }
@@ -79,9 +79,9 @@ const FapPage = () => {
       element: <FapFilesView data={fap} />,
     },
     {
-      name: 'Legacy Proposals',
+      name: 'Past Proposals',
       element: (
-        <LegacyFapProposals
+        <PastFapProposals
           data={fap}
           onFapUpdate={(newFap: Fap): void => setFap(newFap)}
         />
@@ -146,9 +146,9 @@ const FapPage = () => {
         element: <FapMeetingComponentsView fapId={fap.id} code={fap.code} />,
       },
       {
-        name: 'Legacy Proposals',
+        name: 'Past Proposals',
         element: (
-          <LegacyFapProposals
+          <PastFapProposals
             data={fap}
             onFapUpdate={(newFap: Fap): void => setFap(newFap)}
           />

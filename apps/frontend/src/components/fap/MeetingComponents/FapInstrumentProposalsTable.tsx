@@ -1,7 +1,4 @@
-import MaterialTable, {
-  MaterialTableProps,
-  MTableBodyRow,
-} from '@material-table/core';
+import { MaterialTableProps, MTableBodyRow } from '@material-table/core';
 import DragHandle from '@mui/icons-material/DragHandle';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import Visibility from '@mui/icons-material/Visibility';
@@ -10,10 +7,17 @@ import Button from '@mui/material/Button';
 import IconButton from '@mui/material/IconButton';
 import { useTheme } from '@mui/material/styles';
 import Tooltip from '@mui/material/Tooltip';
-import React, { useContext, DragEvent, useState, useEffect } from 'react';
+import React, {
+  useContext,
+  DragEvent,
+  useState,
+  useEffect,
+  useCallback,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 
+import MaterialTable from 'components/common/MaterialTable';
 import { UserContext } from 'context/UserContextProvider';
 import {
   FapProposal,
@@ -143,7 +147,7 @@ const FapInstrumentProposalsTable = ({
       field: 'proposal.proposalId',
     },
     {
-      title: t('Fap') + ' meeting submitted',
+      title: t('FAP') + ' meeting submitted',
       render: (rowData: FapProposal) => {
         const submitted = rowData.proposal.fapMeetingDecisions?.find(
           (fmd) => fmd.instrumentId === fapInstrument.id
@@ -155,7 +159,7 @@ const FapInstrumentProposalsTable = ({
     {
       title: 'Principal investigator',
       render: (rowData: FapProposal) => {
-        return getFullUserName(rowData.proposal.proposer);
+        return getFullUserName(rowData.proposal.proposer, true);
       },
     },
     { title: 'Country', field: 'proposal.proposer.country' },
@@ -252,29 +256,32 @@ const FapInstrumentProposalsTable = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fapInstrument.submitted]);
 
-  const sortByRankOrder = (a: FapProposal, b: FapProposal) => {
-    const fapMeetingDecisionA = a.proposal.fapMeetingDecisions?.find(
-      (fmd) => fmd.instrumentId === fapInstrument.id
-    );
-    const fapMeetingDecisionB = b.proposal.fapMeetingDecisions?.find(
-      (fmd) => fmd.instrumentId === fapInstrument.id
-    );
-    if (
-      fapMeetingDecisionA?.rankOrder === fapMeetingDecisionB?.rankOrder ||
-      (!fapMeetingDecisionA?.rankOrder && !fapMeetingDecisionB?.rankOrder)
-    ) {
-      return -1;
-    } else if (!fapMeetingDecisionA?.rankOrder) {
-      return 1;
-    } else if (!fapMeetingDecisionB?.rankOrder) {
-      return -1;
-    } else {
-      return (fapMeetingDecisionA?.rankOrder as number) >
-        (fapMeetingDecisionB?.rankOrder as number)
-        ? 1
-        : -1;
-    }
-  };
+  const sortByRankOrder = useCallback(
+    (a: FapProposal, b: FapProposal) => {
+      const fapMeetingDecisionA = a.proposal.fapMeetingDecisions?.find(
+        (fmd) => fmd.instrumentId === fapInstrument.id
+      );
+      const fapMeetingDecisionB = b.proposal.fapMeetingDecisions?.find(
+        (fmd) => fmd.instrumentId === fapInstrument.id
+      );
+      if (
+        fapMeetingDecisionA?.rankOrder === fapMeetingDecisionB?.rankOrder ||
+        (!fapMeetingDecisionA?.rankOrder && !fapMeetingDecisionB?.rankOrder)
+      ) {
+        return 0;
+      } else if (!fapMeetingDecisionA?.rankOrder) {
+        return 1;
+      } else if (!fapMeetingDecisionB?.rankOrder) {
+        return -1;
+      } else {
+        return (fapMeetingDecisionA?.rankOrder as number) >
+          (fapMeetingDecisionB?.rankOrder as number)
+          ? 1
+          : -1;
+      }
+    },
+    [fapInstrument.id]
+  );
 
   const [sortedProposalsWithAverageScore, setSortedProposalsWithAverageScore] =
     useState<FapProposalWithAverageScoreAndAvailabilityZone[]>([]);
@@ -328,7 +335,7 @@ const FapInstrumentProposalsTable = ({
             typeof a.proposalAverageScore === 'number' &&
             typeof b.proposalAverageScore === 'number'
           ) {
-            return a.proposalAverageScore > b.proposalAverageScore ? 1 : -1;
+            return a.proposalAverageScore < b.proposalAverageScore ? 1 : -1;
           } else {
             return -1;
           }
@@ -376,7 +383,13 @@ const FapInstrumentProposalsTable = ({
     if (instrumentProposalsData.length) {
       run();
     }
-  }, [instrumentProposalsData, fapInstrument.availabilityTime]);
+  }, [
+    instrumentProposalsData,
+    fapInstrument.availabilityTime,
+    fapInstrument.id,
+    api,
+    sortByRankOrder,
+  ]);
 
   const ProposalTimeAllocationColumn = (
     rowData: FapProposalWithAverageScoreAndAvailabilityZone

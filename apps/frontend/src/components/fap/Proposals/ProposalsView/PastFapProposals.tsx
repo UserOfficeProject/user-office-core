@@ -11,18 +11,18 @@ import { useCallsData } from 'hooks/call/useCallsData';
 import { useFapProposalsData } from 'hooks/fap/useFapProposalsData';
 import { useFapInstruments } from 'hooks/instrument/useFapInstruments';
 
-import FapLegacyProposalsTable from './FapLegacyProposalsTable';
+import FapPastProposalsTable from './FapPastProposalsTable';
 
-type LegacyFapProposalsProps = {
+type PastFapProposalsProps = {
   /** Id of the Fap we are assigning members to */
   data: Fap;
   onFapUpdate: (fap: Fap) => void;
 };
 
-const LegacyFapProposals = ({
+const PastFapProposals = ({
   data: fapData,
   onFapUpdate,
-}: LegacyFapProposalsProps) => {
+}: PastFapProposalsProps) => {
   const { loadingCalls, calls } = useCallsData({
     fapIds: [fapData.id],
     isFapReviewEnded: true,
@@ -55,13 +55,18 @@ const LegacyFapProposals = ({
       fapData.id,
       call ? parseInt(call) : null,
       instrument ? parseInt(instrument) : null,
-      true // legacy flag set to true
+      true // past flag set to true
     );
 
   return (
     <>
       <Grid container spacing={2}>
-        <Grid item sm={3} xs={12}>
+        <Grid
+          size={{
+            sm: 3,
+            xs: 12,
+          }}
+        >
           <CallFilter
             calls={calls}
             isLoading={loadingCalls}
@@ -69,7 +74,12 @@ const LegacyFapProposals = ({
             callId={call ? +call : null}
           />
         </Grid>
-        <Grid item sm={3} xs={12}>
+        <Grid
+          size={{
+            sm: 3,
+            xs: 12,
+          }}
+        >
           <InstrumentFilter
             instruments={instruments}
             isLoading={loadingInstruments}
@@ -79,7 +89,7 @@ const LegacyFapProposals = ({
           />
         </Grid>
       </Grid>
-      <FapLegacyProposalsTable
+      <FapPastProposalsTable
         data={fapData}
         onAssignmentsUpdate={onFapUpdate}
         selectedCallId={call ? +call : null}
@@ -94,4 +104,4 @@ const LegacyFapProposals = ({
   );
 };
 
-export default LegacyFapProposals;
+export default PastFapProposals;

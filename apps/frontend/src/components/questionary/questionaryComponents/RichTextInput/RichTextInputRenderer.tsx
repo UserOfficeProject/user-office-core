@@ -1,7 +1,10 @@
-import { Typography } from '@mui/material';
+import VisibilityIcon from '@mui/icons-material/Visibility';
 import Button from '@mui/material/Button';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
+import IconButton from '@mui/material/IconButton';
+import Tooltip from '@mui/material/Tooltip';
+import Typography from '@mui/material/Typography';
 import React, { useState } from 'react';
 
 import StyledDialog from 'components/common/StyledDialog';
@@ -29,7 +32,13 @@ export const RichTextInputRendererComponent = ({
 
   return (
     <span>
+      <Tooltip title="View full text">
+        <IconButton onClick={handleClickOpen} sx={{ 'padding-left': 0 }}>
+          <VisibilityIcon />
+        </IconButton>
+      </Tooltip>
       <Typography
+        component="span"
         variant="body1"
         onClick={handleClickOpen}
         data-cy={`${id}_open`}

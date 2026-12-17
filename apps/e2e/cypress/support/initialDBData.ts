@@ -48,6 +48,7 @@ export default {
     shortCode: 'call 1',
     allocationTimeUnit: AllocationTimeUnits.DAY,
     endCall: '01-01-2030',
+    endFapReview: '01-01-3000',
     callFapReviewEnded: false,
   },
   template: {
@@ -272,6 +273,40 @@ export default {
       lastName: 'Dawson',
       email: 'david@teleworm.us',
       password: 'Test1234!',
+    },
+    user4: {
+      id: 997,
+      firstName: 'Laerke',
+      lastName: 'Sorensen',
+      email: 'lksorensen@foodplanet.co.dk',
+      password: 'Abcd1234!',
+    },
+    // Seeded by 0009_VisitTeamLeadUser.sql. None of these are the PI or a
+    // co-proposer of the seeded proposal, so they isolate the team lead and
+    // visitor authorization paths from proposal membership.
+    visitTeamLead: {
+      id: 990,
+      firstName: 'Tomas',
+      lastName: 'Toivonen',
+      preferredName: 'Tomas',
+      email: 'ttoivonen@foodplanet.co.dk',
+      password: 'Abcd1234!',
+    },
+    visitor1: {
+      id: 991,
+      firstName: 'Miriam',
+      lastName: 'Mikkola',
+      preferredName: 'Miriam',
+      email: 'mmikkola@foodplanet.co.dk',
+      password: 'Abcd1234!',
+    },
+    visitor2: {
+      id: 992,
+      firstName: 'Alex',
+      lastName: 'Aalto',
+      preferredName: 'Alex',
+      email: 'aaalto@foodplanet.co.dk',
+      password: 'Abcd1234!',
     },
     reviewer: {
       id: 3,

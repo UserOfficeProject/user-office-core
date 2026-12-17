@@ -2,15 +2,13 @@ import AddAlarmIcon from '@mui/icons-material/AddAlarm';
 import DoneAll from '@mui/icons-material/DoneAll';
 import GridOnIcon from '@mui/icons-material/GridOn';
 import RemoveDone from '@mui/icons-material/RemoveDone';
-import {
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogContentText,
-  DialogTitle,
-  Typography,
-} from '@mui/material';
+import Button from '@mui/material/Button';
+import Dialog from '@mui/material/Dialog';
+import DialogActions from '@mui/material/DialogActions';
+import DialogContent from '@mui/material/DialogContent';
+import DialogContentText from '@mui/material/DialogContentText';
+import DialogTitle from '@mui/material/DialogTitle';
+import Typography from '@mui/material/Typography';
 import { useSnackbar } from 'notistack';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -122,7 +120,7 @@ const FapMeetingInstrumentsTable = ({
 
       if (allProposalsOnInstrumentHaveRankings) {
         const { submitInstrumentInFap } = await api({
-          toastSuccessMessage: `Instrument submitted in ${t('FAP')}!`,
+          toastSuccessMessage: `Instrument submitted in ${t('fap')}!`,
         }).submitInstrumentInFap({
           callId: selectedCall.id,
           instrumentId: instrumentToSubmit.id,
@@ -140,7 +138,7 @@ const FapMeetingInstrumentsTable = ({
         }
       } else {
         enqueueSnackbar(
-          `All proposal ${t('Fap')} meetings should be submitted`,
+          `All proposal ${t('fap')} meetings should be submitted`,
           {
             variant: 'error',
             className: 'snackbar-error',
@@ -177,7 +175,7 @@ const FapMeetingInstrumentsTable = ({
           setInstrumentsData(newInstrumentsData);
         }
       } else {
-        enqueueSnackbar(`Proposal ${t('Fap')} instrument is not submitted`, {
+        enqueueSnackbar(`Proposal ${t('fap')} instrument is not submitted`, {
           variant: 'error',
           className: 'snackbar-error',
         });
@@ -185,9 +183,9 @@ const FapMeetingInstrumentsTable = ({
     }
   };
 
-  const DoneAllIcon = (): JSX.Element => <DoneAll />;
-  const RemoveDoneIcon = (): JSX.Element => <RemoveDone />;
-  const AddTimeIcon = (): JSX.Element => <AddAlarmIcon />;
+  const DoneAllIcon = () => <DoneAll />;
+  const RemoveDoneIcon = () => <RemoveDone />;
+  const AddTimeIcon = () => <AddAlarmIcon />;
 
   const accessDependentActions = [];
 
@@ -212,7 +210,7 @@ const FapMeetingInstrumentsTable = ({
             },
             {
               title: 'Submit ' + i18n.format(t('instrument'), 'lowercase'),
-              description: `No further changes to ${t('FAP')} meeting decisions and rankings are possible after submission. Are you sure you want to submit the ${(rowData as InstrumentWithAvailabilityTime).name} ${t(
+              description: `No further changes to ${t('fap')} meeting decisions and rankings are possible after submission. Are you sure you want to submit the ${(rowData as InstrumentWithAvailabilityTime).name} ${t(
                 'instrument'
               )}?`,
             }

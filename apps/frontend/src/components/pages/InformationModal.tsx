@@ -2,13 +2,14 @@ import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
 import MuiDialogActions from '@mui/material/DialogActions';
 import MuiDialogContent from '@mui/material/DialogContent';
+import { styled } from '@mui/material/styles';
 import Typography from '@mui/material/Typography';
-import { styled } from '@mui/system';
 import parse from 'html-react-parser';
-import React from 'react';
+import React, { useContext } from 'react';
 
+import { UserContext } from 'context/UserContextProvider';
 import { PageName } from 'generated/sdk';
-import { useDataApi } from 'hooks/common/useDataApi';
+import { useGetPageContents } from 'hooks/admin/useGetPageContent';
 
 const DialogContent = styled(MuiDialogContent)(({ theme }) => ({
   root: {
@@ -35,13 +36,12 @@ type InformationDialogProps = {
 
 const InformationDialog = (props: InformationDialogProps) => {
   const [open, setOpen] = React.useState(false);
-  const [dialogText, setDialogText] = React.useState<string | null>(null);
-  const api = useDataApi();
+  const { currentRoleId } = useContext(UserContext);
+  const [, helpPageContent] = useGetPageContents(props.pageName, currentRoleId);
 
-  const handleClickOpen = async () => {
-    const pageContent = await api().getPageContent({ pageId: props.pageName });
-    setDialogText(pageContent.pageContent);
+  const dialogText = Array.isArray(helpPageContent) ? '' : helpPageContent;
 
+  const handleClickOpen = () => {
     setOpen(true);
   };
   const handleClose = () => {
@@ -73,9 +73,7 @@ const InformationDialog = (props: InformationDialogProps) => {
         open={open}
       >
         <DialogContent dividers>
-          <Typography gutterBottom>
-            {parse(dialogText ? dialogText : '')}
-          </Typography>
+          <Typography gutterBottom>{parse(dialogText)}</Typography>
         </DialogContent>
         <DialogActions>
           <Button autoFocus onClick={handleClose} variant="text">

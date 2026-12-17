@@ -1,10 +1,9 @@
 import Box from '@mui/material/Box';
 import { useResizeObserver } from '@wojtekmaj/react-hooks';
-import { PDFDocumentProxy } from 'pdfjs-dist';
 import 'react-pdf/dist/Page/AnnotationLayer.css';
 import 'react-pdf/dist/Page/TextLayer.css';
 import React, { useCallback, useContext, useState } from 'react';
-import { pdfjs, Document, Page } from 'react-pdf';
+import { pdfjs, Document, Page, type DocumentProps } from 'react-pdf';
 
 import { UserContext } from 'context/UserContextProvider';
 import { ExperimentSafetyPdfTemplate } from 'generated/sdk';
@@ -30,11 +29,11 @@ const PDFViewer = ({ fileUrl }: { fileUrl: string }) => {
 
   useResizeObserver(containerRef, resizeObserverOptions, onResize);
 
-  function onDocumentLoadSuccess({
+  const onDocumentLoadSuccess: NonNullable<DocumentProps['onLoadSuccess']> = ({
     numPages: nextNumPages,
-  }: PDFDocumentProxy): void {
+  }) => {
     setNumPages(nextNumPages);
-  }
+  };
 
   return (
     <Box
@@ -66,6 +65,10 @@ function PdfTemplateEditorViewer({
     React.useState<Blob>();
 
   const fetchGeneratedPdfPreviewData = useCallback(async () => {
+    if (!pdfTemplate.dummyData.trim()) {
+      return undefined;
+    }
+
     const pdf = await fetch(
       `/preview/pdf/experiment-safety?pdfTemplateId=${pdfTemplate.experimentSafetyPdfTemplateId}`,
       {
@@ -87,7 +90,9 @@ function PdfTemplateEditorViewer({
     });
   }, [fetchGeneratedPdfPreviewData]);
 
-  if (generatedPdfPreviewBlob) {
+  if (!pdfTemplate.dummyData.trim()) {
+    return <div>Preview unavailable: No dummy data defined.</div>;
+  } else if (generatedPdfPreviewBlob) {
     return <PDFViewer fileUrl={URL.createObjectURL(generatedPdfPreviewBlob)} />;
   } else {
     return <div></div>;

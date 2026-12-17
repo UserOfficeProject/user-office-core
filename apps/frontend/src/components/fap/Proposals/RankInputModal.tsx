@@ -1,10 +1,8 @@
-import {
-  Button,
-  DialogActions,
-  DialogContent,
-  FormHelperText,
-  TextField,
-} from '@mui/material';
+import Button from '@mui/material/Button';
+import DialogActions from '@mui/material/DialogActions';
+import DialogContent from '@mui/material/DialogContent';
+import FormHelperText from '@mui/material/FormHelperText';
+import TextField from '@mui/material/TextField';
 import React, { useState } from 'react';
 
 import StyledDialog from 'components/common/StyledDialog';
@@ -18,14 +16,14 @@ interface RankInputModalProps {
   takenRanks: number[];
 }
 
-const RankInputModal: React.FC<RankInputModalProps> = ({
+const RankInputModal = ({
   open,
   onClose,
   onSubmit,
   currentRank,
   totalReviewers,
   takenRanks,
-}) => {
+}: RankInputModalProps) => {
   const [value, setValue] = useState<number | ''>(currentRank ?? '');
   const [takenError, setTakenError] = useState(false);
   const [invalidError, setInvalidError] = useState(false);
@@ -86,7 +84,9 @@ const RankInputModal: React.FC<RankInputModalProps> = ({
           }}
           error={invalidError}
           data-cy="rank-input"
-          inputProps={{ min: 1, max: totalReviewers, step: 1 }}
+          slotProps={{
+            htmlInput: { min: 1, max: totalReviewers, step: 1 },
+          }}
         />
         {invalidError && (
           <FormHelperText error>

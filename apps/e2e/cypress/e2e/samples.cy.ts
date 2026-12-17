@@ -20,8 +20,8 @@ context('Samples tests', () => {
   const sampleTitle = faker.lorem.words(2);
   const sampleQuestionaryQuestion = faker.lorem.words(2);
   const proposalWorkflow = {
-    name: faker.random.words(2),
-    description: faker.random.words(5),
+    name: faker.lorem.words(2),
+    description: faker.lorem.words(5),
     entityType: WorkflowType.PROPOSAL,
   };
 
@@ -533,9 +533,9 @@ context('Samples tests', () => {
         .click();
       /* ==== Generated with Cypress Studio ==== */
       cy.get('[data-cy="toggle-edit-proposal"]').click();
-      cy.get(
-        ':nth-child(3) > .MuiButtonBase-root > .MuiStepLabel-root > .MuiStepLabel-labelContainer > .MuiStepLabel-label > span'
-      ).click();
+      cy.get('[data-cy="questionary-stepper"]')
+        .contains('new topic', { matchCase: false })
+        .click();
       cy.get('[data-cy="add-button"]').click();
 
       const newSampleTitle = faker.lorem.words(3);

@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
+import { basicDummyUser } from './UserDataSource';
 import {
   Instrument,
   InstrumentsHasProposals,
@@ -9,7 +10,6 @@ import { BasicUserDetails } from '../../models/User';
 import { ManagementTimeAllocationsInput } from '../../resolvers/mutations/AdministrationProposalMutation';
 import { CreateInstrumentArgs } from '../../resolvers/mutations/CreateInstrumentMutation';
 import { InstrumentDataSource } from '../InstrumentDataSource';
-import { basicDummyUser } from './UserDataSource';
 
 export const dummyInstrument = new Instrument(
   1,
@@ -127,10 +127,11 @@ export class InstrumentDataSourceMock implements InstrumentDataSource {
     }
   }
 
-  async getInstruments(
-    first?: number,
-    offset?: number
-  ): Promise<{ totalCount: number; instruments: Instrument[] }> {
+  async getInstruments(args?: {
+    first?: number;
+    offset?: number;
+    tagIds?: number[];
+  }): Promise<{ totalCount: number; instruments: Instrument[] }> {
     return { totalCount: 1, instruments: [dummyInstrument] };
   }
 

@@ -1,15 +1,13 @@
 import CloseIcon from '@mui/icons-material/Close';
-import {
-  Typography,
-  Alert,
-  Stack,
-  Dialog,
-  DialogContent,
-  Divider,
-  Paper,
-  DialogTitle,
-  IconButton,
-} from '@mui/material';
+import Alert from '@mui/material/Alert';
+import Dialog from '@mui/material/Dialog';
+import DialogContent from '@mui/material/DialogContent';
+import DialogTitle from '@mui/material/DialogTitle';
+import Divider from '@mui/material/Divider';
+import IconButton from '@mui/material/IconButton';
+import Paper from '@mui/material/Paper';
+import Stack from '@mui/material/Stack';
+import Typography from '@mui/material/Typography';
 import React, { useState } from 'react';
 
 import UOLoader from 'components/common/UOLoader';
@@ -129,7 +127,11 @@ function DeclareShipments({ experimentPk, confirm }: DeclareShipmentsProps) {
         Declare Shipments
       </Typography>
       <Stack spacing={4} direction="row">
-        <Stack flex={1}>
+        <Stack
+          sx={{
+            flex: 1,
+          }}
+        >
           <Typography variant="h6" component="h2" sx={{ paddingBottom: 3 }}>
             Shipment guide
           </Typography>
@@ -147,7 +149,11 @@ function DeclareShipments({ experimentPk, confirm }: DeclareShipmentsProps) {
           )}
         </Stack>
         <Divider orientation="vertical" flexItem />
-        <Stack flex={1}>
+        <Stack
+          sx={{
+            flex: 1,
+          }}
+        >
           <Typography variant="h6" component="h2" sx={{ paddingBottom: 3 }}>
             My shipment list
           </Typography>

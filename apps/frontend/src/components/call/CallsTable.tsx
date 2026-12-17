@@ -1,13 +1,14 @@
 import { DropResult } from '@hello-pangea/dnd';
 import { Column } from '@material-table/core';
 import Archive from '@mui/icons-material/Archive';
+import Grid4x4Icon from '@mui/icons-material/Grid4x4';
 import GridOnIcon from '@mui/icons-material/GridOn';
 import Unarchive from '@mui/icons-material/Unarchive';
-import { Paper } from '@mui/material';
 import DialogContent from '@mui/material/DialogContent';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import FormGroup from '@mui/material/FormGroup';
 import Grid from '@mui/material/Grid';
+import Paper from '@mui/material/Paper';
 import Switch from '@mui/material/Switch';
 import Typography from '@mui/material/Typography';
 import React, { useCallback, ReactElement, useState } from 'react';
@@ -31,6 +32,7 @@ import { useFormattedDateTime } from 'hooks/admin/useFormattedDateTime';
 import { CallsDataQuantity, useCallsData } from 'hooks/call/useCallsData';
 import { useCheckAccess } from 'hooks/common/useCheckAccess';
 import { useDownloadXLSXCallFap } from 'hooks/fap/useDownloadXLSXCallFap';
+import { useDownloadXLSXManagementDecision } from 'hooks/managementDecision/useDownloadXLSXManagementDecision';
 import { tableIcons } from 'utils/materialIcons';
 import useDataApiWithFeedback from 'utils/useDataApiWithFeedback';
 import { FunctionType } from 'utils/utilTypes';
@@ -104,6 +106,7 @@ const CallsTable = ({ confirm, isArchivedTab }: CallTableProps) => {
   });
 
   const exportFapData = useDownloadXLSXCallFap();
+  const exportManagementDecisionData = useDownloadXLSXManagementDecision();
   const search = searchParam.get('search');
   const [isCallReorderMode, setIsCallReorderMode] = useState(false);
   let callStatus = searchParam.get('callStatus');
@@ -259,7 +262,7 @@ const CallsTable = ({ confirm, isArchivedTab }: CallTableProps) => {
     }
   };
 
-  const ScienceIconComponent = (): JSX.Element => <ScienceIcon />;
+  const ScienceIconComponent = () => <ScienceIcon />;
 
   const AssignedInstruments = React.useCallback(
     ({ rowData }: Record<'rowData', Call>) => {
@@ -397,7 +400,12 @@ const CallsTable = ({ confirm, isArchivedTab }: CallTableProps) => {
   return (
     <div data-cy="calls-table">
       <Grid container spacing={2}>
-        <Grid item sm={3} xs={12}>
+        <Grid
+          size={{
+            sm: 3,
+            xs: 12,
+          }}
+        >
           <CallStatusFilter
             show={isArchivedTab && !isCallReorderMode}
             callStatus={callStatus ?? CallStatus.ALL}
@@ -427,7 +435,6 @@ const CallsTable = ({ confirm, isArchivedTab }: CallTableProps) => {
           />
         </FormGroup>
       )}
-
       {isCallReorderMode && (
         <div>
           <Typography variant="h6" component="h2">
@@ -438,7 +445,6 @@ const CallsTable = ({ confirm, isArchivedTab }: CallTableProps) => {
           </Paper>
         </div>
       )}
-
       {assigningInstrumentsCallId && (
         <StyledDialog
           aria-labelledby="simple-modal-title"
@@ -505,8 +511,15 @@ const CallsTable = ({ confirm, isArchivedTab }: CallTableProps) => {
             }),
             (rowData) => ({
               icon: GridOnIcon,
-              tooltip: `Export ${t('Fap')} Data`,
+              tooltip: `Export ${t('FAP')} Data`,
               onClick: (): void => exportFapData(rowData.id, rowData.shortCode),
+              position: 'row',
+            }),
+            (rowData) => ({
+              icon: Grid4x4Icon,
+              tooltip: `Export Management Decision Data`,
+              onClick: (): void =>
+                exportManagementDecisionData(rowData.id, rowData.shortCode),
               position: 'row',
             }),
           ]}
