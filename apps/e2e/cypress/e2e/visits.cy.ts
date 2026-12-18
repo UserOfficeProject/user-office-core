@@ -818,4 +818,29 @@ context('visits tests', () => {
       cy.get('[role="dialog"]').find('[aria-label=Remove]').should('not.exist');
     });
   });
+
+  describe('Mandatory training tests', () => {
+    it('PI should see when visitors have valid mandatory training', () => {
+      cy.createVisit({
+        team: [teamLead.id],
+        teamLeadUserId: teamLead.id,
+        experimentPk: existingExperimentPk,
+      });
+
+      cy.login(PI);
+      cy.visit('/');
+      cy.finishedLoading();
+
+      cy.get(`[data-cy="${cyTagDefineVisit}"]`)
+        .closest('button')
+        .first()
+        .click();
+
+      // The seed gives every user training valid until 2050.
+      cy.get('[role="dialog"]').contains('Mandatory Training Valid Until');
+      cy.get('[role="dialog"]')
+        .contains('tr', teamLead.lastName)
+        .contains('2050');
+    });
+  });
 });
