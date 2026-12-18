@@ -1,7 +1,7 @@
 DO
 $$
 BEGIN
-    IF register_patch('0218_addTrainingTable.sql', 'Zachary Hankin', 'Adds table of mandatory training', '2026-12-15') THEN
+    IF register_patch('0218_addTrainingTable.sql', 'Zachary Hankin', 'Adds table of user training', '2026-12-15') THEN
         BEGIN
             CREATE TABLE IF NOT EXISTS user_trainings (
                 user_id INT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
@@ -17,7 +17,7 @@ BEGIN
             EXECUTE PROCEDURE trigger_set_timestamp();
 
             INSERT INTO settings (settings_id, settings_value, description)
-            VALUES ('TRAINING_TYPE_FOR_VISIT', '', 'Mandatory training type a user needs to be valid for a visit')
+            VALUES ('TRAINING_TYPE_FOR_VISIT', '', 'Training type a user needs to be valid for a visit')
             ON CONFLICT DO NOTHING;
         END;
     END IF;

@@ -48,24 +48,24 @@ function CreateUpdateVisit({
   )?.isEnabled;
 
   type ExtendedUserDetails = BasicUserDetails & {
-    validCertificateDate: string | null;
+    trainingValidUntil: string | null;
   };
 
   const { toFormattedDateTime } = useFormattedDateTime({
     settingsFormatToUse: SettingsId.DATE_FORMAT,
   });
 
-  const isCertificateValid = (validCertificateDate: string | null) =>
-    !!validCertificateDate && new Date(validCertificateDate) > new Date();
+  const isTrainingValid = (trainingValidUntil: string | null) =>
+    !!trainingValidUntil && new Date(trainingValidUntil) > new Date();
 
-  // Mandatory training is checked only when a training type is required for
+  // Training is checked only when a training type is required for
   // visits (TRAINING_TYPE_FOR_VISIT is not empty).
   const { settingsMap } = useContext(SettingsContext);
   const trainingTypeForVisit =
     settingsMap
       .get(SettingsId.TRAINING_TYPE_FOR_VISIT)
       ?.settingsValue?.trim() || '';
-  const isMandatoryTrainingEnabled = !!trainingTypeForVisit;
+  const isTrainingEnabled = !!trainingTypeForVisit;
 
   async function basicConvertToExtended(
     user: BasicUserDetails
@@ -76,7 +76,7 @@ function CreateUpdateVisit({
     });
 
     return {
-      validCertificateDate: response.getTrainingValidUntil ?? null,
+      trainingValidUntil: response.getTrainingValidUntil ?? null,
       ...user,
     };
   }
@@ -85,13 +85,13 @@ function CreateUpdateVisit({
   const [initialTeam, setInitialTeam] = useState<ExtendedUserDetails[]>(
     visit?.registrations.map((registration) => ({
       ...registration.user!,
-      validCertificateDate: null,
+      trainingValidUntil: null,
     })) || []
   );
 
   useEffect(() => {
     const fetchSafety = async () => {
-      if (isMandatoryTrainingEnabled) {
+      if (isTrainingEnabled) {
         const team =
           visit?.registrations.map((registration) => registration.user!) || [];
         const extendedTeam = await Promise.all(
@@ -104,7 +104,7 @@ function CreateUpdateVisit({
       }
     };
     fetchSafety();
-  }, [isMandatoryTrainingEnabled]);
+  }, [isTrainingEnabled]);
 
   const initialValues = {
     team: initialTeam,
@@ -195,7 +195,7 @@ function CreateUpdateVisit({
           <Typography variant="h6" sx={{ mb: 1 }}>
             {visit ? 'Update the visit' : 'Create new visit'}
           </Typography>
-          {isMandatoryTrainingEnabled && (
+          {isTrainingEnabled && (
             <UserManagementTable<ExtendedUserDetails>
               title="Visitors"
               addModalTitle={readonly ? 'View Visitors' : 'Edit Visitors'}
@@ -213,27 +213,25 @@ function CreateUpdateVisit({
                 { title: 'Name', render: (user) => getFullUserName(user) },
                 { title: 'Institution', field: 'institution' },
                 {
-                  title: 'Mandatory Training Valid Until',
+                  title: 'Training Valid Until',
                   render: (user) =>
-                    user.validCertificateDate
-                      ? toFormattedDateTime(user.validCertificateDate)
-                      : 'No valid certificate',
+                    user.trainingValidUntil
+                      ? toFormattedDateTime(user.trainingValidUntil)
+                      : 'No valid training',
                 },
               ]}
               compact
               convertUserToExtendedUser={basicConvertToExtended}
               mtOptions={{
                 rowStyle: (rowData: ExtendedUserDetails) => ({
-                  backgroundColor: isCertificateValid(
-                    rowData.validCertificateDate
-                  )
+                  backgroundColor: isTrainingValid(rowData.trainingValidUntil)
                     ? '#54af23'
                     : '#b24343',
                 }),
               }}
             />
           )}
-          {!isMandatoryTrainingEnabled && (
+          {!isTrainingEnabled && (
             <UserManagementTable<BasicUserDetails>
               title="Visitors"
               addModalTitle={readonly ? 'View Visitors' : 'Edit Visitors'}

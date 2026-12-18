@@ -1,7 +1,5 @@
--- Mandatory training test data used by the visit e2e tests.
--- Every seeded user holds a valid certificate for the training type a visit
--- requires. Seeds run in filename order, so this includes the users added by
--- earlier seeds (e.g. 0009) but not any added by later ones.
+-- Sets up the seeded db with all config required to show user training value to PI.
+-- See **Pre visit Training** in features.md for more info
 UPDATE settings
 SET settings_value = 'underwater_radiation_control'
 WHERE settings_id = 'TRAINING_TYPE_FOR_VISIT';

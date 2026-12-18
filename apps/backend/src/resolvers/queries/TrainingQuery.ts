@@ -3,7 +3,7 @@ import { Query, Ctx, Arg, Resolver, Int } from 'type-graphql';
 import { ResolverContext } from '../../context';
 
 @Resolver()
-export class MandatoryTrainingQuery {
+export class TrainingQuery {
   @Query(() => Date, { nullable: true })
   getTrainingValidUntil(
     @Ctx() context: ResolverContext,

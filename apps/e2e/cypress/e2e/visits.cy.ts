@@ -819,8 +819,8 @@ context('visits tests', () => {
     });
   });
 
-  describe('Mandatory training tests', () => {
-    it('PI should see when visitors have valid mandatory training', () => {
+  describe('Training tests', () => {
+    it('PI should see when visitors have valid training', () => {
       cy.createVisit({
         team: [teamLead.id],
         teamLeadUserId: teamLead.id,
@@ -837,7 +837,7 @@ context('visits tests', () => {
         .click();
 
       // The seed gives every user training valid until 2050.
-      cy.get('[role="dialog"]').contains('Mandatory Training Valid Until');
+      cy.get('[role="dialog"]').contains('Training Valid Until');
       cy.get('[role="dialog"]')
         .contains('tr', teamLead.lastName)
         .contains('2050');
