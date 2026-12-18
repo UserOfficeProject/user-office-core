@@ -1,3 +1,0 @@
-query GetUserMandatoryTrainingStatus($userId: Int!) {
-  validCertificateDate(userId: $userId)
-}

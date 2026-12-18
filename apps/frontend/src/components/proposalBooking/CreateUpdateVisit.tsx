@@ -58,25 +58,28 @@ function CreateUpdateVisit({
   const isCertificateValid = (validCertificateDate: string | null) =>
     !!validCertificateDate && new Date(validCertificateDate) > new Date();
 
-  async function basicConvertToExtended(
-    user: BasicUserDetails
-  ): Promise<ExtendedUserDetails> {
-    const response = await api().GetUserMandatoryTrainingStatus({
-      userId: user.id,
-    });
-
-    return {
-      validCertificateDate: response.validCertificateDate ?? null,
-      ...user,
-    };
-  }
-
   // Mandatory training is checked only when a training type is required for
   // visits (TRAINING_TYPE_FOR_VISIT is not empty).
   const { settingsMap } = useContext(SettingsContext);
-  const isMandatoryTrainingEnabled = !!settingsMap
-    .get(SettingsId.TRAINING_TYPE_FOR_VISIT)
-    ?.settingsValue?.trim();
+  const trainingTypeForVisit =
+    settingsMap
+      .get(SettingsId.TRAINING_TYPE_FOR_VISIT)
+      ?.settingsValue?.trim() || '';
+  const isMandatoryTrainingEnabled = !!trainingTypeForVisit;
+
+  async function basicConvertToExtended(
+    user: BasicUserDetails
+  ): Promise<ExtendedUserDetails> {
+    const response = await api().getTrainingValidUntil({
+      userId: user.id,
+      trainingType: trainingTypeForVisit,
+    });
+
+    return {
+      validCertificateDate: response.getTrainingValidUntil ?? null,
+      ...user,
+    };
+  }
 
   const [loadingSafety, setLoadingSafety] = useState(true);
   const [initialTeam, setInitialTeam] = useState<ExtendedUserDetails[]>(

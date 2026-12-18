@@ -5,10 +5,15 @@ import { ResolverContext } from '../../context';
 @Resolver()
 export class MandatoryTrainingQuery {
   @Query(() => Date, { nullable: true })
-  validCertificateDate(
+  getTrainingValidUntil(
     @Ctx() context: ResolverContext,
-    @Arg('userId', () => Int) userId: number
+    @Arg('userId', () => Int) userId: number,
+    @Arg('trainingType', () => String) trainingType: string
   ) {
-    return context.queries.user.getValidCertificateDate(context.user, userId);
+    return context.queries.user.getTrainingValidUntil(
+      context.user,
+      userId,
+      trainingType
+    );
   }
 }
