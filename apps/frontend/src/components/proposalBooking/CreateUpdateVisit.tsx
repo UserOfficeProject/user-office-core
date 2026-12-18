@@ -71,14 +71,12 @@ function CreateUpdateVisit({
     };
   }
 
-  // Mandatory training is checked only when the MANDATORY_TRAINING feature is
-  // on and a training type is required for visits.
+  // Mandatory training is checked only when a training type is required for
+  // visits (TRAINING_TYPE_FOR_VISIT is not empty).
   const { settingsMap } = useContext(SettingsContext);
-  const isMandatoryTrainingEnabled =
-    !!featureContext.featuresMap.get(FeatureId.MANDATORY_TRAINING)?.isEnabled &&
-    !!settingsMap
-      .get(SettingsId.TRAINING_TYPE_FOR_VISIT)
-      ?.settingsValue?.trim();
+  const isMandatoryTrainingEnabled = !!settingsMap
+    .get(SettingsId.TRAINING_TYPE_FOR_VISIT)
+    ?.settingsValue?.trim();
 
   const [loadingSafety, setLoadingSafety] = useState(true);
   const [initialTeam, setInitialTeam] = useState<ExtendedUserDetails[]>(
