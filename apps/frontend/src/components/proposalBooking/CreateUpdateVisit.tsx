@@ -48,15 +48,16 @@ function CreateUpdateVisit({
   )?.isEnabled;
 
   type ExtendedUserDetails = BasicUserDetails & {
-    trainingValidUntil: string | null;
+    preVisitTrainingValidUntil: string | null;
   };
 
   const { toFormattedDateTime } = useFormattedDateTime({
     settingsFormatToUse: SettingsId.DATE_FORMAT,
   });
 
-  const isTrainingValid = (trainingValidUntil: string | null) =>
-    !!trainingValidUntil && new Date(trainingValidUntil) > new Date();
+  const isPreVisitTrainingValid = (preVisitTrainingValidUntil: string | null) =>
+    !!preVisitTrainingValidUntil &&
+    new Date(preVisitTrainingValidUntil) > new Date();
 
   // Training is checked only when a training type is required for
   // visits (TRAINING_TYPE_FOR_VISIT is not empty).
@@ -76,7 +77,7 @@ function CreateUpdateVisit({
     });
 
     return {
-      trainingValidUntil: response.getTrainingValidUntil ?? null,
+      preVisitTrainingValidUntil: response.getTrainingValidUntil ?? null,
       ...user,
     };
   }
@@ -85,7 +86,7 @@ function CreateUpdateVisit({
   const [initialTeam, setInitialTeam] = useState<ExtendedUserDetails[]>(
     visit?.registrations.map((registration) => ({
       ...registration.user!,
-      trainingValidUntil: null,
+      preVisitTrainingValidUntil: null,
     })) || []
   );
 
@@ -215,8 +216,8 @@ function CreateUpdateVisit({
                 {
                   title: 'Training Valid Until',
                   render: (user) =>
-                    user.trainingValidUntil
-                      ? toFormattedDateTime(user.trainingValidUntil)
+                    user.preVisitTrainingValidUntil
+                      ? toFormattedDateTime(user.preVisitTrainingValidUntil)
                       : 'No valid training',
                 },
               ]}
@@ -224,7 +225,9 @@ function CreateUpdateVisit({
               convertUserToExtendedUser={basicConvertToExtended}
               mtOptions={{
                 rowStyle: (rowData: ExtendedUserDetails) => ({
-                  backgroundColor: isTrainingValid(rowData.trainingValidUntil)
+                  backgroundColor: isPreVisitTrainingValid(
+                    rowData.preVisitTrainingValidUntil
+                  )
                     ? '#54af23'
                     : '#b24343',
                 }),
