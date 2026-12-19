@@ -209,6 +209,15 @@ export default class UserQueries {
     return this.dataSource.getProposalUsers(proposalPk);
   }
 
+  @Authorized()
+  async getTrainingValidUntil(
+    agent: UserWithRole | null,
+    userId: number,
+    trainingType: string
+  ): Promise<Date | null> {
+    return this.dataSource.getTrainingValidUntil(userId, trainingType);
+  }
+
   async checkToken(token: string): Promise<{
     isValid: boolean;
     payload: AuthJwtPayload | AuthJwtApiTokenPayload | null;

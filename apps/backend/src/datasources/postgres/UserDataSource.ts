@@ -809,4 +809,17 @@ export default class PostgresUserDataSource implements UserDataSource {
         }));
       });
   }
+  async getTrainingValidUntil(
+    userId: number,
+    trainingType: string
+  ): Promise<Date | null> {
+    const training: { valid_until: Date } | undefined = await database
+      .select('valid_until')
+      .from('user_trainings')
+      .where('user_id', userId)
+      .andWhere('training_type', trainingType)
+      .first();
+
+    return training?.valid_until ?? null;
+  }
 }
