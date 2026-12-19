@@ -1,4 +1,4 @@
-import {
+import MaterialTable, {
   Column,
   OrderByCollection,
   Query,
@@ -34,7 +34,6 @@ import { useSearchParams } from 'react-router-dom';
 
 import i18n from 'i18n';
 
-import MaterialTableCore from 'components/common/MaterialTable';
 import PromptIfDirty from 'components/common/PromptIfDirty';
 import { parseInstrumentQuery } from 'components/common/proposalFilters/InstrumentFilter';
 import { parseStatusQuery } from 'components/common/proposalFilters/StatusFilter';
@@ -82,7 +81,7 @@ import TechniqueProposalNotice from './TechniqueProposalNotice';
 import { useTechniqueProposalInstrumentsData } from './useTechniqueProposalInstrumentsData';
 
 const TechniqueProposalTable = ({ confirm }: { confirm: WithConfirmType }) => {
-  const tableRef = React.useRef<MaterialTableCore<ProposalViewData>>(undefined);
+  const tableRef = React.useRef<MaterialTable<ProposalViewData>>(undefined);
   const refreshTableData = useCallback(() => {
     tableRef.current?.onQueryChange({});
   }, []);
@@ -1210,7 +1209,7 @@ const TechniqueProposalTable = ({ confirm }: { confirm: WithConfirmType }) => {
             </div>
           )}
 
-          <MaterialTableCore<ProposalViewData>
+          <MaterialTable<ProposalViewData>
             tableRef={tableRef}
             icons={tableIcons}
             title={t('Technique Proposals')}
