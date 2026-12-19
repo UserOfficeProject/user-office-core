@@ -380,24 +380,74 @@ export default class InstrumentMutations {
   }
 
   @ValidateArgs(setAvailabilityTimeOnInstrumentValidationSchema)
-  @Authorized([Roles.USER_OFFICER])
+  @Authorized([Roles.USER_OFFICER, Roles.FAP_SECRETARY])
   async setAvailabilityTimeOnInstrument(
     agent: UserWithRole | null,
     args: InstrumentAvailabilityTimeArgs
   ): Promise<boolean | Rejection> {
-    return this.dataSource
-      .setAvailabilityTimeOnInstrument(
+    try {
+      const callsWithInstrument = await this.dataSource.getCallsByInstrumentId(
+        args.instrumentId,
+        [args.callId]
+      );
+      const instrumentIsAssignedToCall = callsWithInstrument.some(
+        ({ callId, instrumentId }) =>
+          callId === args.callId && instrumentId === args.instrumentId
+      );
+
+      if (!instrumentIsAssignedToCall) {
+        return rejection('Instrument is not assigned to call', {
+          agent,
+          args,
+        });
+      }
+
+      if (!this.userAuth.isUserOfficer(agent)) {
+        const [faps, fapsUsingInstrument] = await Promise.all([
+          this.fapDataSource.getFapsByCallId(args.callId),
+          this.fapDataSource.getFapProposalsByInstrument(
+            args.instrumentId,
+            args.callId,
+            {}
+          ),
+        ]);
+        const fapIdsUsingInstrument = new Set(
+          fapsUsingInstrument.map(({ fapId }) => fapId)
+        );
+        // the secretary can only edit availability for instruments
+        // belonging to their FAP, where the edit permission is enabled.
+        const canEditAvailabilityTime = faps.some(
+          (fap) =>
+            fapIdsUsingInstrument.has(fap.id) &&
+            fap.editInstrumentAvailabilityTime &&
+            agent?.id !== undefined &&
+            fap.fapSecretariesUserIds?.includes(agent.id)
+        );
+
+        if (!canEditAvailabilityTime) {
+          return rejection(
+            'Setting instrument availability time is not permitted',
+            {
+              code: ApolloServerErrorCodeExtended.INSUFFICIENT_PERMISSIONS,
+              agent,
+              args,
+            }
+          );
+        }
+      }
+
+      return await this.dataSource.setAvailabilityTimeOnInstrument(
         args.callId,
         args.instrumentId,
         args.availabilityTime
-      )
-      .catch((error) => {
-        return rejection(
-          'Could not set availability time on instrument',
-          { agent, args },
-          error
-        );
-      });
+      );
+    } catch (error) {
+      return rejection(
+        'Could not set availability time on instrument',
+        { agent, args },
+        error
+      );
+    }
   }
 
   @EventBus(Event.PROPOSAL_FAP_MEETING_INSTRUMENT_SUBMITTED)
