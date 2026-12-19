@@ -12,6 +12,7 @@ import { StatusDataSource } from '../datasources/StatusDataSource';
 import { TechniqueDataSource } from '../datasources/TechniqueDataSource';
 import { ApplicationEvent } from '../events/applicationEvents';
 import { Event } from '../events/event.enum';
+import { Fap } from '../models/Fap';
 
 export default function createLoggingHandler() {
   const eventLogsDataSource = container.resolve<EventLogsDataSource>(
@@ -196,24 +197,48 @@ export default function createLoggingHandler() {
           break;
         }
         case Event.PROPOSAL_FAPS_REMOVED: {
-          const key = 'proposalPk';
-          const uniqueFapProposals = [
-            ...new Map(event.array.map((item) => [item[key], item])).values(),
-          ];
+          const removedFapIdsByProposal = new Map<number, number[]>();
+
+          event.array.forEach((fapProposal) => {
+            if (!fapProposal.fapId) {
+              return;
+            }
+
+            const removedFapIds =
+              removedFapIdsByProposal.get(fapProposal.proposalPk) || [];
+
+            if (!removedFapIds.includes(fapProposal.fapId)) {
+              removedFapIds.push(fapProposal.fapId);
+            }
+
+            removedFapIdsByProposal.set(fapProposal.proposalPk, removedFapIds);
+          });
 
           await Promise.all(
-            uniqueFapProposals.map(async (fapProposal) => {
-              const description = 'All proposal FAPs removed';
+            [...removedFapIdsByProposal.entries()].map(
+              async ([proposalPk, removedFapIds]) => {
+                const fapCodes = (
+                  await Promise.all(
+                    removedFapIds.map((fapId) => fapDataSource.getFap(fapId))
+                  )
+                )
+                  .filter((fap): fap is Fap => !!fap)
+                  .map((fap) => fap.code);
 
-              return eventLogsDataSource.set(
-                event.loggedInUserId,
-                event.type,
-                json,
-                fapProposal.proposalPk.toString(),
-                description,
-                event.impersonatingUserId
-              );
-            })
+                const description = fapCodes.length
+                  ? `Removed from ${fapCodes.join(', ')}`
+                  : 'Removed from FAP';
+
+                return eventLogsDataSource.set(
+                  event.loggedInUserId,
+                  event.type,
+                  json,
+                  proposalPk.toString(),
+                  description,
+                  event.impersonatingUserId
+                );
+              }
+            )
           );
           break;
         }
