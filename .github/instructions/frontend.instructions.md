@@ -7,13 +7,36 @@ applyTo: 'apps/frontend/**/*.tsx, apps/frontend/**/*.ts'
 
 Instructions for building high-quality ReactJS applications with modern patterns, hooks, and best practices following the official React documentation at https://react.dev.
 
+Repository wide rules and the AI usage policy are in [AGENTS.md](../../AGENTS.md).
+
 ## Project Context
 - TypeScript for type safety (when applicable)
 - Follow React's official style guide and best practices
 - Implement proper component composition and reusability patterns
+- React for building the user interface
+- Material UI (MUI) for components and styling
+- React Router for navigation between pages
+- Formik for forms, with Yup validation shared with the backend
+- i18next for translations
+- Material Table for data tables
+- TinyMCE for rich text editing
+- GraphQL Code Generator and graphql-request for a typed API client generated from the backend schema
+- Vite for the development server and production build
+- Immer for updating state without changing the original object
+- Exact versions are in `apps/frontend/package.json` and can differ from the backend's
 
 ## Development Standards
 - Use useDataApi() or useDataApiWithFeedback() to invoke GraphQL queries and mutations
+- To add an operation:
+  1. Write the query or mutation in a `.graphql` file in the matching domain folder
+  2. Regenerate the typed API client with `npm run generate:sdk` from the repository root, which starts the backend first. If the backend is already running, use `npm run generate:local` in `apps/frontend`, which reads the schema from `SCHEMA_URL` in `.env`. Do the same after any backend schema change
+  3. Call the new method through the data API hooks
+  - The full example is in the Frontend section of [`step-by-step.md`](../../documentation/docs/developer-guide/step-by-step.md)
+
+### Feature Flags and Settings
+- Feature flags are on/off switches that show or hide parts of the app for each facility. Settings are configurable values for each facility, such as colours or login links
+- Read both from the existing feature and settings contexts instead of fetching them yourself
+- Put new optional UI behind a feature flag. Do not show or hide UI based on the facility name
 
 ### Architecture
 - Use functional components with hooks as the primary pattern
@@ -51,7 +74,7 @@ Instructions for building high-quality ReactJS applications with modern patterns
 - Use `useRef` for accessing DOM elements and storing mutable values
 
 ### Styling
-- Use styled-components for component-level styling
+- Style components with Material UI's own styling tools. Do not add other styling libraries
 - Implement responsive design principles
 - Use theme providers for consistent theming across the application
 - Implement consistent spacing, typography, and color systems
@@ -78,16 +101,24 @@ Instructions for building high-quality ReactJS applications with modern patterns
 - Implement accessibility features for forms (labels, ARIA attributes)
 - Use debounced validation for better user experience
 - Handle file uploads and complex form scenarios
+- Validate forms with the shared validation rules from the validation package folder, so the frontend and backend check input the same way. Never add a rule to only the frontend
+- How to write and change these rules is explained in the Data Validation section of [backend.instructions.md](backend.instructions.md)
 
 ### Routing
 - Use React Router for client-side routing
 - Implement nested routes and route protection
 - Handle route parameters and query strings properly
 - Implement lazy loading for route-based code splitting
+- Add new pages to the existing list of app routes instead of creating a separate one
+
+### Translations
+- Use the translation file only for when a facility may want to rename, such as "Instrument" or "FAP". Other text can be written directly in the code
 
 ### Testing
 - Write end-to-end tests with Cypress
 - Use support functions for Cypress tests
+- Follow [e2e.instructions.md](e2e.instructions.md) when writing end-to-end tests
+- The frontend has no unit tests. The root `npm run test:frontend` runs the Cypress e2e tests
 
 ### Security
 - Sanitize user inputs to prevent XSS attacks
@@ -96,6 +127,8 @@ Instructions for building high-quality ReactJS applications with modern patterns
 - Implement proper authentication and authorization patterns
 - Avoid storing sensitive data in localStorage or sessionStorage
 - Use Content Security Policy (CSP) headers
+- Never render unsanitised HTML from user input
+- Never store tokens or sensitive data outside the existing auth mechanism
 
 ### Accessibility
 - Use semantic HTML elements appropriately
@@ -117,12 +150,11 @@ Instructions for building high-quality ReactJS applications with modern patterns
 9. Add testing coverage for components and functionality
 10. Optimize performance and bundle size
 11. Ensure accessibility compliance
-12. Add documentation and code comments
+12. Update documentation where needed
 
 ## Additional Guidelines
 - Follow React's naming conventions (PascalCase for components, camelCase for functions)
 - Implement proper code splitting and lazy loading strategies
-- Document complex components and custom hooks with JSDoc
 - Use ESLint and Prettier for consistent code formatting
 
 ## Common Patterns
