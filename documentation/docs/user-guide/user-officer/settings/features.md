@@ -4,7 +4,7 @@
 
 ## What are features?
 
-- **`EMAIL SEARCH:`** Search by Email functionality
+- **`EMAIL SEARCH:`** When enabled, searches for existing accounts through the `findUsers` query require a full email address, except for users acting as User Officers. The people picker still lets users filter their own previous collaborators by name. Email invitations are controlled separately by `EMAIL INVITE`. The `users` query is available only to User Officers and to API access tokens granted `UserQueries.getAll`, and is not affected by this feature. Both queries return 20 users per request by default and at most 100, so clients page with `first` and `offset`.
 
 - **`STFC IDLE TIMER:`** STFC idle warning popup
 
