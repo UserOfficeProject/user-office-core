@@ -3,7 +3,7 @@ import FormControl from '@mui/material/FormControl';
 import InputLabel from '@mui/material/InputLabel';
 import MenuItem from '@mui/material/MenuItem';
 import Select from '@mui/material/Select';
-import React, { Dispatch } from 'react';
+import React from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 import { Status } from 'generated/sdk';
@@ -11,9 +11,9 @@ import { Status } from 'generated/sdk';
 type ExperimentSafetyStatusFilterProps = {
   statuses?: Status[];
   isLoading?: boolean;
-  onChange?: Dispatch<number>;
+  onChange?: (statusId?: string) => void;
   shouldShowAll?: boolean;
-  statusId?: number;
+  statusId?: string;
   hiddenStatuses: string[];
 };
 
@@ -55,7 +55,7 @@ const ExperimentSafetyStatusFilter = ({
             onChange={(status) => {
               setSearchParams((searchParams) => {
                 searchParams.delete('experimentSafetyStatus');
-                if (status.target.value && !!shouldShowAll) {
+                if (status.target.value && shouldShowAll) {
                   searchParams.set(
                     'experimentSafetyStatus',
                     status.target.value.toString()
@@ -64,13 +64,12 @@ const ExperimentSafetyStatusFilter = ({
 
                 return searchParams;
               });
-              onChange?.(status.target.value as number);
+              onChange?.(status.target.value || undefined);
             }}
-            value={statusId || 0}
-            defaultValue={0}
+            value={statusId ?? ''}
             data-cy="safety-status-filter"
           >
-            {shouldShowAll && <MenuItem value={0}>All</MenuItem>}
+            {shouldShowAll && <MenuItem value="">All</MenuItem>}
             {statuses.map(
               (status) =>
                 isStatusVisible(hiddenStatuses, status) && (

@@ -39,9 +39,7 @@ function ExperimentsPage() {
     React.useState<ExperimentsFilter>({
       callId: callId ? +callId : undefined,
       instrumentId: instrumentId ? +instrumentId : undefined,
-      experimentSafetyStatusId: experimentSafetyStatusId
-        ? +experimentSafetyStatusId
-        : undefined,
+      experimentSafetyStatusId: experimentSafetyStatusId ?? undefined,
       // Set initial values for experiment dates if provided in URL
       experimentStartDate: experimentStartDate
         ? DateTime.fromFormat(
