@@ -28,9 +28,11 @@ import {
   UserRole,
   Call,
 } from 'generated/sdk';
+import { graphql } from 'gql';
 import { useFormattedDateTime } from 'hooks/admin/useFormattedDateTime';
 import { CallsDataQuantity, useCallsData } from 'hooks/call/useCallsData';
 import { useCheckAccess } from 'hooks/common/useCheckAccess';
+import { useRequestWithFeedback } from 'hooks/common/useRequest';
 import { useDownloadXLSXCallFap } from 'hooks/fap/useDownloadXLSXCallFap';
 import { useDownloadXLSXManagementDecision } from 'hooks/managementDecision/useDownloadXLSXManagementDecision';
 import { tableIcons } from 'utils/materialIcons';
@@ -46,6 +48,15 @@ import CallStatusFilter, {
   CallStatusFilters,
 } from './CallStatusFilter';
 import CreateUpdateCall from './CreateUpdateCall';
+
+const DeleteCallMutation = graphql(`
+  mutation CallsTable_DeleteCall($id: Int!) {
+    deleteCall(id: $id) {
+      id
+    }
+  }
+`);
+
 const getFilterStatus = (
   callStatus: CallStatusFilters,
   archived: boolean
@@ -92,6 +103,7 @@ export interface CallTableProps {
 }
 const CallsTable = ({ confirm, isArchivedTab }: CallTableProps) => {
   const { api } = useDataApiWithFeedback();
+  const { request } = useRequestWithFeedback();
   const { t } = useTranslation();
   const { timezone, toFormattedDateTime } = useFormattedDateTime({
     shouldUseTimeZone: true,
@@ -246,11 +258,11 @@ const CallsTable = ({ confirm, isArchivedTab }: CallTableProps) => {
 
   const deleteCall = async (id: number | string) => {
     try {
-      await api({
-        toastSuccessMessage: 'Call deleted successfully',
-      }).deleteCall({
-        id: id as number,
-      });
+      await request(
+        DeleteCallMutation,
+        { id: id as number },
+        { toastSuccessMessage: 'Call deleted successfully' }
+      );
       const newObjectsArray = calls.filter(
         (objectItem) => objectItem.id !== id
       );

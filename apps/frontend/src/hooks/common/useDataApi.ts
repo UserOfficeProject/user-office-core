@@ -259,7 +259,7 @@ class AuthorizedGraphQLClient extends GraphQLClient {
   }
 }
 
-export function useDataApi(suppressSnackbar?: boolean) {
+export function useGraphQLClient(suppressSnackbar?: boolean) {
   const settingsContext = useContext(SettingsContext);
   const featureContext = useContext(FeatureContext);
   const externalAuthLoginUrl = settingsContext.settingsMap.get(
@@ -275,25 +275,23 @@ export function useDataApi(suppressSnackbar?: boolean) {
   const { enqueueSnackbar } = useSnackbar();
 
   return useCallback(
-    () =>
+    (): GraphQLClient =>
       token
-        ? getSdk(
-            new AuthorizedGraphQLClient(
-              endpoint,
-              token,
-              enqueueSnackbar,
-              () => {
-                handleSessionExpired();
-              },
-              handleUserActive,
-              isIdle,
-              suppressSnackbar ? true : false,
-              isIdleContextEnabled ? isIdleContextEnabled : undefined,
-              handleNewToken,
-              externalAuthLoginUrl ? externalAuthLoginUrl : undefined
-            )
+        ? new AuthorizedGraphQLClient(
+            endpoint,
+            token,
+            enqueueSnackbar,
+            () => {
+              handleSessionExpired();
+            },
+            handleUserActive,
+            isIdle,
+            suppressSnackbar ? true : false,
+            isIdleContextEnabled ? isIdleContextEnabled : undefined,
+            handleNewToken,
+            externalAuthLoginUrl ? externalAuthLoginUrl : undefined
           )
-        : getUnauthorizedApi(),
+        : new GraphQLClient(endpoint).setHeader(clientNameHeader, clientName),
     [
       token,
       enqueueSnackbar,
@@ -306,6 +304,12 @@ export function useDataApi(suppressSnackbar?: boolean) {
       handleSessionExpired,
     ]
   );
+}
+
+export function useDataApi(suppressSnackbar?: boolean) {
+  const createClient = useGraphQLClient(suppressSnackbar);
+
+  return useCallback(() => getSdk(createClient()), [createClient]);
 }
 
 export function useUnauthorizedApi() {

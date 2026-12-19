@@ -11,8 +11,9 @@ export interface ExperimentsFilter extends BaseExperimentsFilter {
   experimentStartDate?: DateTime;
   experimentEndDate?: DateTime;
 }
+import { graphql } from 'gql';
 import { useFormattedDateTime } from 'hooks/admin/useFormattedDateTime';
-import { useCallsData } from 'hooks/call/useCallsData';
+import { useQuery } from 'hooks/common/useQuery';
 import { useInstrumentsMinimalData } from 'hooks/instrument/useInstrumentsMinimalData';
 import { useStatusesData } from 'hooks/settings/useStatusesData';
 import { StyledContainer, StyledPaper } from 'styles/StyledComponents';
@@ -20,6 +21,15 @@ import { StyledContainer, StyledPaper } from 'styles/StyledComponents';
 import { DEFAULT_DATE_FORMAT } from './DateFilter';
 import ExperimentFilterBar from './ExperimentFilterBar';
 import ExperimentsTable from './ExperimentsTable';
+
+const ExperimentsPageCallsQuery = graphql(`
+  query ExperimentsPage_Calls {
+    calls {
+      id
+      shortCode
+    }
+  }
+`);
 
 function ExperimentsPage() {
   const [searchParams] = useSearchParams();
@@ -57,7 +67,9 @@ function ExperimentsPage() {
         : undefined,
     });
 
-  const { calls, loadingCalls } = useCallsData();
+  const { data: callsData, loading: loadingCalls } = useQuery(
+    ExperimentsPageCallsQuery
+  );
   const { instruments, loadingInstruments } = useInstrumentsMinimalData();
   const {
     statuses: experimentStatuses,
@@ -68,7 +80,7 @@ function ExperimentsPage() {
     <StyledContainer maxWidth={false}>
       <StyledPaper data-cy="officer-scheduled-events-table">
         <ExperimentFilterBar
-          calls={{ data: calls, isLoading: loadingCalls }}
+          calls={{ data: callsData?.calls ?? [], isLoading: loadingCalls }}
           instruments={{
             data: instruments,
             isLoading: loadingInstruments,
