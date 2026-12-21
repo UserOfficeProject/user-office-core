@@ -55,10 +55,6 @@ function CreateUpdateVisit({
     settingsFormatToUse: SettingsId.DATE_FORMAT,
   });
 
-  const isPreVisitTrainingValid = (preVisitTrainingValidUntil: string | null) =>
-    !!preVisitTrainingValidUntil &&
-    new Date(preVisitTrainingValidUntil) > new Date();
-
   // Training is checked only when a training type is required for
   // visits (TRAINING_TYPE_FOR_VISIT is not empty).
   const { settingsMap } = useContext(SettingsContext);
@@ -223,15 +219,6 @@ function CreateUpdateVisit({
               ]}
               compact
               convertUserToExtendedUser={basicConvertToExtended}
-              mtOptions={{
-                rowStyle: (rowData: ExtendedUserDetails) => ({
-                  backgroundColor: isPreVisitTrainingValid(
-                    rowData.preVisitTrainingValidUntil
-                  )
-                    ? '#54af23'
-                    : '#b24343',
-                }),
-              }}
             />
           )}
           {!isTrainingEnabled && (
