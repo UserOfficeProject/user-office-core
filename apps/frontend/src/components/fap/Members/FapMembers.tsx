@@ -1,20 +1,17 @@
-import MaterialTable from '@material-table/core';
 import Clear from '@mui/icons-material/Clear';
 import Person from '@mui/icons-material/Person';
 import PersonAdd from '@mui/icons-material/PersonAdd';
-import {
-  Button,
-  Paper,
-  Stack,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-} from '@mui/material';
+import Button from '@mui/material/Button';
 import Grid from '@mui/material/Grid';
 import IconButton from '@mui/material/IconButton';
+import Paper from '@mui/material/Paper';
+import Stack from '@mui/material/Stack';
+import Table from '@mui/material/Table';
+import TableBody from '@mui/material/TableBody';
+import TableCell from '@mui/material/TableCell';
+import TableContainer from '@mui/material/TableContainer';
+import TableHead from '@mui/material/TableHead';
+import TableRow from '@mui/material/TableRow';
 import TextField from '@mui/material/TextField';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
@@ -22,6 +19,7 @@ import React, { useState, useContext } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ActionButtonContainer } from 'components/common/ActionButtonContainer';
+import MaterialTable from 'components/common/MaterialTable';
 import UOLoader from 'components/common/UOLoader';
 import PeopleSelectorModal from 'components/proposal/PeopleSelectorModal';
 import { UserContext } from 'context/UserContextProvider';
@@ -276,39 +274,41 @@ const FapMembers = ({
                     fullWidth
                     data-cy={`${t('FAP')}${chairOrSec}`}
                     required
-                    InputProps={{
-                      readOnly: true,
-                      endAdornment: isUserOfficer && (
-                        <>
-                          <Tooltip title={`Remove ${t('FAP')} ${chairOrSec}`}>
-                            <IconButton
-                              aria-label={`Remove ${t('FAP')} ${chairOrSec}`}
-                              onClick={() =>
-                                removeChairOrSecretary(
-                                  user,
+                    slotProps={{
+                      input: {
+                        readOnly: true,
+                        endAdornment: isUserOfficer && (
+                          <>
+                            <Tooltip title={`Remove ${t('FAP')} ${chairOrSec}`}>
+                              <IconButton
+                                aria-label={`Remove ${t('FAP')} ${chairOrSec}`}
+                                onClick={() =>
+                                  removeChairOrSecretary(
+                                    user,
+                                    isChair
+                                      ? UserRole.FAP_CHAIR
+                                      : UserRole.FAP_SECRETARY
+                                  )
+                                }
+                              >
+                                <Clear />
+                              </IconButton>
+                            </Tooltip>
+                            <Tooltip title={`Set ${t('FAP')} ${chairOrSec}`}>
+                              <IconButton
+                                edge="start"
+                                onClick={() =>
                                   isChair
-                                    ? UserRole.FAP_CHAIR
-                                    : UserRole.FAP_SECRETARY
-                                )
-                              }
-                            >
-                              <Clear />
-                            </IconButton>
-                          </Tooltip>
-                          <Tooltip title={`Set ${t('FAP')} ${chairOrSec}`}>
-                            <IconButton
-                              edge="start"
-                              onClick={() =>
-                                isChair
-                                  ? setFapChairModalOpen(true)
-                                  : setFapSecretaryModalOpen(true)
-                              }
-                            >
-                              <Person />
-                            </IconButton>
-                          </Tooltip>
-                        </>
-                      ),
+                                    ? setFapChairModalOpen(true)
+                                    : setFapSecretaryModalOpen(true)
+                                }
+                              >
+                                <Person />
+                              </IconButton>
+                            </Tooltip>
+                          </>
+                        ),
+                      },
                     }}
                   />
                 </TableCell>
@@ -359,21 +359,39 @@ const FapMembers = ({
       <Typography variant="h6" component="h2" gutterBottom>
         {`${fapData.code} - ${t('FAP')} Members`}
       </Typography>
-      <Grid container spacing={3} alignItems="center">
-        <Grid item sm={6} xs={12}>
+      <Grid
+        container
+        spacing={3}
+        sx={{
+          alignItems: 'center',
+        }}
+      >
+        <Grid
+          size={{
+            sm: 6,
+            xs: 12,
+          }}
+        >
           {fapChairSecTable(fapData.fapChairs, true)}
         </Grid>
-        <Grid item sm={6} xs={12}>
+        <Grid
+          size={{
+            sm: 6,
+            xs: 12,
+          }}
+        >
           {fapChairSecTable(fapData.fapSecretaries, false)}
         </Grid>
       </Grid>
       {isUserOfficer && (
         <Stack
           direction="row"
-          display="flex"
-          justifyContent="space-between"
-          marginTop={'10px'}
-          marginBottom={'10px'}
+          sx={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            marginTop: '10px',
+            marginBottom: '10px',
+          }}
         >
           <Button
             onClick={() => setFapChairModalOpen(true)}
@@ -392,7 +410,7 @@ const FapMembers = ({
         </Stack>
       )}
       <Grid container spacing={3}>
-        <Grid data-cy="fap-reviewers-table" item xs={12}>
+        <Grid data-cy="fap-reviewers-table" size={12}>
           <MaterialTable
             icons={tableIcons}
             title={

@@ -20,11 +20,11 @@
     "@graphql-codegen/typescript-operations": "^5.0.9",
     "@graphql-typed-document-node/core": "^3.2.0",
     "@hello-pangea/dnd": "^18.0.1",
-    "@material-table/core": "~6.4.4",
-    "@mui/icons-material": "^5.15.18",
-    "@mui/material": "^5.15.18",
-    "@mui/system": "^5.15.15",
-    "@mui/x-date-pickers": "^7.5.0",
+    "@material-table/core": "~8.0.3",
+    "@mui/icons-material": "^9.2.0",
+    "@mui/material": "^9.2.0",
+    "@mui/system": "^9.2.0",
+    "@mui/x-date-pickers": "^9.10.1",
     "@tinymce/tinymce-react": "^6.3.0",
     "@types/mime": "^2.0.3",
     "@uiw/react-codemirror": "^4.22.1",
@@ -56,6 +56,9 @@
     "yup": "^1.7.1"
   },
   "overrides": {
+    "@material-table/core@~8.0.3": {
+      "debounce": "1.2.1"
+    },
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.4"
   },
@@ -64,7 +67,8 @@
     "dev": "vite",
     "dev:docker": "npm install && vite --no-open",
     "build:validation": "npm --prefix ../../validation ci && npm --prefix ../../validation run build",
-    "build": "npm run build:validation && vite build",
+    "build": "npm run build:validation && npm run build:app",
+    "build:app": "vite build",
     "postinstall": "npm run build:validation",
     "preview": "vite preview",
     "preview:e2e": "vite preview --port 3000",
@@ -99,7 +103,7 @@
     "@types/react-dom": "^19.2.4",
     "@typescript-eslint/eslint-plugin": "^8.66.0",
     "@typescript-eslint/parser": "^8.66.0",
-    "@vitejs/plugin-react": "^4.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
     "dotenv": "^16.4.5",
     "eslint": "^9.0.0",
     "eslint-config-prettier": "^9.1.0",
@@ -112,7 +116,7 @@
     "prettier": "3.2.4",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.66.0",
-    "vite": "^5.4.21"
+    "vite": "^8.3.8"
   },
   "engines": {
     "npm": ">=10.9.2",

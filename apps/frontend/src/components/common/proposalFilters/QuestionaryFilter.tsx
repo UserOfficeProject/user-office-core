@@ -1,5 +1,9 @@
 import SearchIcon from '@mui/icons-material/Search';
-import { Button, Collapse, Grid, TextField, Autocomplete } from '@mui/material';
+import Autocomplete from '@mui/material/Autocomplete';
+import Button from '@mui/material/Button';
+import Collapse from '@mui/material/Collapse';
+import Grid from '@mui/material/Grid';
+import TextField from '@mui/material/TextField';
 import React, { useEffect, useState, ReactElement } from 'react';
 
 import { getQuestionaryComponentDefinition } from 'components/questionary/QuestionaryComponentRegistry';
@@ -116,7 +120,7 @@ function QuestionaryFilter({ onSubmit, callId }: QuestionaryFilterProps) {
 
   return (
     <Grid container>
-      <Grid item xs={12}>
+      <Grid size={12}>
         <Autocomplete
           id={'question-list'}
           options={questions}
@@ -146,7 +150,7 @@ function QuestionaryFilter({ onSubmit, callId }: QuestionaryFilterProps) {
           data-cy="question-list"
         />
       </Grid>
-      <Grid item xs={12}>
+      <Grid size={12}>
         <Collapse in={!!selectedQuestion}>
           {selectedQuestion && (
             <SearchCriteriaComponent
@@ -164,7 +168,7 @@ function QuestionaryFilter({ onSubmit, callId }: QuestionaryFilterProps) {
           )}
         </Collapse>
       </Grid>
-      <Grid item xs={12} style={{ textAlign: 'right' }}>
+      <Grid style={{ textAlign: 'right' }} size={12}>
         {selectedQuestion && (
           <Button
             style={{ marginTop: '8px' }}

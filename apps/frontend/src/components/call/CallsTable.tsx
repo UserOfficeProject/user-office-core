@@ -4,11 +4,11 @@ import Archive from '@mui/icons-material/Archive';
 import Grid4x4Icon from '@mui/icons-material/Grid4x4';
 import GridOnIcon from '@mui/icons-material/GridOn';
 import Unarchive from '@mui/icons-material/Unarchive';
-import { Paper } from '@mui/material';
 import DialogContent from '@mui/material/DialogContent';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import FormGroup from '@mui/material/FormGroup';
 import Grid from '@mui/material/Grid';
+import Paper from '@mui/material/Paper';
 import Switch from '@mui/material/Switch';
 import Typography from '@mui/material/Typography';
 import React, { useCallback, ReactElement, useState } from 'react';
@@ -400,7 +400,12 @@ const CallsTable = ({ confirm, isArchivedTab }: CallTableProps) => {
   return (
     <div data-cy="calls-table">
       <Grid container spacing={2}>
-        <Grid item sm={3} xs={12}>
+        <Grid
+          size={{
+            sm: 3,
+            xs: 12,
+          }}
+        >
           <CallStatusFilter
             show={isArchivedTab && !isCallReorderMode}
             callStatus={callStatus ?? CallStatus.ALL}
@@ -430,7 +435,6 @@ const CallsTable = ({ confirm, isArchivedTab }: CallTableProps) => {
           />
         </FormGroup>
       )}
-
       {isCallReorderMode && (
         <div>
           <Typography variant="h6" component="h2">
@@ -441,7 +445,6 @@ const CallsTable = ({ confirm, isArchivedTab }: CallTableProps) => {
           </Paper>
         </div>
       )}
-
       {assigningInstrumentsCallId && (
         <StyledDialog
           aria-labelledby="simple-modal-title"

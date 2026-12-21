@@ -1,5 +1,7 @@
 import DateRangeIcon from '@mui/icons-material/DateRange';
-import { Box, Button, IconButton } from '@mui/material';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import IconButton from '@mui/material/IconButton';
 import Popover from '@mui/material/Popover';
 import { styled } from '@mui/material/styles';
 import TextField from '@mui/material/TextField';
@@ -117,8 +119,10 @@ export default function DayRangePicker({
           value={displayValue}
           error={!!error}
           helperText={error ?? helperText}
-          InputLabelProps={{ shrink: true }}
-          InputProps={{ readOnly: true }}
+          slotProps={{
+            inputLabel: { shrink: true },
+            input: { readOnly: true },
+          }}
         />
       </Box>
       <IconButton

@@ -1,8 +1,8 @@
-import MaterialTable from '@material-table/core';
 import Button from '@mui/material/Button';
 import React, { useState } from 'react';
 
 import { ActionButtonContainer } from 'components/common/ActionButtonContainer';
+import MaterialTable from 'components/common/MaterialTable';
 import { Role as RoleSDK } from 'generated/sdk';
 import { useRolesData } from 'hooks/user/useRolesData';
 import { tableIcons } from 'utils/materialIcons';
@@ -37,12 +37,14 @@ const RoleTable = ({ add, activeRoles }: RoleTableProps) => {
           search: true,
           pageSize: 10,
           headerSelectionProps: {
-            inputProps: { 'aria-label': 'Select All Rows' },
+            slotProps: { input: { 'aria-label': 'Select All Rows' } },
           },
           selection: true,
           selectionProps: (rowData: Role) => ({
-            inputProps: {
-              'aria-label': `${rowData.title}-select`,
+            slotProps: {
+              input: {
+                'aria-label': `${rowData.title}-select`,
+              },
             },
           }),
         }}

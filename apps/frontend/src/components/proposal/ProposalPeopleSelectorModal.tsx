@@ -1,15 +1,13 @@
-import { Info } from '@mui/icons-material';
 import AddIcon from '@mui/icons-material/Add';
-import {
-  Autocomplete,
-  Button,
-  CircularProgress,
-  DialogContent,
-  IconButton,
-  MenuItem,
-  TextField,
-  Tooltip,
-} from '@mui/material';
+import Info from '@mui/icons-material/Info';
+import Autocomplete from '@mui/material/Autocomplete';
+import Button from '@mui/material/Button';
+import CircularProgress from '@mui/material/CircularProgress';
+import DialogContent from '@mui/material/DialogContent';
+import IconButton from '@mui/material/IconButton';
+import ListItemButton from '@mui/material/ListItemButton';
+import TextField from '@mui/material/TextField';
+import Tooltip from '@mui/material/Tooltip';
 import React, {
   useCallback,
   useContext,
@@ -276,13 +274,15 @@ function ProposalPeopleSelectorModal({
     }
   };
 
-  const getOptionLabel = (option: UserOrEmail) =>
-    isValidEmail(option)
-      ? option
-      : getFullUserNameWithInstitution(option) || '';
+  const getOptionLabel = (option: UserOrEmail | UserOrEmail[]) =>
+    Array.isArray(option)
+      ? ''
+      : isValidEmail(option)
+        ? option
+        : getFullUserNameWithInstitution(option) || '';
 
-  const getOptionKey = (option: UserOrEmail) =>
-    isValidEmail(option) ? option : option.id;
+  const getOptionKey = (option: UserOrEmail | UserOrEmail[]) =>
+    Array.isArray(option) ? '' : isValidEmail(option) ? option : option.id;
 
   const isLoading = loading || isPendingSearch.current;
 
@@ -362,24 +362,34 @@ function ProposalPeopleSelectorModal({
                   event.stopPropagation();
                 }
               }}
-              InputProps={{
-                ...params.InputProps,
-                endAdornment: (
-                  <>
-                    {isLoading && (
-                      <CircularProgress color="inherit" size={20} />
-                    )}
-                    {params.InputProps.endAdornment}
-                  </>
-                ),
+              slotProps={{
+                ...params.slotProps,
+
+                input: {
+                  ...params.slotProps.input,
+                  endAdornment: (
+                    <>
+                      {isLoading && (
+                        <CircularProgress color="inherit" size={20} />
+                      )}
+                      {params.slotProps.input.endAdornment}
+                    </>
+                  ),
+                },
               }}
             />
           )}
-          renderOption={(props, option) => (
-            <MenuItem {...props} key={getOptionKey(option)}>
-              {getOptionLabel(option)}
-            </MenuItem>
-          )}
+          renderOption={(props, option) => {
+            return (
+              <ListItemButton
+                {...props}
+                component="li"
+                key={getOptionKey(option)}
+              >
+                {getOptionLabel(option)}
+              </ListItemButton>
+            );
+          }}
           noOptionsText={
             !isLoading ? (
               <NoOptionsText

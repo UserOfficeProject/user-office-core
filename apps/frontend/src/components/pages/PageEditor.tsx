@@ -5,6 +5,7 @@ import { useSearchParams } from 'react-router-dom';
 import SimpleTabs from 'components/common/SimpleTabs';
 import { UserContext } from 'context/UserContextProvider';
 import { PageName, UserRole } from 'generated/sdk';
+import { FALLBACK_ROLE_FOR_PAGE_CONTENT } from 'hooks/admin/useGetPageContent';
 import { useTechniqueProposalAccess } from 'hooks/common/useTechniqueProposalAccess';
 import { useRolesData } from 'hooks/user/useRolesData';
 import { StyledContainer, StyledPaper } from 'styles/StyledComponents';
@@ -34,7 +35,7 @@ export default function PageEditor() {
           .split(',')
           .map(Number)
           .filter((id) => !isNaN(id))
-      : []
+      : [isBaseUserOfficer ? FALLBACK_ROLE_FOR_PAGE_CONTENT : currentRoleId]
   );
 
   const [isDirty, setIsDirty] = React.useState<boolean>(false);

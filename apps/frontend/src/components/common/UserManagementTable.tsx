@@ -1,21 +1,19 @@
-import MaterialTable, {
-  Action,
-  Column,
-  MaterialTableProps,
-} from '@material-table/core';
-import { ScheduleSend } from '@mui/icons-material';
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+import { Action, Column, MaterialTableProps } from '@material-table/core';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined';
 import PersonAddIcon from '@mui/icons-material/PersonAdd';
+import ScheduleSend from '@mui/icons-material/ScheduleSend';
 import SendIcon from '@mui/icons-material/Send';
-import { Chip, Tooltip } from '@mui/material';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import Chip from '@mui/material/Chip';
 import FormControl from '@mui/material/FormControl';
 import { SxProps, Theme, useTheme } from '@mui/material/styles';
+import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import React, { useContext, useState } from 'react';
 
 import { ActionButtonContainer } from 'components/common/ActionButtonContainer';
+import MaterialTable from 'components/common/MaterialTable';
 import { UserContext } from 'context/UserContextProvider';
 import { BasicUserDetails, Invite } from 'generated/sdk';
 import { getFullUserName } from 'utils/user';
@@ -152,7 +150,7 @@ const UserManagementTable = ({
 
   const columns: Column<BasicUserDetails>[] = compact
     ? [
-        { title: 'Name', render: (user) => getFullUserName(user) },
+        { title: 'Name', render: (user) => getFullUserName(user, true) },
         { title: 'Institution', field: 'institution' },
       ]
     : [

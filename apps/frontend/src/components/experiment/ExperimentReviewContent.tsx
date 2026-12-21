@@ -1,14 +1,15 @@
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
-import { DialogActions, DialogContent } from '@mui/material';
 import Accordion from '@mui/material/Accordion';
 import AccordionDetails from '@mui/material/AccordionDetails';
 import AccordionSummary from '@mui/material/AccordionSummary';
 import Button from '@mui/material/Button';
+import DialogActions from '@mui/material/DialogActions';
+import DialogContent from '@mui/material/DialogContent';
 import Link from '@mui/material/Link';
 import List from '@mui/material/List';
 import ListItem from '@mui/material/ListItem';
 import Typography from '@mui/material/Typography';
-import { Box } from '@mui/system';
+import Box from '@mui/system/Box';
 import React, { Fragment, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -61,7 +62,13 @@ const ExperimentSafetyFormTab = ({
 
   if (!experimentSafety) {
     return (
-      <Box display="flex" flexDirection="column" alignItems="center">
+      <Box
+        sx={{
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+        }}
+      >
         <h2>Experiment Safety not found</h2>
       </Box>
     );
@@ -212,7 +219,13 @@ const ProposalInformationTab = ({ proposalPk }: { proposalPk: number }) => {
       {proposalData ? (
         <GeneralInformation data={proposalData} />
       ) : (
-        <Box display="flex" flexDirection="column" alignItems="center">
+        <Box
+          sx={{
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+          }}
+        >
           <h2>Proposal not found</h2>
         </Box>
       )}
@@ -243,7 +256,9 @@ const ExperimentReviewContent = ({
 
   if (!experiment) {
     return (
-      <Box display="flex" flexDirection="column" alignItems="center">
+      <Box
+        sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}
+      >
         <h2>Experiment not found</h2>
       </Box>
     );
@@ -282,7 +297,13 @@ const ExperimentReviewContent = ({
           experimentSafetyPk={experiment.experimentSafety.experimentSafetyPk}
         />
       ) : (
-        <Box display="flex" flexDirection="column" alignItems="center">
+        <Box
+          sx={{
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+          }}
+        >
           <h2>Experiment Safety not found</h2>
         </Box>
       )}
@@ -320,7 +341,13 @@ const ExperimentReviewContent = ({
                 }
               />
             ) : (
-              <Box display="flex" flexDirection="column" alignItems="center">
+              <Box
+                sx={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                }}
+              >
                 <h2>Experiment Safety Not Submitted by the User</h2>
               </Box>
             )}

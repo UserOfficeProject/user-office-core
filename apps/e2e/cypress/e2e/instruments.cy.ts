@@ -283,7 +283,7 @@ context('Instrument tests', () => {
 
       cy.get('[data-cy="instrument-selection"] input').click();
 
-      cy.get('[title="Clear"]').click();
+      cy.get('[data-cy="instrument-selection"] [title="Clear"]').click();
 
       cy.get('[data-cy="remove-instrument-alert"]').should('exist');
 
@@ -1015,9 +1015,9 @@ context('Instrument tests', () => {
 
       cy.get('[role="dialog"]').contains('Technical review').click();
 
-      cy.contains(`${scientist2.firstName} ${scientist2.lastName}`).should(
-        'be.visible'
-      );
+      cy.get('[data-cy="reviewed-by-info"]')
+        .contains(`${scientist2.firstName} ${scientist2.lastName}`)
+        .should('be.visible');
     });
 
     it('Officer should only be able to update area contact for proposals with un-submitted technical reviews', () => {

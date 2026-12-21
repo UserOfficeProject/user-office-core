@@ -1,13 +1,13 @@
 import { logger } from '@user-office-software/duo-logger';
 import { GraphQLError } from 'graphql';
 
+import database from './database';
+import { createShipmentObject, ShipmentRecord } from './records';
 import { Shipment } from '../../models/Shipment';
 import { AddSamplesToShipmentArgs } from '../../resolvers/mutations/AddSamplesShipmentMutation';
 import { UpdateShipmentArgs } from '../../resolvers/mutations/UpdateShipmentMutation';
 import { ShipmentsArgs } from '../../resolvers/queries/ShipmentsQuery';
 import { ShipmentDataSource } from '../ShipmentDataSource';
-import database from './database';
-import { createShipmentObject, ShipmentRecord } from './records';
 
 export default class PostgresShipmentDataSource implements ShipmentDataSource {
   async create(

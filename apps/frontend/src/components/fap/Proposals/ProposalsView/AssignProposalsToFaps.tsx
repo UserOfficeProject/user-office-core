@@ -93,7 +93,7 @@ const AssignProposalsToFaps = ({
             </Typography>
 
             <Grid container spacing={3}>
-              <Grid item xs={12}>
+              <Grid size={12}>
                 {proposalsUniqueInstruments.map((instrument) => (
                   <FormikUIAutocomplete
                     key={instrument.id}
@@ -118,11 +118,6 @@ const AssignProposalsToFaps = ({
                 ))}
               </Grid>
             </Grid>
-
-            <Alert severity="error">
-              {`Pressing the "SAVE" button will delete all ${t('fap')} reviews and the ${t('fap')} overridden time for this proposal. `}
-              <strong>{`This action is irreversible.`}</strong>
-            </Alert>
 
             {!proposalsUniqueInstruments?.length && (
               <Alert severity="warning" data-cy="different-instruments">

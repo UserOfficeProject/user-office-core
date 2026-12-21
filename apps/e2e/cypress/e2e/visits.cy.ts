@@ -634,6 +634,13 @@ context('visits tests', () => {
         experimentPk: existingExperimentPk,
       });
 
+      const visitorPreferredName = 'Davey';
+      const visitorRealName = `${visitor.firstName} ${visitor.lastName}`;
+      cy.updateUserDetails({
+        id: visitor.id,
+        preferredname: visitorPreferredName,
+      });
+
       cy.login(visitor);
       cy.visit('/');
 
@@ -651,6 +658,15 @@ context('visits tests', () => {
         .click();
 
       cy.contains('Update the visit');
+
+      cy.get('[role="dialog"]').contains(visitorRealName).should('exist');
+      cy.get('[role="dialog"]')
+        .contains(visitorPreferredName)
+        .should('not.exist');
+      cy.get('[data-cy=team-lead-user-dropdown] input').should(
+        'have.value',
+        visitorRealName
+      );
 
       // Add another visitor to the team.
       cy.get('[data-cy=add-participant-button]').click();
