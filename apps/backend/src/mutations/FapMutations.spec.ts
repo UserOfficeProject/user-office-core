@@ -203,6 +203,48 @@ describe('Test FapMutations', () => {
     ).resolves.toStrictEqual(new ProposalPks([1]));
   });
 
+  test('Assigning proposals to Faps deletes the orphaned FAP reviews', async () => {
+    const fapDataSource = (
+      FapMutationsInstance as unknown as { dataSource: unknown }
+    ).dataSource as {
+      deleteOrphanedFapReviews: (pks: number[]) => Promise<void>;
+    };
+
+    const spy = jest.spyOn(fapDataSource, 'deleteOrphanedFapReviews');
+
+    await expect(
+      FapMutationsInstance.assignProposalsToFaps(dummyUserOfficerWithRole, {
+        proposalPks: [1],
+        fapInstruments: [{ fapId: 1, instrumentId: 3 }],
+      })
+    ).resolves.toStrictEqual(new ProposalPks([1]));
+
+    expect(spy).toHaveBeenCalledWith([1]);
+    spy.mockRestore();
+  });
+
+  test('A user cannot assign proposals to Faps and no reviews are deleted', async () => {
+    const fapDataSource = (
+      FapMutationsInstance as unknown as { dataSource: unknown }
+    ).dataSource as {
+      deleteOrphanedFapReviews: (pks: number[]) => Promise<void>;
+    };
+
+    const spy = jest.spyOn(fapDataSource, 'deleteOrphanedFapReviews');
+
+    const result = (await FapMutationsInstance.assignProposalsToFaps(
+      dummyUserWithRole,
+      {
+        proposalPks: [1],
+        fapInstruments: [{ fapId: 1, instrumentId: 3 }],
+      }
+    )) as Rejection;
+
+    expect(result.reason).toBe('INSUFFICIENT_PERMISSIONS');
+    expect(spy).not.toHaveBeenCalled();
+    spy.mockRestore();
+  });
+
   test('A user can not remove proposal from Fap', async () => {
     const result = (await FapMutationsInstance.removeProposalsFromFaps(
       dummyUserWithRole,
@@ -222,6 +264,101 @@ describe('Test FapMutations', () => {
         fapIds: [1],
       })
     ).resolves.toStrictEqual([dummyFapProposal]);
+  });
+
+  test('Removing proposals from Faps deletes the orphaned FAP reviews', async () => {
+    const fapDataSource = (
+      FapMutationsInstance as unknown as { dataSource: unknown }
+    ).dataSource as {
+      deleteOrphanedFapReviews: (pks: number[]) => Promise<void>;
+    };
+
+    const spy = jest.spyOn(fapDataSource, 'deleteOrphanedFapReviews');
+
+    await expect(
+      FapMutationsInstance.removeProposalsFromFaps(dummyUserOfficerWithRole, {
+        proposalPks: [1],
+        fapIds: [1],
+      })
+    ).resolves.toStrictEqual([dummyFapProposal]);
+
+    expect(spy).toHaveBeenCalledWith([1]);
+    spy.mockRestore();
+  });
+
+  test('An userofficer can remove the FAP of a single instrument only', async () => {
+    const fapDataSource = (
+      FapMutationsInstance as unknown as { dataSource: unknown }
+    ).dataSource as {
+      deleteOrphanedFapReviews: (pks: number[]) => Promise<void>;
+      removeProposalsFromFapsByInstrument: (
+        proposalPk: number,
+        instrumentIds: number[]
+      ) => Promise<unknown[]>;
+    };
+
+    const removeSpy = jest.spyOn(
+      fapDataSource,
+      'removeProposalsFromFapsByInstrument'
+    );
+    const spy = jest.spyOn(fapDataSource, 'deleteOrphanedFapReviews');
+
+    await expect(
+      FapMutationsInstance.removeProposalsFromFapsInternal(
+        dummyUserOfficerWithRole,
+        {
+          proposalPks: [1],
+          fapIds: [],
+          instrumentIds: [1],
+        }
+      )
+    ).resolves.toStrictEqual([dummyFapProposal]);
+
+    // NOTE: Only the instrument that was set to no FAP is removed, the other
+    // instruments of the proposal keep their FAP.
+    expect(removeSpy).toHaveBeenCalledWith(1, [1]);
+    expect(spy).toHaveBeenCalledWith([1]);
+
+    removeSpy.mockRestore();
+    spy.mockRestore();
+  });
+
+  test('Clearing an instrument without a FAP keeps the reviews', async () => {
+    const fapDataSource = (
+      FapMutationsInstance as unknown as { dataSource: unknown }
+    ).dataSource as {
+      deleteOrphanedFapReviews: (pks: number[]) => Promise<void>;
+    };
+
+    const spy = jest.spyOn(fapDataSource, 'deleteOrphanedFapReviews');
+
+    await expect(
+      FapMutationsInstance.removeProposalsFromFapsInternal(
+        dummyUserOfficerWithRole,
+        {
+          proposalPks: [1],
+          fapIds: [],
+          instrumentIds: [99],
+        }
+      )
+    ).resolves.toStrictEqual([]);
+
+    expect(spy).not.toHaveBeenCalled();
+    spy.mockRestore();
+  });
+
+  test('Removing proposals from Faps without FAP or instrument is rejected', async () => {
+    const result = (await FapMutationsInstance.removeProposalsFromFapsInternal(
+      dummyUserOfficerWithRole,
+      {
+        proposalPks: [1],
+        fapIds: [],
+      }
+    )) as Rejection;
+
+    return expect(result.reason).toBe(
+      'Proposals already removed from facility access panels'
+    );
   });
 
   test('A user can not assign Fap members to proposals', async () => {

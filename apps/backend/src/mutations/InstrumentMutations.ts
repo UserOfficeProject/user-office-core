@@ -196,6 +196,8 @@ export default class InstrumentMutations {
 
     const instrumentHasProposalIds: number[] = [];
 
+    const proposalsWithRemovedInstruments = new Set<number>();
+
     // TODO: Cleanup this part because it is quite ugly
     for await (const instrumentId of args.instrumentIds) {
       const allProposalsAreOnSameCallAsInstrument =
@@ -239,6 +241,8 @@ export default class InstrumentMutations {
               );
             })
           );
+
+          proposalsWithRemovedInstruments.add(proposalPk);
         }
 
         if (proposalInstruments.find((i) => i.id === instrumentId)) {
@@ -319,6 +323,12 @@ export default class InstrumentMutations {
       }
     }
 
+    if (proposalsWithRemovedInstruments.size) {
+      await this.fapDataSource.deleteOrphanedFapReviews([
+        ...proposalsWithRemovedInstruments,
+      ]);
+    }
+
     result = new InstrumentsHasProposals(
       instrumentHasProposalIds,
       args.instrumentIds,
@@ -336,6 +346,16 @@ export default class InstrumentMutations {
   ): Promise<boolean | Rejection> {
     return this.dataSource
       .removeProposalsFromInstrument(args.proposalPks)
+      .then(async (result) => {
+        if (result) {
+          // Removing the proposal-instrument link cascade-deletes the
+          // matching FAP proposal rows, so delete the FAP reviews that no
+          // longer have a matching proposal-FAP assignment.
+          await this.fapDataSource.deleteOrphanedFapReviews(args.proposalPks);
+        }
+
+        return result;
+      })
       .catch((error) => {
         return rejection(
           'Could not remove assigned proposal/s from instrument',
