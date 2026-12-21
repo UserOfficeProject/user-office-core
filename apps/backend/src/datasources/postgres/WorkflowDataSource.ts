@@ -238,6 +238,28 @@ export default class PostgresWorkflowDataSource implements WorkflowDataSource {
         }
       }
 
+      // clone role visibility of workflow statuses
+      if (statusIdMap.size > 0) {
+        const sourceVisibleRoles: {
+          workflow_status_id: number;
+          role_id: number;
+        }[] = await trx
+          .select('*')
+          .from('workflow_status_visible_roles')
+          .whereIn('workflow_status_id', [...statusIdMap.keys()]);
+
+        if (sourceVisibleRoles.length > 0) {
+          await trx('workflow_status_visible_roles').insert(
+            sourceVisibleRoles.map((visibleRole) => ({
+              workflow_status_id: statusIdMap.get(
+                visibleRole.workflow_status_id
+              ),
+              role_id: visibleRole.role_id,
+            }))
+          );
+        }
+      }
+
       // clone workflow connections and build connection mapping
       const sourceConnections: WorkflowConnectionRecord[] = await trx
         .select('*')
@@ -456,6 +478,62 @@ export default class PostgresWorkflowDataSource implements WorkflowDataSource {
     await this.updateWorkflowTimestamp(updatedStatus.workflow_id);
 
     return this.createWorkflowStatusObject(updatedStatus);
+  }
+
+  async getWorkflowStatusVisibleRoleIds(
+    workflowStatusId: number
+  ): Promise<number[]> {
+    const records: { role_id: number }[] = await database
+      .select('role_id')
+      .from('workflow_status_visible_roles')
+      .where('workflow_status_id', workflowStatusId)
+      .orderBy('role_id');
+
+    return records.map((record) => record.role_id);
+  }
+
+  async setWorkflowStatusVisibleRoles(
+    workflowStatusId: number,
+    roleIds: number[]
+  ): Promise<number[]> {
+    const workflowStatus = await this.getWorkflowStatus(workflowStatusId);
+
+    if (!workflowStatus) {
+      throw new GraphQLError(
+        `Could not find workflow status with id: ${workflowStatusId}`
+      );
+    }
+
+    const uniqueRoleIds = [...new Set(roleIds)];
+
+    await database.transaction(async (trx) => {
+      await trx('workflow_status_visible_roles')
+        .where('workflow_status_id', workflowStatusId)
+        .delete();
+
+      if (uniqueRoleIds.length > 0) {
+        await trx('workflow_status_visible_roles').insert(
+          uniqueRoleIds.map((roleId) => ({
+            workflow_status_id: workflowStatusId,
+            role_id: roleId,
+          }))
+        );
+      }
+    });
+
+    await this.updateWorkflowTimestamp(workflowStatus.workflowId);
+
+    return this.getWorkflowStatusVisibleRoleIds(workflowStatusId);
+  }
+
+  async isWorkflowStatusVisibleToRole(
+    workflowStatusId: number,
+    roleId: number
+  ): Promise<boolean> {
+    const visibleRoleIds =
+      await this.getWorkflowStatusVisibleRoleIds(workflowStatusId);
+
+    return visibleRoleIds.length === 0 || visibleRoleIds.includes(roleId);
   }
 
   async createWorkflowConnection({

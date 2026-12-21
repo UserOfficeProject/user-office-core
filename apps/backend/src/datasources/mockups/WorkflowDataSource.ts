@@ -145,6 +145,26 @@ export class WorkflowDataSourceMock implements WorkflowDataSource {
     return dummyWorkflowStatuses[0];
   }
 
+  async getWorkflowStatusVisibleRoleIds(
+    workflowStatusId: number
+  ): Promise<number[]> {
+    return [];
+  }
+
+  async setWorkflowStatusVisibleRoles(
+    workflowStatusId: number,
+    roleIds: number[]
+  ): Promise<number[]> {
+    return [...new Set(roleIds)];
+  }
+
+  async isWorkflowStatusVisibleToRole(
+    workflowStatusId: number,
+    roleId: number
+  ): Promise<boolean> {
+    return true;
+  }
+
   async deleteWorkflowConnection(
     connectionId: number
   ): Promise<WorkflowConnection | null> {

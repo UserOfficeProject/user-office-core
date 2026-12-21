@@ -27,6 +27,7 @@ import PostgresStatusDataSource from '../postgres/StatusDataSource';
 import PostgresTagDataSource from '../postgres/TagDataSource';
 import PostgresUserDataSource from '../postgres/UserDataSource';
 import PostgresWorkflowDataSource from '../postgres/WorkflowDataSource';
+import { whereWorkflowStatusVisibleToRole } from '../postgres/workflowStatusVisibility';
 import { ProposalsFilter } from './../../resolvers/queries/ProposalsQuery';
 
 const postgresProposalDataSource = new PostgresProposalDataSource(
@@ -112,6 +113,17 @@ export default class StfcProposalDataSource extends PostgresProposalDataSource {
       .whereIn('proposal_pk', proposals)
       .orderBy('proposal_pk', 'desc')
       .modify((query) => {
+        if (
+          user.currentRole &&
+          user.currentRole.shortCode !== Roles.USER_OFFICER
+        ) {
+          whereWorkflowStatusVisibleToRole(
+            query,
+            'proposal_table_view.proposal_workflow_status_id',
+            user.currentRole.id
+          );
+        }
+
         const cleanText = filter?.text?.trim();
         const sanitizedFilter: ProposalsFilter | undefined = filter
           ? {
@@ -250,7 +262,8 @@ export default class StfcProposalDataSource extends PostgresProposalDataSource {
     sortDirection?: PaginationSortDirection,
     searchText?: string,
     _principleInvestigator?: number[],
-    tags?: number[]
+    tags?: number[],
+    visibleToRoleId?: number
   ): Promise<{ totalCount: number; proposalViews: ProposalView[] }> {
     const stfcUserIds: number[] = searchText
       ? [
@@ -267,7 +280,8 @@ export default class StfcProposalDataSource extends PostgresProposalDataSource {
       sortDirection,
       searchText,
       stfcUserIds,
-      tags
+      tags,
+      visibleToRoleId
     );
 
     const propsWithTechReviewerDetails = await this.getTechReviewersDetails(

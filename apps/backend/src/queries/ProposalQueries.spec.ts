@@ -19,6 +19,7 @@ import {
   dummyUserOfficerWithRole,
   dummyUserWithRole,
 } from '../datasources/mockups/UserDataSource';
+import { WorkflowDataSource } from '../datasources/WorkflowDataSource';
 import { Proposal } from '../models/Proposal';
 import { omit } from '../utils/helperFunctions';
 
@@ -150,7 +151,68 @@ test('Whitespace does not stop user-officer role viewing proposal', () => {
         undefined,
         'shortCode',
         undefined,
+        undefined,
         undefined
       );
     });
+});
+
+describe('Workflow status role visibility', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  test('A user on the proposal cannot get it when its workflow status is hidden from the role', async () => {
+    const visibilitySpy = jest
+      .spyOn(
+        container.resolve<WorkflowDataSource>(Tokens.WorkflowDataSource),
+        'isWorkflowStatusVisibleToRole'
+      )
+      .mockResolvedValue(false);
+
+    await expect(proposalQueries.get(dummyUserWithRole, 1)).resolves.toBe(null);
+    expect(visibilitySpy).toHaveBeenCalledWith(
+      dummyProposal.workflowStatusId,
+      dummyUserWithRole.currentRole?.id
+    );
+  });
+
+  test('A user officer can get a proposal whose workflow status is hidden from other roles', async () => {
+    const visibilitySpy = jest
+      .spyOn(
+        container.resolve<WorkflowDataSource>(Tokens.WorkflowDataSource),
+        'isWorkflowStatusVisibleToRole'
+      )
+      .mockResolvedValue(false);
+
+    await expect(
+      proposalQueries.get(dummyUserOfficerWithRole, 1)
+    ).resolves.toBe(dummyProposal);
+    expect(visibilitySpy).not.toHaveBeenCalled();
+  });
+
+  test('Proposal lists are limited by role for non user officers only', async () => {
+    const getProposalsSpy = jest.spyOn(
+      container.resolve<ProposalDataSourceMock>(Tokens.ProposalDataSource),
+      'getProposals'
+    );
+
+    await proposalQueries.getAll(dummyInstrumentScientist);
+    expect(getProposalsSpy).toHaveBeenLastCalledWith(
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      dummyInstrumentScientist.currentRole?.id
+    );
+
+    await proposalQueries.getAll(dummyUserOfficerWithRole);
+    expect(getProposalsSpy).toHaveBeenLastCalledWith(
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined
+    );
+  });
 });

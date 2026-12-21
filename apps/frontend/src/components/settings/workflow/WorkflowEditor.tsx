@@ -1,6 +1,6 @@
 import Grid from '@mui/material/Grid';
 import { useSnackbar } from 'notistack';
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
   addEdge,
   Connection,
@@ -13,9 +13,14 @@ import {
 } from 'reactflow';
 import 'reactflow/dist/style.css';
 
-import { WorkflowConnection, WorkflowType } from 'generated/sdk';
+import {
+  WorkflowConnection,
+  WorkflowStatus,
+  WorkflowType,
+} from 'generated/sdk';
 import { usePersistWorkflowEditorModel } from 'hooks/settings/usePersistWorkflowEditorModel';
 import { useStatusesData } from 'hooks/settings/useStatusesData';
+import { useRolesData } from 'hooks/user/useRolesData';
 import { StyledContainer, StyledPaper } from 'styles/StyledComponents';
 
 import LoadingOverlay from './LoadingOverlay';
@@ -24,6 +29,7 @@ import StatusPicker from './StatusPicker';
 import WorkflowCanvas from './WorkflowCanvas';
 import WorkflowEditorModel, { EventType } from './WorkflowEditorModel';
 import WorkflowMetadataEditor from './WorkflowMetadataEditor';
+import WorkflowStatusVisibilityDialog from './WorkflowStatusVisibilityDialog';
 import {
   EdgeData,
   edgeFactory,
@@ -46,6 +52,18 @@ const WorkflowEditor = ({ entityType }: { entityType: WorkflowType }) => {
 
   const { persistModel, isLoading } = usePersistWorkflowEditorModel();
   const { state, dispatch } = WorkflowEditorModel(entityType, [persistModel]);
+
+  // Role visibility applies to proposals, so only proposal workflows offer it
+  const supportsRoleVisibility = entityType === WorkflowType.PROPOSAL;
+  const { rolesData: rolesDataOrNull } = useRolesData();
+  const rolesData = useMemo(() => rolesDataOrNull ?? [], [rolesDataOrNull]);
+  const [visibilityWorkflowStatusId, setVisibilityWorkflowStatusId] = useState<
+    number | null
+  >(null);
+  const visibilityWorkflowStatus: WorkflowStatus | null =
+    state.statuses.find(
+      (status) => status.workflowStatusId === visibilityWorkflowStatusId
+    ) ?? null;
 
   // Effect to update edge labels when workflowConnection changes
   React.useEffect(() => {
@@ -99,13 +117,37 @@ const WorkflowEditor = ({ entityType }: { entityType: WorkflowType }) => {
       }
     );
 
-    setNodes(newNodes);
+    setNodes(
+      supportsRoleVisibility
+        ? newNodes.map((node) => {
+            const workflowStatus = node.data.workflowStatus as WorkflowStatus;
+
+            return {
+              ...node,
+              data: {
+                ...node.data,
+                visibleRoleTitles: rolesData
+                  .filter((role) =>
+                    workflowStatus.visibleRoleIds?.includes(role.id)
+                  )
+                  .map((role) => role.title),
+                onEditVisibility: () =>
+                  setVisibilityWorkflowStatusId(
+                    workflowStatus.workflowStatusId
+                  ),
+              },
+            };
+          })
+        : newNodes
+    );
     setEdges(newEdges);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     state.connections,
     state.statuses,
     state.connectionLineType,
+    rolesData,
+    supportsRoleVisibility,
     setNodes,
     setEdges,
   ]);
@@ -343,6 +385,19 @@ const WorkflowEditor = ({ entityType }: { entityType: WorkflowType }) => {
           </Grid>
         </LoadingOverlay>
       </StyledPaper>
+      {supportsRoleVisibility && (
+        <WorkflowStatusVisibilityDialog
+          workflowStatus={visibilityWorkflowStatus}
+          roles={rolesData}
+          onClose={() => setVisibilityWorkflowStatusId(null)}
+          onSave={(workflowStatusId, roleIds) =>
+            dispatch({
+              type: EventType.SET_WORKFLOW_STATUS_VISIBLE_ROLES_REQUESTED,
+              payload: { workflowStatusId, roleIds },
+            })
+          }
+        />
+      )}
       {/* Status Events and Actions Dialog */}
       {selectedEdge && (
         <StatusEventsAndActionsDialog

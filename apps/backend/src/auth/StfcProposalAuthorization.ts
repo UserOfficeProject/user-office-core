@@ -11,7 +11,12 @@ export class StfcProposalAuthorization extends ProposalAuthorization {
     proposalOrProposalId: Proposal | number
   ): Promise<boolean> {
     if (this.userAuth.isInstrumentScientist(agent)) {
-      return true;
+      const proposal = await this.resolveProposal(proposalOrProposalId);
+
+      return (
+        !!proposal &&
+        (await this.isVisibleInCurrentWorkflowStatus(agent, proposal))
+      );
     } else {
       return super.hasReadRights(agent, proposalOrProposalId);
     }

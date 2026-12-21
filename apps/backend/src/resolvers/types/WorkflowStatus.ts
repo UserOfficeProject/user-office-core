@@ -42,4 +42,18 @@ export class WorkflowStatusResolver {
       workflowStatus.statusId
     );
   }
+
+  @FieldResolver(() => [Int], {
+    description:
+      'Roles that can see proposals in this workflow status. Empty means every role can see them.',
+  })
+  async visibleRoleIds(
+    @Root() workflowStatus: WorkflowStatus,
+    @Ctx() context: ResolverContext
+  ): Promise<number[]> {
+    return context.queries.workflow.getWorkflowStatusVisibleRoleIds(
+      context.user,
+      workflowStatus.workflowStatusId
+    );
+  }
 }

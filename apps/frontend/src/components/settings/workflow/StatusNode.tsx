@@ -1,5 +1,6 @@
 import DeleteIcon from '@mui/icons-material/Delete';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
+import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
 import Box from '@mui/material/Box';
 import IconButton from '@mui/material/IconButton';
 import Paper from '@mui/material/Paper';
@@ -118,6 +119,19 @@ const WorkflowStatusId = styled(Typography)({
   padding: '0 10px 10px 10px',
 });
 
+const VisibilityRow = styled('div')(({ theme }) => ({
+  display: 'flex',
+  alignItems: 'center',
+  gap: '6px',
+  padding: '4px 12px',
+  fontSize: '12px',
+  color: theme.palette.text.secondary,
+  cursor: 'pointer',
+  '&:hover': {
+    background: theme.palette.action.hover,
+  },
+}));
+
 const TooltipList = styled('ul')({
   listStyle: 'none',
   padding: 0,
@@ -133,6 +147,8 @@ interface StatusNodeProps extends WithConfirmProps {
     isReadOnly?: boolean;
     highlightCount?: number;
     entityIds?: string[];
+    visibleRoleTitles?: string[];
+    onEditVisibility?: () => void;
   };
   selected: boolean;
 }
@@ -235,6 +251,24 @@ const StatusNode = ({ id, data, confirm, selected }: StatusNodeProps) => {
               </DeleteButton>
             )}
         </Title>
+        {!data.isReadOnly && data.onEditVisibility && (
+          <Tooltip title="Choose which roles can see proposals in this status">
+            <VisibilityRow
+              onClick={(e) => {
+                e.stopPropagation();
+                data.onEditVisibility?.();
+              }}
+              data-cy="edit-workflow-status-visibility"
+            >
+              <VisibilityOutlinedIcon sx={{ fontSize: '16px' }} />
+              <span>
+                {data.visibleRoleTitles && data.visibleRoleTitles.length > 0
+                  ? `Visible to: ${data.visibleRoleTitles.join(', ')}`
+                  : 'Visible to: all roles'}
+              </span>
+            </VisibilityRow>
+          </Tooltip>
+        )}
         {!data.isReadOnly && (
           <Description expanded={expanded}>
             {data.workflowStatus.status.id}{' '}

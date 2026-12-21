@@ -11,6 +11,7 @@ import { RoleDataSource } from '../datasources/RoleDataSource';
 import { StatusDataSource } from '../datasources/StatusDataSource';
 import { TagDataSource } from '../datasources/TagDataSource';
 import { VisitDataSource } from '../datasources/VisitDataSource';
+import { WorkflowDataSource } from '../datasources/WorkflowDataSource';
 import { Roles } from '../models/Role';
 import { ProposalStatusDefaultShortCodes } from '../models/Status';
 import { UserWithRole, UserJWT } from '../models/User';
@@ -43,10 +44,37 @@ export class ProposalAuthorization {
     private instrumentDataSource: InstrumentDataSource,
     @inject(Tokens.DataAccessUsersDataSource)
     private dataAccessUsersDataSource: DataAccessUsersDataSource,
+    @inject(Tokens.WorkflowDataSource)
+    private workflowDataSource: WorkflowDataSource,
     @inject(Tokens.UserAuthorization) protected userAuth: UserAuthorization
   ) {}
 
-  private async resolveProposal(
+  /**
+   * Checks the role visibility set on the proposal's current workflow status.
+   * A status with no roles picked is visible to every role. User officers
+   * always see every proposal.
+   */
+  async isVisibleInCurrentWorkflowStatus(
+    agent: UserWithRole | null,
+    proposal: Proposal
+  ): Promise<boolean> {
+    const currentRole = agent?.currentRole;
+
+    if (!currentRole || currentRole.shortCode === Roles.USER_OFFICER) {
+      return true;
+    }
+
+    if (!proposal.workflowStatusId) {
+      return true;
+    }
+
+    return this.workflowDataSource.isWorkflowStatusVisibleToRole(
+      proposal.workflowStatusId,
+      currentRole.id
+    );
+  }
+
+  protected async resolveProposal(
     proposalOrProposalPk: Proposal | number
   ): Promise<Proposal | null> {
     let proposal;
@@ -277,6 +305,10 @@ export class ProposalAuthorization {
     const proposal = await this.resolveProposal(proposalOrProposalId);
 
     if (!proposal) {
+      return false;
+    }
+
+    if (!(await this.isVisibleInCurrentWorkflowStatus(agent, proposal))) {
       return false;
     }
 

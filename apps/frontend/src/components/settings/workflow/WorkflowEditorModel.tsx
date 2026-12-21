@@ -37,6 +37,7 @@ export enum EventType {
   WORKFLOW_CONNECTION_ADDED,
   DELETE_WORKFLOW_CONNECTION_REQUESTED,
   WORKFLOW_CONNECTION_DELETED,
+  SET_WORKFLOW_STATUS_VISIBLE_ROLES_REQUESTED,
 }
 
 export type Event =
@@ -63,6 +64,10 @@ export type Event =
   | {
       type: EventType.WORKFLOW_STATUS_UPDATE_REQUESTED;
       payload: { workflowStatusId: number; posX: number; posY: number };
+    }
+  | {
+      type: EventType.SET_WORKFLOW_STATUS_VISIBLE_ROLES_REQUESTED;
+      payload: { workflowStatusId: number; roleIds: number[] };
     }
   | {
       type: EventType.WORKFLOW_STATUS_UPDATED;
@@ -179,6 +184,7 @@ const WorkflowEditorModel = (
               status: action.payload.status,
               posX: action.payload.posX,
               posY: action.payload.posY,
+              visibleRoleIds: [],
             };
             draft.statuses.push(newWorkflowStatus);
           }

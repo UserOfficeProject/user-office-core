@@ -1,0 +1,13 @@
+mutation setWorkflowStatusVisibleRoles(
+  $workflowStatusId: Int!
+  $roleIds: [Int!]!
+) {
+  setWorkflowStatusVisibleRoles(
+    setWorkflowStatusVisibleRolesInput: {
+      workflowStatusId: $workflowStatusId
+      roleIds: $roleIds
+    }
+  ) {
+    ...workflowStatus
+  }
+}

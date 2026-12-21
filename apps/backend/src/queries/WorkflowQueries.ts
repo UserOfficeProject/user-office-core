@@ -57,6 +57,14 @@ export default class WorkflowQueries {
     return this.dataSource.getWorkflowStatus(workflowStatusId);
   }
 
+  @Authorized()
+  async getWorkflowStatusVisibleRoleIds(
+    agent: UserWithRole | null,
+    workflowStatusId: number
+  ) {
+    return this.dataSource.getWorkflowStatusVisibleRoleIds(workflowStatusId);
+  }
+
   @Authorized([Roles.USER_OFFICER])
   async getStatusChangingEventsByConnectionId(
     agent: UserWithRole | null,

@@ -40,6 +40,15 @@ export interface WorkflowDataSource {
     workflowStatus: UpdateWorkflowStatusInput
   ): Promise<WorkflowStatus>;
   deleteWorkflowStatus(workflowStatusId: number): Promise<WorkflowStatus>;
+  getWorkflowStatusVisibleRoleIds(workflowStatusId: number): Promise<number[]>;
+  setWorkflowStatusVisibleRoles(
+    workflowStatusId: number,
+    roleIds: number[]
+  ): Promise<number[]>;
+  isWorkflowStatusVisibleToRole(
+    workflowStatusId: number,
+    roleId: number
+  ): Promise<boolean>;
 
   getInitialWorkflowStatus(workflowId: number): Promise<WorkflowStatus | null>;
 

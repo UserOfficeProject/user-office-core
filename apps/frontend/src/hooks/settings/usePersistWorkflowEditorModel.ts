@@ -182,6 +182,26 @@ export function usePersistWorkflowEditorModel() {
           });
 
           break;
+        case EventType.SET_WORKFLOW_STATUS_VISIBLE_ROLES_REQUESTED: {
+          const { workflowStatusId, roleIds } = action.payload;
+
+          return executeAndMonitorCall(async () => {
+            const result = await api({
+              toastSuccessMessage: 'Status visibility updated successfully!',
+            })
+              .setWorkflowStatusVisibleRoles({ workflowStatusId, roleIds })
+              .then((data) => data.setWorkflowStatusVisibleRoles);
+
+            if (result) {
+              dispatch({
+                type: EventType.WORKFLOW_STATUS_UPDATED,
+                payload: result,
+              });
+            }
+
+            return result;
+          });
+        }
         case EventType.WORKFLOW_STATUS_UPDATE_REQUESTED: {
           const { workflowStatusId, posX, posY } = action.payload;
 

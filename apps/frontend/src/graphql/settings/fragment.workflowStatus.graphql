@@ -4,4 +4,5 @@ fragment workflowStatus on WorkflowStatus {
   statusId
   posX
   posY
+  visibleRoleIds
 }
