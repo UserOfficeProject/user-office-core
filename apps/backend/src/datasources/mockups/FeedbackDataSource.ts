@@ -1,10 +1,10 @@
+import { dummyUserWithRole } from './UserDataSource';
 import { Feedback, FeedbackStatus } from '../../models/Feedback';
 import { FeedbackRequest } from '../../models/FeedbackRequest';
 import { CreateFeedbackArgs } from '../../resolvers/mutations/CreateFeedbackMutation';
 import { UpdateFeedbackArgs } from '../../resolvers/mutations/UpdateFeedbackMutation';
 import { FeedbacksFilter } from '../../resolvers/queries/FeedbacksQuery';
 import { FeedbackDataSource } from '../FeedbackDataSource';
-import { dummyUserWithRole } from './UserDataSource';
 
 export class FeedbackDataSourceMock implements FeedbackDataSource {
   private feedbacks: Feedback[];

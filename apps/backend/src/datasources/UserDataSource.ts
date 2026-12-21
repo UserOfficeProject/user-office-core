@@ -75,6 +75,7 @@ export interface UserDataSource {
     rorId?: string
   ): Promise<number>;
   update(user: UpdateUserByIdArgs): Promise<User>;
+  updateOAuthRefreshToken(userId: number, refreshToken: string): Promise<void>;
   setUserRoles(id: number, roles: number[]): Promise<void>;
   removeUserRoles(id: number, roles: number[]): Promise<void>;
   setUserNotPlaceholder(id: number): Promise<User | null>;

@@ -1,9 +1,3 @@
-import { Rejection } from '../../models/Rejection';
-import { BasicUserDetails } from '../../models/User';
-import {
-  DataAccessUsersDataSource,
-  UserWithInstitution,
-} from '../DataAccessUsersDataSource';
 import database from './database';
 import {
   CountryRecord,
@@ -14,6 +8,12 @@ import {
   createInstitutionObject,
   createCountryObject,
 } from './records';
+import { Rejection } from '../../models/Rejection';
+import { BasicUserDetails } from '../../models/User';
+import {
+  DataAccessUsersDataSource,
+  UserWithInstitution,
+} from '../DataAccessUsersDataSource';
 
 export default class PostgresDataAccessUsersDataSource
   implements DataAccessUsersDataSource

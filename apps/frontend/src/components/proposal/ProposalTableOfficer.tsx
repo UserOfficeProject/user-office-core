@@ -773,7 +773,8 @@ const ProposalTableOfficer = ({
   };
 
   const assignProposalsToInstruments = async (
-    instruments: InstrumentMinimalFragment[] | null
+    instruments: InstrumentMinimalFragment[] | null,
+    fapInstruments: FapInstrumentInput[] = []
   ): Promise<void> => {
     if (instruments?.length) {
       await api({
@@ -784,6 +785,9 @@ const ProposalTableOfficer = ({
       }).assignProposalsToInstruments({
         proposalPks: getSelectedProposalPks(),
         instrumentIds: instruments.map((instrument) => instrument.id),
+        // NOTE: Entries without a fapId are an explicit request to remove the
+        // FAP of that instrument, so they must not be filtered out here.
+        fapInstruments: fapInstruments.length ? fapInstruments : undefined,
       });
     } else {
       await api({
@@ -1038,6 +1042,13 @@ const ProposalTableOfficer = ({
     .map((selectedProposal) => selectedProposal.fapInstruments)
     .flat();
 
+  // NOTE: Not flattened on purpose: the selected proposals can have a different
+  // FAP on the same instrument and the assignment dialog needs to know which
+  // proposal each of them belongs to.
+  const proposalFapInstrumentsByProposal = selectedProposalsData
+    .filter((item) => !!item.instruments)
+    .map((selectedProposal) => selectedProposal.fapInstruments || []);
+
   const proposalsInstruments = selectedProposalsData
     .filter((item) => !!item.instruments)
     .map((selectedProposal) => selectedProposal.instruments);
@@ -1250,6 +1261,8 @@ const ProposalTableOfficer = ({
                 )
               )
               .flat()}
+            isFapEnabled={isFapEnabled}
+            proposalFapInstruments={proposalFapInstrumentsByProposal}
           />
         </DialogContent>
       </Dialog>

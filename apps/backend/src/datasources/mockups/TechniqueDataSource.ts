@@ -1,10 +1,10 @@
+import { dummyInstruments } from './InstrumentDataSource';
+import { basicDummyUser } from './UserDataSource';
 import { Instrument } from '../../models/Instrument';
 import { Technique } from '../../models/Technique';
 import { BasicUserDetails } from '../../models/User';
 import { CreateTechniqueArgs } from '../../resolvers/mutations/CreateTechniqueMutation';
 import { TechniqueDataSource } from '../TechniqueDataSource';
-import { dummyInstruments } from './InstrumentDataSource';
-import { basicDummyUser } from './UserDataSource';
 
 export const dummyTechnique1 = new Technique(
   1,

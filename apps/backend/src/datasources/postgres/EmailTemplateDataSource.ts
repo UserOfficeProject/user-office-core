@@ -1,13 +1,13 @@
 import { GraphQLError } from 'graphql';
 import { injectable, inject } from 'tsyringe';
 
-import { EmailTemplate } from '../../models/EmailTemplate';
 import { EmailTemplatesFilter } from '../../resolvers/queries/EmailTemplatesQuery';
 import { EmailTemplateDataSource } from '../EmailTemplateDataSource';
 import database from './database';
 import { createEmailTemplateObject, EmailTemplateRecord } from './records';
 import TemplateVersionDataSource from './TemplateVersionDataSource';
 import { Tokens } from '../../config/Tokens';
+import { EmailTemplate } from '../../models/EmailTemplate';
 @injectable()
 export default class PostgresEmailTemplateDataSource
   implements EmailTemplateDataSource

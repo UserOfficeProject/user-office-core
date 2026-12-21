@@ -1,6 +1,13 @@
 import { logger } from '@user-office-software/duo-logger';
 import { GraphQLError } from 'graphql';
 
+import database from './database';
+import {
+  createStatusActionsLogObject,
+  ProposalRecord,
+  StatusActionsLogHasProposalRecord,
+  StatusActionsLogRecord,
+} from './records';
 import {
   StatusActionsLogHasProposal,
   StatusActionsLog,
@@ -10,13 +17,6 @@ import {
   StatusActionsLogsFilterArgs,
 } from '../../resolvers/queries/StatusActionsLogsQuery';
 import { StatusActionsLogsDataSource } from '../StatusActionsLogsDataSource';
-import database from './database';
-import {
-  createStatusActionsLogObject,
-  ProposalRecord,
-  StatusActionsLogHasProposalRecord,
-  StatusActionsLogRecord,
-} from './records';
 
 const fieldMap: { [key: string]: string } = {
   statusActionsTstamp: 'status_actions_tstamp',
