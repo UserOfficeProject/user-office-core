@@ -283,7 +283,7 @@ context('Instrument tests', () => {
 
       cy.get('[data-cy="instrument-selection"] input').click();
 
-      cy.get('[title="Clear"]').click();
+      cy.get('[data-cy="instrument-selection"] [title="Clear"]').click();
 
       cy.get('[data-cy="remove-instrument-alert"]').should('exist');
 
