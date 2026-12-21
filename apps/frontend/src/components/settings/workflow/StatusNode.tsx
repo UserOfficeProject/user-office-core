@@ -252,7 +252,7 @@ const StatusNode = ({ id, data, confirm, selected }: StatusNodeProps) => {
             )}
         </Title>
         {!data.isReadOnly && data.onEditVisibility && (
-          <Tooltip title="Choose which roles can see proposals in this status">
+          <Tooltip title="Choose which roles can see proposals in this status, and what they answer">
             <VisibilityRow
               onClick={(e) => {
                 e.stopPropagation();

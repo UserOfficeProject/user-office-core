@@ -1,0 +1,10 @@
+query getProposalStatusQuestionnaires($primaryKey: Int!) {
+  proposal(primaryKey: $primaryKey) {
+    primaryKey
+    workflowStatusId
+    statusQuestionnaireTemplateId
+    statusQuestionnaires {
+      ...proposalStatusQuestionnaire
+    }
+  }
+}

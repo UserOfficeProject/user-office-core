@@ -11,6 +11,7 @@ import {
   Workflow,
   WorkflowConnection,
   WorkflowStatus,
+  WorkflowStatusVisibleRoleInput,
   WorkflowType,
 } from 'generated/sdk';
 import { useDataApi } from 'hooks/common/useDataApi';
@@ -67,7 +68,10 @@ export type Event =
     }
   | {
       type: EventType.SET_WORKFLOW_STATUS_VISIBLE_ROLES_REQUESTED;
-      payload: { workflowStatusId: number; roleIds: number[] };
+      payload: {
+        workflowStatusId: number;
+        roles: WorkflowStatusVisibleRoleInput[];
+      };
     }
   | {
       type: EventType.WORKFLOW_STATUS_UPDATED;
@@ -185,6 +189,7 @@ const WorkflowEditorModel = (
               posX: action.payload.posX,
               posY: action.payload.posY,
               visibleRoleIds: [],
+              visibleRoles: [],
             };
             draft.statuses.push(newWorkflowStatus);
           }

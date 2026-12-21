@@ -183,13 +183,13 @@ export function usePersistWorkflowEditorModel() {
 
           break;
         case EventType.SET_WORKFLOW_STATUS_VISIBLE_ROLES_REQUESTED: {
-          const { workflowStatusId, roleIds } = action.payload;
+          const { workflowStatusId, roles } = action.payload;
 
           return executeAndMonitorCall(async () => {
             const result = await api({
               toastSuccessMessage: 'Status visibility updated successfully!',
             })
-              .setWorkflowStatusVisibleRoles({ workflowStatusId, roleIds })
+              .setWorkflowStatusVisibleRoles({ workflowStatusId, roles })
               .then((data) => data.setWorkflowStatusVisibleRoles);
 
             if (result) {

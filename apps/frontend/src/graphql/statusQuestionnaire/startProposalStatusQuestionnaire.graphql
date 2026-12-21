@@ -1,0 +1,9 @@
+mutation startProposalStatusQuestionnaire($proposalPk: Int!) {
+  startProposalStatusQuestionnaire(proposalPk: $proposalPk) {
+    ...proposalStatusQuestionnaire
+    questionary {
+      ...questionary
+      isCompleted
+    }
+  }
+}

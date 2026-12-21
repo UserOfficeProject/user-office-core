@@ -11,6 +11,7 @@ import { genericTemplateQuestionaryDefinition } from './questionaries/genericTem
 import { proposalQuestionaryDefinition } from './questionaries/proposal/ProposalQuestionaryDefinition';
 import { sampleQuestionaryDefinition } from './questionaries/sample/SampleQuestionaryDefinition';
 import { shipmentQuestionaryDefinition } from './questionaries/shipment/ShipmentQuestionaryDefinition';
+import { statusQuestionnaireQuestionaryDefinition } from './questionaries/statusQuestionnaire/StatusQuestionnaireQuestionaryDefinition';
 import { technicalReviewQuestionaryDefinition } from './questionaries/technicalReview/TechnicalReviewQuestionaryDefinition';
 import { visitRegistrationQuestionaryDefinition } from './questionaries/visitRegistration/VisitRegistrationQuestionaryDefinition';
 import { WizardStepFactory } from './WizardStepFactory';
@@ -50,6 +51,7 @@ const registry = [
   experimentSampleQuestionaryDefinition,
   sampleQuestionaryDefinition,
   shipmentQuestionaryDefinition,
+  statusQuestionnaireQuestionaryDefinition,
   technicalReviewQuestionaryDefinition,
   visitRegistrationQuestionaryDefinition,
   experimentSafetyReviewQuestionaryDefinition,

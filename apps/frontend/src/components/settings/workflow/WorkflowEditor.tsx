@@ -130,7 +130,14 @@ const WorkflowEditor = ({ entityType }: { entityType: WorkflowType }) => {
                   .filter((role) =>
                     workflowStatus.visibleRoleIds?.includes(role.id)
                   )
-                  .map((role) => role.title),
+                  .map((role) =>
+                    workflowStatus.visibleRoles?.some(
+                      (visibleRole) =>
+                        visibleRole.roleId === role.id && visibleRole.templateId
+                    )
+                      ? `${role.title} (questionnaire)`
+                      : role.title
+                  ),
                 onEditVisibility: () =>
                   setVisibilityWorkflowStatusId(
                     workflowStatus.workflowStatusId
@@ -390,10 +397,10 @@ const WorkflowEditor = ({ entityType }: { entityType: WorkflowType }) => {
           workflowStatus={visibilityWorkflowStatus}
           roles={rolesData}
           onClose={() => setVisibilityWorkflowStatusId(null)}
-          onSave={(workflowStatusId, roleIds) =>
+          onSave={(workflowStatusId, roles) =>
             dispatch({
               type: EventType.SET_WORKFLOW_STATUS_VISIBLE_ROLES_REQUESTED,
-              payload: { workflowStatusId, roleIds },
+              payload: { workflowStatusId, roles },
             })
           }
         />

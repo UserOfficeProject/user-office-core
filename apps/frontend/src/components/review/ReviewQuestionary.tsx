@@ -103,6 +103,8 @@ export function createFapReviewStub(
       experimentSequence: null,
       fileId: null,
       dataAccessUsers: [],
+      statusQuestionnaireTemplateId: null,
+      statusQuestionnaires: [],
     },
   };
 }

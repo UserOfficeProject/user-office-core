@@ -1,11 +1,11 @@
 mutation setWorkflowStatusVisibleRoles(
   $workflowStatusId: Int!
-  $roleIds: [Int!]!
+  $roles: [WorkflowStatusVisibleRoleInput!]!
 ) {
   setWorkflowStatusVisibleRoles(
     setWorkflowStatusVisibleRolesInput: {
       workflowStatusId: $workflowStatusId
-      roleIds: $roleIds
+      roles: $roles
     }
   ) {
     ...workflowStatus
