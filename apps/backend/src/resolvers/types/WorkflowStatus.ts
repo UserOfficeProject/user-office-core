@@ -45,7 +45,7 @@ export class WorkflowStatusResolver {
 
   @FieldResolver(() => [Int], {
     description:
-      'Roles that can see proposals in this workflow status. Empty means every role can see them.',
+      'Roles that can see every proposal in this workflow status. Empty means the normal access rules apply.',
   })
   async visibleRoleIds(
     @Root() workflowStatus: WorkflowStatus,

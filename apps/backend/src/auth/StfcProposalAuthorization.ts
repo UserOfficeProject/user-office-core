@@ -15,7 +15,7 @@ export class StfcProposalAuthorization extends ProposalAuthorization {
 
       return (
         !!proposal &&
-        (await this.isVisibleInCurrentWorkflowStatus(agent, proposal))
+        (await this.getWorkflowStatusVisibility(agent, proposal)) !== 'hidden'
       );
     } else {
       return super.hasReadRights(agent, proposalOrProposalId);

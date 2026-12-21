@@ -18,7 +18,7 @@ export class SetWorkflowStatusVisibleRolesInput {
 
   @Field(() => [Int], {
     description:
-      'Roles that can see proposals in this workflow status. An empty list means every role can see them.',
+      'Roles that can see every proposal in this workflow status (the User role still only sees its own). Other roles cannot see them. An empty list means the normal access rules apply.',
   })
   public roleIds: number[];
 }

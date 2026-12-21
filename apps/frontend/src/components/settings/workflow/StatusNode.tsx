@@ -264,7 +264,7 @@ const StatusNode = ({ id, data, confirm, selected }: StatusNodeProps) => {
               <span>
                 {data.visibleRoleTitles && data.visibleRoleTitles.length > 0
                   ? `Visible to: ${data.visibleRoleTitles.join(', ')}`
-                  : 'Visible to: all roles'}
+                  : 'Visible to: default rules'}
               </span>
             </VisibilityRow>
           </Tooltip>

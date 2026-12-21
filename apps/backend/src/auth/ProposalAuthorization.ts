@@ -50,28 +50,43 @@ export class ProposalAuthorization {
   ) {}
 
   /**
-   * Checks the role visibility set on the proposal's current workflow status.
-   * A status with no roles picked is visible to every role. User officers
-   * always see every proposal.
+   * Role visibility set on the proposal's current workflow status.
+   *
+   * - 'default': no roles picked on the status (or user officer / no role),
+   *   so the normal access rules decide.
+   * - 'hidden': roles are picked and the current role is not one of them.
+   * - 'granted': the current role is picked, so it can see every proposal in
+   *   the status. The User role is never granted this way, so applicants keep
+   *   seeing only their own proposals.
    */
-  async isVisibleInCurrentWorkflowStatus(
+  async getWorkflowStatusVisibility(
     agent: UserWithRole | null,
     proposal: Proposal
-  ): Promise<boolean> {
+  ): Promise<'default' | 'hidden' | 'granted'> {
     const currentRole = agent?.currentRole;
 
-    if (!currentRole || currentRole.shortCode === Roles.USER_OFFICER) {
-      return true;
+    if (
+      !currentRole ||
+      currentRole.shortCode === Roles.USER_OFFICER ||
+      !proposal.workflowStatusId
+    ) {
+      return 'default';
     }
 
-    if (!proposal.workflowStatusId) {
-      return true;
+    const visibleRoleIds =
+      await this.workflowDataSource.getWorkflowStatusVisibleRoleIds(
+        proposal.workflowStatusId
+      );
+
+    if (visibleRoleIds.length === 0) {
+      return 'default';
     }
 
-    return this.workflowDataSource.isWorkflowStatusVisibleToRole(
-      proposal.workflowStatusId,
-      currentRole.id
-    );
+    if (!visibleRoleIds.includes(currentRole.id)) {
+      return 'hidden';
+    }
+
+    return currentRole.shortCode === Roles.USER ? 'default' : 'granted';
   }
 
   protected async resolveProposal(
@@ -308,8 +323,17 @@ export class ProposalAuthorization {
       return false;
     }
 
-    if (!(await this.isVisibleInCurrentWorkflowStatus(agent, proposal))) {
+    const workflowStatusVisibility = await this.getWorkflowStatusVisibility(
+      agent,
+      proposal
+    );
+
+    if (workflowStatusVisibility === 'hidden') {
       return false;
+    }
+
+    if (workflowStatusVisibility === 'granted') {
+      return true;
     }
 
     const currentRole = agent?.currentRole?.shortCode;

@@ -45,10 +45,6 @@ export interface WorkflowDataSource {
     workflowStatusId: number,
     roleIds: number[]
   ): Promise<number[]>;
-  isWorkflowStatusVisibleToRole(
-    workflowStatusId: number,
-    roleId: number
-  ): Promise<boolean>;
 
   getInitialWorkflowStatus(workflowId: number): Promise<WorkflowStatus | null>;
 

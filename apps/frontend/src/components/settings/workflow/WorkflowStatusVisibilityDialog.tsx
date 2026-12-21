@@ -67,14 +67,14 @@ const WorkflowStatusVisibilityDialog = ({
       </DialogTitle>
       <DialogContent>
         <Typography variant="body2" color="textSecondary" gutterBottom>
-          Pick the roles that can see a proposal while it is in this status. The
-          usual rules still apply, so for example a FAP reviewer only sees
-          proposals assigned to their FAP. User officers can always see every
-          proposal.
+          Picked roles can see every proposal while it is in this status, even
+          proposals they are not assigned to. Roles that are not picked cannot
+          see them. The User role is the exception: applicants still only see
+          their own proposals. User officers can always see every proposal.
         </Typography>
         {selectedRoleIds.length === 0 && (
           <Alert severity="info" sx={{ my: 1 }}>
-            No roles picked: every role can see proposals in this status.
+            No roles picked: the normal access rules apply in this status.
           </Alert>
         )}
         <FormGroup>

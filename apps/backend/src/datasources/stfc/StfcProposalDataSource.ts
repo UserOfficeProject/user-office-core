@@ -27,7 +27,10 @@ import PostgresStatusDataSource from '../postgres/StatusDataSource';
 import PostgresTagDataSource from '../postgres/TagDataSource';
 import PostgresUserDataSource from '../postgres/UserDataSource';
 import PostgresWorkflowDataSource from '../postgres/WorkflowDataSource';
-import { whereWorkflowStatusVisibleToRole } from '../postgres/workflowStatusVisibility';
+import {
+  orWhereWorkflowStatusGrantsRole,
+  whereWorkflowStatusVisibleToRole,
+} from '../postgres/workflowStatusVisibility';
 import { ProposalsFilter } from './../../resolvers/queries/ProposalsQuery';
 
 const postgresProposalDataSource = new PostgresProposalDataSource(
@@ -110,7 +113,20 @@ export default class StfcProposalDataSource extends PostgresProposalDataSource {
         '=',
         'proposal_table_view.principal_investigator'
       )
-      .whereIn('proposal_pk', proposals)
+      .where((qb) => {
+        qb.whereIn('proposal_pk', proposals);
+
+        if (
+          user.currentRole &&
+          user.currentRole.shortCode !== Roles.USER_OFFICER
+        ) {
+          orWhereWorkflowStatusGrantsRole(
+            qb,
+            'proposal_table_view.proposal_workflow_status_id',
+            user.currentRole.id
+          );
+        }
+      })
       .orderBy('proposal_pk', 'desc')
       .modify((query) => {
         if (

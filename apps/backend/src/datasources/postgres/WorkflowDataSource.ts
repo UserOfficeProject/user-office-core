@@ -526,16 +526,6 @@ export default class PostgresWorkflowDataSource implements WorkflowDataSource {
     return this.getWorkflowStatusVisibleRoleIds(workflowStatusId);
   }
 
-  async isWorkflowStatusVisibleToRole(
-    workflowStatusId: number,
-    roleId: number
-  ): Promise<boolean> {
-    const visibleRoleIds =
-      await this.getWorkflowStatusVisibleRoleIds(workflowStatusId);
-
-    return visibleRoleIds.length === 0 || visibleRoleIds.includes(roleId);
-  }
-
   async createWorkflowConnection({
     prevWorkflowStatusId,
     nextWorkflowStatusId,

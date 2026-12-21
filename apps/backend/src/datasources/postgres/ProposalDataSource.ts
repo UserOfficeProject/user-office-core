@@ -19,7 +19,10 @@ import {
   TechniqueRecord,
   WorkflowStatusRecord,
 } from './records';
-import { whereWorkflowStatusVisibleToRole } from './workflowStatusVisibility';
+import {
+  orWhereWorkflowStatusGrantsRole,
+  whereWorkflowStatusVisibleToRole,
+} from './workflowStatusVisibility';
 import { Tokens } from '../../config/Tokens';
 import { Call } from '../../models/Call';
 import { InvitedProposal, Proposal, Proposals } from '../../models/Proposal';
@@ -532,6 +535,14 @@ export default class PostgresProposalDataSource implements ProposalDataSource {
             if (callFilter) {
               this.orWhereIn('call_id', callFilter);
             }
+
+            if (visibleToRoleId) {
+              orWhereWorkflowStatusGrantsRole(
+                this,
+                'proposal_table_view.proposal_workflow_status_id',
+                visibleToRoleId
+              );
+            }
           });
         }
 
@@ -692,6 +703,14 @@ export default class PostgresProposalDataSource implements ProposalDataSource {
               // If there are no instruments or calls, we should not see any proposals
               qb.whereRaw('1=0');
             }
+
+            if (visibleToRoleId) {
+              orWhereWorkflowStatusGrantsRole(
+                qb,
+                'proposals.workflow_status_id',
+                visibleToRoleId
+              );
+            }
           });
         }
 
@@ -841,6 +860,17 @@ export default class PostgresProposalDataSource implements ProposalDataSource {
           ).orWhereRaw(
             'jsonb_path_exists(instruments, \'$[*].managerUserId \\? (@.type() == "number" && @ == :userId:)\')',
             { userId: user.id }
+          );
+        }
+
+        if (
+          user.currentRole &&
+          user.currentRole.shortCode !== Roles.USER_OFFICER
+        ) {
+          orWhereWorkflowStatusGrantsRole(
+            this,
+            'proposal_table_view.proposal_workflow_status_id',
+            user.currentRole.id
           );
         }
       })
