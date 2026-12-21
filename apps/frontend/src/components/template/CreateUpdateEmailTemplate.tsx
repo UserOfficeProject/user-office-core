@@ -272,7 +272,12 @@ const CreateUpdateEmailTemplate = ({
 
                 {versionNumber ? (
                   <EmailTemplateVersionViewer
+                    close={(emailTemplate: EmailTemplateFragment | null) =>
+                      close(emailTemplate)
+                    }
                     emailTemplateId={emailTemplate?.id}
+                    emaiilTemplateName={values.name}
+                    emailTemaplateDescription={values.description}
                     emailTemplateVersionNumber={Number(versionNumber)}
                   ></EmailTemplateVersionViewer>
                 ) : (
