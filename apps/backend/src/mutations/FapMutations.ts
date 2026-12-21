@@ -50,6 +50,11 @@ import { SaveReviewerRankArg } from '../resolvers/mutations/SaveReviewerRankMuta
 import { UpdateFapArgs } from '../resolvers/mutations/UpdateFapMutation';
 import { UpdateFapTimeAllocationArgs } from '../resolvers/mutations/UpdateFapProposalMutation';
 
+export type RemoveProposalsFromFapsInternalArgs =
+  RemoveProposalsFromFapsArgs & {
+    instrumentIds?: number[];
+  };
+
 @injectable()
 export default class FapMutations {
   constructor(
@@ -283,12 +288,16 @@ export default class FapMutations {
         }));
 
       if (fapInstruments.length) {
-        await this.assignProposalsToFapsInternal(agent, {
-          proposalPks: proposals
-            .filter((proposal) => proposal.callId === callId)
-            .map((proposal) => proposal.primaryKey),
-          fapInstruments: fapInstruments,
-        });
+        await this.assignProposalsToFapsInternal(
+          agent,
+          {
+            proposalPks: proposals
+              .filter((proposal) => proposal.callId === callId)
+              .map((proposal) => proposal.primaryKey),
+            fapInstruments: fapInstruments,
+          },
+          true
+        );
       }
     }
 
@@ -306,7 +315,8 @@ export default class FapMutations {
   @EventBus(Event.PROPOSAL_FAPS_SELECTED)
   async assignProposalsToFapsInternal(
     agent: UserWithRole | null,
-    args: AssignProposalsToFapsArgs
+    args: AssignProposalsToFapsArgs,
+    onlyRequestedInstruments?: boolean
   ): Promise<ProposalPks | Rejection> {
     if (!args.fapInstruments.length) {
       return rejection(
@@ -359,7 +369,13 @@ export default class FapMutations {
       }
     }
 
-    const result = await this.dataSource.assignProposalsToFaps(dataToInsert);
+    const result = await this.dataSource.assignProposalsToFaps(
+      dataToInsert,
+      onlyRequestedInstruments
+    );
+
+    // Reviews on a FAP that the proposal no longer is on
+    await this.dataSource.deleteOrphanedFapReviews(args.proposalPks);
 
     if (result.proposalPks.length !== args.proposalPks.length) {
       return rejection('Could not assign proposal to facility access panel', {
@@ -371,25 +387,62 @@ export default class FapMutations {
   }
 
   @Authorized([Roles.USER_OFFICER])
-  @EventBus(Event.PROPOSAL_FAPS_REMOVED)
   async removeProposalsFromFaps(
     agent: UserWithRole | null,
     args: RemoveProposalsFromFapsArgs
   ): Promise<FapProposal[] | Rejection> {
-    if (!args.fapIds.length) {
+    return this.removeProposalsFromFapsInternal(agent, args);
+  }
+
+  @EventBus(Event.PROPOSAL_FAPS_REMOVED)
+  async removeProposalsFromFapsInternal(
+    agent: UserWithRole | null,
+    args: RemoveProposalsFromFapsInternalArgs
+  ): Promise<FapProposal[] | Rejection> {
+    const instrumentIds = args.instrumentIds || [];
+
+    if (!args.fapIds.length && !instrumentIds.length) {
       return rejection(
         'Proposals already removed from facility access panels',
         {}
       );
     }
 
-    return this.dataSource.removeProposalsFromFaps(args).catch((err) => {
-      return rejection(
-        'Could not remove assigned proposals from facility access panel',
-        { agent },
-        err
-      );
-    });
+    const removeAssignments = async () => {
+      if (instrumentIds.length) {
+        const removedFapProposals: FapProposal[] = [];
+
+        for (const proposalPk of args.proposalPks) {
+          removedFapProposals.push(
+            ...(await this.dataSource.removeProposalsFromFapsByInstrument(
+              proposalPk,
+              instrumentIds
+            ))
+          );
+        }
+
+        return removedFapProposals;
+      }
+
+      return this.dataSource.removeProposalsFromFaps(args);
+    };
+
+    return removeAssignments()
+      .then(async (fapProposals) => {
+        // Delete the FAP reviews that lost their proposal-FAP assignment.
+        if (fapProposals.length) {
+          await this.dataSource.deleteOrphanedFapReviews(args.proposalPks);
+        }
+
+        return fapProposals;
+      })
+      .catch((err) => {
+        return rejection(
+          'Could not remove assigned proposals from facility access panel',
+          { agent },
+          err
+        );
+      });
   }
 
   @Authorized([Roles.USER_OFFICER])
@@ -471,7 +524,6 @@ export default class FapMutations {
 
       fapReviewAssignments.push({
         ...assignment,
-        fapProposalId: fapProposal.fapProposalId,
         questionaryId: fapReviewQuestionary.questionaryId,
       });
     }

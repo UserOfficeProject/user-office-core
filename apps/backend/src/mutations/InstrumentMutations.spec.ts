@@ -143,6 +143,80 @@ describe('Test Instrument Mutations', () => {
     ).resolves.toBe(true);
   });
 
+  test('Removing proposals from an instrument deletes the orphaned FAP reviews', async () => {
+    const fapDataSource = (
+      instrumentMutations as unknown as { fapDataSource: unknown }
+    ).fapDataSource as {
+      deleteOrphanedFapReviews: (pks: number[]) => Promise<void>;
+    };
+
+    const spy = jest.spyOn(fapDataSource, 'deleteOrphanedFapReviews');
+
+    await expect(
+      instrumentMutations.removeProposalsFromInstrument(
+        dummyUserOfficerWithRole,
+        {
+          proposalPks: [1],
+        }
+      )
+    ).resolves.toBe(true);
+
+    expect(spy).toHaveBeenCalledWith([1]);
+    spy.mockRestore();
+  });
+
+  test('Assigning other instruments deletes the orphaned FAP reviews', async () => {
+    const fapDataSource = (
+      instrumentMutations as unknown as { fapDataSource: unknown }
+    ).fapDataSource as {
+      deleteOrphanedFapReviews: (pks: number[]) => Promise<void>;
+    };
+
+    const spy = jest.spyOn(fapDataSource, 'deleteOrphanedFapReviews');
+
+    // NOTE: The proposals are on instrument 3 which is replaced here, so the FAP
+    // assignments of instrument 3 are cascaded away with it.
+    await expect(
+      instrumentMutations.assignProposalsToInstruments(
+        dummyUserOfficerWithRole,
+        {
+          proposalPks: [1, 2],
+          instrumentIds: [1],
+        }
+      )
+    ).resolves.toEqual({
+      instrumentHasProposalIds: [1, 2],
+      proposalPks: [1, 2],
+      instrumentIds: [1],
+      submitted: false,
+    });
+
+    expect(spy).toHaveBeenCalledWith([1, 2]);
+    spy.mockRestore();
+  });
+
+  test('Assigning instruments without replacing anything keeps the FAP reviews', async () => {
+    const fapDataSource = (
+      instrumentMutations as unknown as { fapDataSource: unknown }
+    ).fapDataSource as {
+      deleteOrphanedFapReviews: (pks: number[]) => Promise<void>;
+    };
+
+    const spy = jest.spyOn(fapDataSource, 'deleteOrphanedFapReviews');
+
+    // NOTE: Instrument 3 is the one the proposals are already on, so nothing is
+    // removed and no review may be deleted.
+    await instrumentMutations.assignProposalsToInstruments(
+      dummyUserOfficerWithRole,
+      {
+        proposalPks: [1],
+        instrumentIds: [3],
+      }
+    );
+
+    expect(spy).not.toHaveBeenCalled();
+    spy.mockRestore();
+  });
   test('A logged in user officer can assign scientist/s to instrument', () => {
     return expect(
       instrumentMutations.assignScientistsToInstrument(
