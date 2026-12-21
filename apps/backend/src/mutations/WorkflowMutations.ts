@@ -149,7 +149,7 @@ export default class WorkflowMutations {
     try {
       await this.dataSource.setWorkflowStatusVisibleRoles(
         args.workflowStatusId,
-        args.roleIds
+        args.roles
       );
 
       const workflowStatus = await this.dataSource.getWorkflowStatus(

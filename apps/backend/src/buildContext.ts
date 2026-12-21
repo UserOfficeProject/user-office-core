@@ -20,6 +20,7 @@ import InviteMutations from './mutations/InviteMutations';
 import PredefinedMessageMutations from './mutations/PredefinedMessageMutations';
 import ProposalMutations from './mutations/ProposalMutations';
 import ProposalPdfTemplateMutations from './mutations/ProposalPdfTemplateMutations';
+import ProposalStatusQuestionnaireMutations from './mutations/ProposalStatusQuestionnaireMutations';
 import QuestionaryMutations from './mutations/QuestionaryMutations';
 import ReviewMutations from './mutations/ReviewMutations';
 import RoleMutations from './mutations/RoleMutations';
@@ -52,6 +53,7 @@ import InviteQueries from './queries/InviteQueries';
 import PredefinedMessageQueries from './queries/PredefinedMessageQueries';
 import ProposalPdfTemplateQueries from './queries/ProposalPdfTemplateQueries';
 import ProposalQueries from './queries/ProposalQueries';
+import ProposalStatusQuestionnaireQueries from './queries/ProposalStatusQuestionnaireQueries';
 import QuestionaryQueries from './queries/QuestionaryQueries';
 import ReviewQueries from './queries/ReviewQueries';
 import RoleTagsQuery from './queries/RoleTagsQuery';
@@ -88,6 +90,9 @@ const context: BasicResolverContext = {
       ExperimentSafetyPdfTemplateQueries
     ),
     proposal: container.resolve(ProposalQueries),
+    proposalStatusQuestionnaire: container.resolve(
+      ProposalStatusQuestionnaireQueries
+    ),
     questionary: container.resolve(QuestionaryQueries),
     review: container.resolve(ReviewQueries),
     sample: container.resolve(SampleQueries),
@@ -127,6 +132,9 @@ const context: BasicResolverContext = {
       ExperimentSafetyPdfTemplateMutations
     ),
     proposal: container.resolve(ProposalMutations),
+    proposalStatusQuestionnaire: container.resolve(
+      ProposalStatusQuestionnaireMutations
+    ),
     questionary: container.resolve(QuestionaryMutations),
     review: container.resolve(ReviewMutations),
     sample: container.resolve(SampleMutations),

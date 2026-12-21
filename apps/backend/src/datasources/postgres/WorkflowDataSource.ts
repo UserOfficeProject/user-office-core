@@ -6,6 +6,7 @@ import { StatusChangingEvent } from '../../models/StatusChangingEvent';
 import { Workflow } from '../../models/Workflow';
 import { WorkflowConnection } from '../../models/WorkflowConnections';
 import { WorkflowStatus } from '../../models/WorkflowStatus';
+import { WorkflowStatusVisibleRole } from '../../models/WorkflowStatusVisibleRole';
 import { CreateWorkflowConnectionInput } from '../../resolvers/mutations/settings/CreateWorkflowConnectionMutation';
 import { CreateWorkflowInput } from '../../resolvers/mutations/settings/CreateWorkflowMutation';
 import { UpdateWorkflowInput } from '../../resolvers/mutations/settings/UpdateWorkflowMutation';
@@ -243,6 +244,7 @@ export default class PostgresWorkflowDataSource implements WorkflowDataSource {
         const sourceVisibleRoles: {
           workflow_status_id: number;
           role_id: number;
+          template_id: number | null;
         }[] = await trx
           .select('*')
           .from('workflow_status_visible_roles')
@@ -255,6 +257,7 @@ export default class PostgresWorkflowDataSource implements WorkflowDataSource {
                 visibleRole.workflow_status_id
               ),
               role_id: visibleRole.role_id,
+              template_id: visibleRole.template_id,
             }))
           );
         }
@@ -480,22 +483,41 @@ export default class PostgresWorkflowDataSource implements WorkflowDataSource {
     return this.createWorkflowStatusObject(updatedStatus);
   }
 
-  async getWorkflowStatusVisibleRoleIds(
+  async getWorkflowStatusVisibleRoles(
     workflowStatusId: number
-  ): Promise<number[]> {
-    const records: { role_id: number }[] = await database
-      .select('role_id')
+  ): Promise<WorkflowStatusVisibleRole[]> {
+    const records: {
+      workflow_status_id: number;
+      role_id: number;
+      template_id: number | null;
+    }[] = await database
+      .select('*')
       .from('workflow_status_visible_roles')
       .where('workflow_status_id', workflowStatusId)
       .orderBy('role_id');
 
-    return records.map((record) => record.role_id);
+    return records.map(
+      (record) =>
+        new WorkflowStatusVisibleRole(
+          record.workflow_status_id,
+          record.role_id,
+          record.template_id
+        )
+    );
+  }
+
+  async getWorkflowStatusVisibleRoleIds(
+    workflowStatusId: number
+  ): Promise<number[]> {
+    return (await this.getWorkflowStatusVisibleRoles(workflowStatusId)).map(
+      (visibleRole) => visibleRole.roleId
+    );
   }
 
   async setWorkflowStatusVisibleRoles(
     workflowStatusId: number,
-    roleIds: number[]
-  ): Promise<number[]> {
+    roles: { roleId: number; templateId?: number | null }[]
+  ): Promise<WorkflowStatusVisibleRole[]> {
     const workflowStatus = await this.getWorkflowStatus(workflowStatusId);
 
     if (!workflowStatus) {
@@ -504,18 +526,20 @@ export default class PostgresWorkflowDataSource implements WorkflowDataSource {
       );
     }
 
-    const uniqueRoleIds = [...new Set(roleIds)];
+    // One row per role; the last entry for a role wins
+    const rolesById = new Map(roles.map((role) => [role.roleId, role]));
 
     await database.transaction(async (trx) => {
       await trx('workflow_status_visible_roles')
         .where('workflow_status_id', workflowStatusId)
         .delete();
 
-      if (uniqueRoleIds.length > 0) {
+      if (rolesById.size > 0) {
         await trx('workflow_status_visible_roles').insert(
-          uniqueRoleIds.map((roleId) => ({
+          [...rolesById.values()].map((role) => ({
             workflow_status_id: workflowStatusId,
-            role_id: roleId,
+            role_id: role.roleId,
+            template_id: role.templateId ?? null,
           }))
         );
       }
@@ -523,7 +547,7 @@ export default class PostgresWorkflowDataSource implements WorkflowDataSource {
 
     await this.updateWorkflowTimestamp(workflowStatus.workflowId);
 
-    return this.getWorkflowStatusVisibleRoleIds(workflowStatusId);
+    return this.getWorkflowStatusVisibleRoles(workflowStatusId);
   }
 
   async createWorkflowConnection({

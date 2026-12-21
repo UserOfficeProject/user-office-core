@@ -12,15 +12,28 @@ import { ResolverContext } from '../../../context';
 import { WorkflowStatus } from '../../types/WorkflowStatus';
 
 @InputType()
+export class WorkflowStatusVisibleRoleInput {
+  @Field(() => Int)
+  public roleId: number;
+
+  @Field(() => Int, {
+    nullable: true,
+    description:
+      'Status questionnaire template that this role answers for proposals in the status.',
+  })
+  public templateId?: number | null;
+}
+
+@InputType()
 export class SetWorkflowStatusVisibleRolesInput {
   @Field(() => Int)
   public workflowStatusId: number;
 
-  @Field(() => [Int], {
+  @Field(() => [WorkflowStatusVisibleRoleInput], {
     description:
       'Roles that can see every proposal in this workflow status (the User role still only sees its own). Other roles cannot see them. An empty list means the normal access rules apply.',
   })
-  public roleIds: number[];
+  public roles: WorkflowStatusVisibleRoleInput[];
 }
 
 @Resolver()

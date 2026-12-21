@@ -1,0 +1,131 @@
+import { GraphQLError } from 'graphql';
+import { inject, injectable } from 'tsyringe';
+
+import { ProposalAuthorization } from '../auth/ProposalAuthorization';
+import { ProposalStatusQuestionnaireAuthorization } from '../auth/ProposalStatusQuestionnaireAuthorization';
+import { Tokens } from '../config/Tokens';
+import { ProposalDataSource } from '../datasources/ProposalDataSource';
+import { ProposalStatusQuestionnaireDataSource } from '../datasources/ProposalStatusQuestionnaireDataSource';
+import { QuestionaryDataSource } from '../datasources/QuestionaryDataSource';
+import { WorkflowDataSource } from '../datasources/WorkflowDataSource';
+import { Authorized } from '../decorators';
+import { ProposalStatusQuestionnaire } from '../models/ProposalStatusQuestionnaire';
+import { Questionary } from '../models/Questionary';
+import { Roles } from '../models/Role';
+import { UserWithRole } from '../models/User';
+
+@injectable()
+export default class ProposalStatusQuestionnaireQueries {
+  constructor(
+    @inject(Tokens.ProposalStatusQuestionnaireDataSource)
+    public dataSource: ProposalStatusQuestionnaireDataSource,
+    @inject(Tokens.ProposalDataSource)
+    private proposalDataSource: ProposalDataSource,
+    @inject(Tokens.WorkflowDataSource)
+    private workflowDataSource: WorkflowDataSource,
+    @inject(Tokens.QuestionaryDataSource)
+    private questionaryDataSource: QuestionaryDataSource,
+    @inject(Tokens.ProposalAuthorization)
+    private proposalAuth: ProposalAuthorization,
+    @inject(ProposalStatusQuestionnaireAuthorization)
+    private statusQuestionnaireAuth: ProposalStatusQuestionnaireAuthorization
+  ) {}
+
+  @Authorized()
+  async getStatusQuestionnaire(
+    agent: UserWithRole | null,
+    id: number
+  ): Promise<ProposalStatusQuestionnaire | null> {
+    const questionnaire = await this.dataSource.getStatusQuestionnaire(id);
+
+    if (
+      !questionnaire ||
+      !(await this.statusQuestionnaireAuth.hasReadRights(agent, questionnaire))
+    ) {
+      return null;
+    }
+
+    return questionnaire;
+  }
+
+  /**
+   * Status questionnaires on a proposal that the agent can read: all of
+   * them for user officers, otherwise the ones of the agent's current role.
+   */
+  @Authorized()
+  async getStatusQuestionnairesForProposal(
+    agent: UserWithRole | null,
+    proposalPk: number
+  ): Promise<ProposalStatusQuestionnaire[]> {
+    if (!(await this.proposalAuth.hasReadRights(agent, proposalPk))) {
+      return [];
+    }
+
+    const isUserOfficer = agent?.currentRole?.shortCode === Roles.USER_OFFICER;
+
+    if (!isUserOfficer && !agent?.currentRole) {
+      return [];
+    }
+
+    return this.dataSource.getStatusQuestionnaires({
+      proposalPk,
+      roleId: isUserOfficer ? undefined : agent!.currentRole!.id,
+    });
+  }
+
+  /**
+   * The status questionnaire template the agent's current role answers for
+   * the proposal in its current workflow status, if any.
+   */
+  @Authorized()
+  async getStatusQuestionnaireTemplateId(
+    agent: UserWithRole | null,
+    proposalPk: number
+  ): Promise<number | null> {
+    const currentRole = agent?.currentRole;
+
+    if (!currentRole || currentRole.shortCode === Roles.USER_OFFICER) {
+      return null;
+    }
+
+    const proposal = await this.proposalDataSource.get(proposalPk);
+
+    if (
+      !proposal ||
+      !(await this.proposalAuth.hasReadRights(agent, proposal))
+    ) {
+      return null;
+    }
+
+    const visibleRoles =
+      await this.workflowDataSource.getWorkflowStatusVisibleRoles(
+        proposal.workflowStatusId
+      );
+
+    return (
+      visibleRoles.find((visibleRole) => visibleRole.roleId === currentRole.id)
+        ?.templateId ?? null
+    );
+  }
+
+  @Authorized()
+  async canEditStatusQuestionnaire(
+    agent: UserWithRole | null,
+    questionnaire: ProposalStatusQuestionnaire
+  ): Promise<boolean> {
+    return this.statusQuestionnaireAuth.hasWriteRights(agent, questionnaire);
+  }
+
+  async getQuestionary(questionaryId: number): Promise<Questionary> {
+    const questionary =
+      await this.questionaryDataSource.getQuestionary(questionaryId);
+
+    if (!questionary) {
+      throw new GraphQLError(
+        'Unexpected error. Status questionnaire must have a questionary, but not found'
+      );
+    }
+
+    return questionary;
+  }
+}

@@ -60,6 +60,9 @@ export const Tokens = {
     'ProposalInternalCommentsDataSource'
   ),
   WorkflowDataSource: Symbol('WorkflowDataSource'),
+  ProposalStatusQuestionnaireDataSource: Symbol(
+    'ProposalStatusQuestionnaireDataSource'
+  ),
   StatusDataSource: Symbol('StatusDataSource'),
   ExperimentDataSource: Symbol('ExperimentDataSource'),
   BasicUserDetailsLoader: Symbol('BasicUserDetailsLoader'),

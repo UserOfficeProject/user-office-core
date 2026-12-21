@@ -3,6 +3,7 @@ import { StatusChangingEvent } from '../../models/StatusChangingEvent';
 import { Workflow, WorkflowType } from '../../models/Workflow';
 import { WorkflowConnection } from '../../models/WorkflowConnections';
 import { WorkflowStatus } from '../../models/WorkflowStatus';
+import { WorkflowStatusVisibleRole } from '../../models/WorkflowStatusVisibleRole';
 import { AddStatusToWorkflowInput } from '../../resolvers/mutations/settings/AddStatusToWorkflowMutation';
 import { CreateWorkflowConnectionInput } from '../../resolvers/mutations/settings/CreateWorkflowConnectionMutation';
 import { CreateWorkflowInput } from '../../resolvers/mutations/settings/CreateWorkflowMutation';
@@ -151,11 +152,24 @@ export class WorkflowDataSourceMock implements WorkflowDataSource {
     return [];
   }
 
+  async getWorkflowStatusVisibleRoles(
+    workflowStatusId: number
+  ): Promise<WorkflowStatusVisibleRole[]> {
+    return [];
+  }
+
   async setWorkflowStatusVisibleRoles(
     workflowStatusId: number,
-    roleIds: number[]
-  ): Promise<number[]> {
-    return [...new Set(roleIds)];
+    roles: { roleId: number; templateId?: number | null }[]
+  ): Promise<WorkflowStatusVisibleRole[]> {
+    return roles.map(
+      (role) =>
+        new WorkflowStatusVisibleRole(
+          workflowStatusId,
+          role.roleId,
+          role.templateId ?? null
+        )
+    );
   }
 
   async deleteWorkflowConnection(

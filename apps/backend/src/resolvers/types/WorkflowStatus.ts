@@ -11,6 +11,7 @@ import {
 import { Status } from './Status';
 import { ResolverContext } from '../../context';
 import { WorkflowStatus as WorkflowStatusOrigin } from '../../models/WorkflowStatus';
+import { WorkflowStatusVisibleRole as WorkflowStatusVisibleRoleOrigin } from '../../models/WorkflowStatusVisibleRole';
 
 @ObjectType()
 export class WorkflowStatus implements Partial<WorkflowStatusOrigin> {
@@ -56,4 +57,32 @@ export class WorkflowStatusResolver {
       workflowStatus.workflowStatusId
     );
   }
+
+  @FieldResolver(() => [WorkflowStatusVisibleRole], {
+    description:
+      'Roles picked on this workflow status, with the questionnaire template each one answers.',
+  })
+  async visibleRoles(
+    @Root() workflowStatus: WorkflowStatus,
+    @Ctx() context: ResolverContext
+  ): Promise<WorkflowStatusVisibleRole[]> {
+    return context.queries.workflow.getWorkflowStatusVisibleRoles(
+      context.user,
+      workflowStatus.workflowStatusId
+    );
+  }
+}
+
+@ObjectType()
+export class WorkflowStatusVisibleRole
+  implements Partial<WorkflowStatusVisibleRoleOrigin>
+{
+  @Field(() => Int)
+  public workflowStatusId: number;
+
+  @Field(() => Int)
+  public roleId: number;
+
+  @Field(() => Int, { nullable: true })
+  public templateId: number | null;
 }
