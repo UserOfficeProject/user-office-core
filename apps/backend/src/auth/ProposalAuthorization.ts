@@ -423,8 +423,8 @@ export class ProposalAuthorization {
   }
 
   /**
-   * Post award answers can be edited by user officers at any time, and by
-   * proposal members once the proposal has been accepted.
+   * Post award answers can only be edited once the proposal's final status is
+   * ACCEPTED or RESERVED, by user officers or by proposal members.
    */
   async hasPostAwardWriteRights(
     agent: UserWithRole | null,
@@ -434,13 +434,18 @@ export class ProposalAuthorization {
       return false;
     }
 
+    const isPostAwardEditable =
+      proposal.finalStatus === ProposalEndStatus.ACCEPTED ||
+      proposal.finalStatus === ProposalEndStatus.RESERVED;
+
+    if (!isPostAwardEditable) {
+      return false;
+    }
+
     if (this.userAuth.isUserOfficer(agent)) {
       return true;
     }
 
-    return (
-      proposal.finalStatus === ProposalEndStatus.ACCEPTED &&
-      (await this.isMemberOfProposal(agent, proposal))
-    );
+    return this.isMemberOfProposal(agent, proposal);
   }
 }

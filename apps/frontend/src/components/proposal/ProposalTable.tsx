@@ -306,7 +306,8 @@ const ProposalTable = ({
             icon: () => <FestivalIcon data-cy="post-award-icon" />,
             tooltip: 'Post award information',
             hidden:
-              rowData.publicStatus !== ProposalPublicStatus.ACCEPTED ||
+              (rowData.publicStatus !== ProposalPublicStatus.ACCEPTED &&
+                rowData.publicStatus !== ProposalPublicStatus.RESERVED) ||
               !rowData.call?.postAwardTemplateId,
             onClick: (_event, rowData) =>
               setPostAwardProposalPk(
