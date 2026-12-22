@@ -1,15 +1,13 @@
+import AddIcon from '@mui/icons-material/Add';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
-import Checkbox from '@mui/material/Checkbox';
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import DialogTitle from '@mui/material/DialogTitle';
-import FormControlLabel from '@mui/material/FormControlLabel';
-import FormGroup from '@mui/material/FormGroup';
+import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
-import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import React, { useEffect, useState } from 'react';
 
@@ -20,6 +18,8 @@ import {
   WorkflowStatusVisibleRoleInput,
 } from 'generated/sdk';
 import { useTemplates } from 'hooks/template/useTemplates';
+
+import WorkflowStatusRoleCard from './WorkflowStatusRoleCard';
 
 export type VisibilityRole = {
   id: number;
@@ -37,13 +37,13 @@ type WorkflowStatusVisibilityDialogProps = {
   ) => void;
 };
 
-const NO_TEMPLATE = '';
-const MAX_NAME_LENGTH = 100;
+const isRole = (role: VisibilityRole, userRole: UserRole) =>
+  role.shortCode.toUpperCase() === userRole;
 
 /**
  * Lets a user officer pick which roles can see proposals while they are in
- * a workflow status, and optionally a status questionnaire each picked role
- * answers for the proposal. No roles picked means the normal rules apply.
+ * a workflow status, and optionally the review each picked role does for the
+ * proposal. No roles picked means the normal rules apply.
  */
 const WorkflowStatusVisibilityDialog = ({
   workflowStatus,
@@ -54,6 +54,7 @@ const WorkflowStatusVisibilityDialog = ({
   const [selectedRoles, setSelectedRoles] = useState<
     WorkflowStatusVisibleRoleInput[]
   >([]);
+  const [addRoleAnchor, setAddRoleAnchor] = useState<HTMLElement | null>(null);
   const { templates } = useTemplates({
     group: TemplateGroupId.STATUS_QUESTIONNAIRE,
     isArchived: false,
@@ -68,78 +69,41 @@ const WorkflowStatusVisibilityDialog = ({
           answerReaderRoleIds,
           questionnaireName,
         })
-      ) ??
-        workflowStatus?.visibleRoleIds?.map((roleId) => ({ roleId })) ??
-        []
+      ) ?? []
     );
   }, [workflowStatus]);
 
-  const selectedRoleIds = selectedRoles.map((role) => role.roleId);
-
-  // User officers always see every proposal, so they are not offered here.
+  // User officers always see every proposal, so they are not offered here
   const selectableRoles = roles.filter(
-    (role) => role.shortCode.toUpperCase() !== UserRole.USER_OFFICER
+    (role) => !isRole(role, UserRole.USER_OFFICER)
   );
-
+  const rolesToAdd = selectableRoles.filter(
+    (role) => !selectedRoles.some(({ roleId }) => roleId === role.id)
+  );
   // Applicants never read other roles' answers
-  const selectableReaderRoles = selectableRoles.filter(
-    (role) => role.shortCode.toUpperCase() !== UserRole.USER
+  const readerRoles = selectableRoles.filter(
+    (role) => !isRole(role, UserRole.USER)
   );
 
-  const toggleRole = (roleId: number) => {
-    setSelectedRoles((current) =>
-      current.some((role) => role.roleId === roleId)
-        ? current.filter((role) => role.roleId !== roleId)
-        : [...current, { roleId, templateId: null, answerReaderRoleIds: [] }]
-    );
+  const addRole = (roleId: number) => {
+    setSelectedRoles((current) => [
+      ...current,
+      { roleId, templateId: null, answerReaderRoleIds: [] },
+    ]);
+    setAddRoleAnchor(null);
   };
 
-  const setRoleAnswerReaders = (roleId: number, readerRoleIds: number[]) => {
+  const removeRole = (roleId: number) =>
     setSelectedRoles((current) =>
-      current.map((role) =>
-        role.roleId === roleId
-          ? { ...role, answerReaderRoleIds: readerRoleIds }
-          : role
-      )
+      current.filter((role) => role.roleId !== roleId)
     );
-  };
 
-  const roleTitle = (roleId: number) =>
-    roles.find((role) => role.id === roleId)?.title ?? `Role ${roleId}`;
-
-  const setRoleTemplate = (roleId: number, templateId: number | null) => {
+  const updateRole = (updatedRole: WorkflowStatusVisibleRoleInput) =>
     setSelectedRoles((current) =>
       current.map((role) =>
-        role.roleId === roleId ? { ...role, templateId } : role
+        role.roleId === updatedRole.roleId ? updatedRole : role
       )
     );
-  };
-
-  const setRoleQuestionnaireName = (
-    roleId: number,
-    questionnaireName: string
-  ) => {
-    setSelectedRoles((current) =>
-      current.map((role) =>
-        role.roleId === roleId ? { ...role, questionnaireName } : role
-      )
-    );
-  };
-
-  // Keep a template that has since been archived selectable, so saving the
-  // dialog does not silently drop it
-  const templateOptions = [...(templates ?? [])];
-  selectedRoles.forEach(({ templateId }) => {
-    if (
-      templateId &&
-      !templateOptions.some((template) => template.templateId === templateId)
-    ) {
-      templateOptions.push({
-        templateId,
-        name: `Template ${templateId} (archived)`,
-      } as (typeof templateOptions)[number]);
-    }
-  });
 
   return (
     <Dialog
@@ -150,182 +114,68 @@ const WorkflowStatusVisibilityDialog = ({
       data-cy="workflow-status-visibility-modal"
     >
       <DialogTitle>
-        Who can see proposals in &quot;{workflowStatus?.status.name}&quot;
+        Who can see and review proposals in &quot;{workflowStatus?.status.name}
+        &quot;
       </DialogTitle>
       <DialogContent>
-        <Typography variant="body2" color="textSecondary" gutterBottom>
-          Picked roles can see every proposal while it is in this status, even
-          proposals they are not assigned to. Roles that are not picked cannot
-          see them. The User role is the exception: applicants still only see
-          their own proposals. User officers can always see every proposal.
-        </Typography>
-        <Typography variant="body2" color="textSecondary" gutterBottom>
-          You can also give a picked role a questionnaire to answer for the
-          proposal while it is in this status. Everyone with that role shares
-          one answer per proposal. Questionnaires are made under Templates,
-          Status questionnaires. Name the review, for example &quot;Bio
-          review&quot;, so people can tell the reviews apart.
-        </Typography>
-        <Typography variant="body2" color="textSecondary" gutterBottom>
-          User officers can read every answer. Pick other roles under
-          &quot;Answers readable by&quot; to let them read a role&apos;s answers
-          once they are submitted; they also need to be able to see the
-          proposal.
-        </Typography>
-        {selectedRoleIds.length === 0 && (
-          <Alert severity="info" sx={{ my: 1 }}>
-            No roles picked: the normal access rules apply in this status.
-          </Alert>
-        )}
-        <FormGroup>
-          {selectableRoles.map((role) => {
-            const selected = selectedRoles.find(
-              (selectedRole) => selectedRole.roleId === role.id
-            );
+        <Stack spacing={2}>
+          {selectedRoles.length === 0 ? (
+            <Alert severity="info">
+              No roles added: the normal access rules apply in this status.
+            </Alert>
+          ) : (
+            <Typography variant="body2" color="textSecondary">
+              Only these roles see proposals in this status. User officers
+              always see everything.
+            </Typography>
+          )}
+          {selectedRoles.map((selectedRole) => {
+            const role = roles.find(({ id }) => id === selectedRole.roleId);
 
             return (
-              <Stack key={role.id} sx={{ pb: selected?.templateId ? 1 : 0 }}>
-                <Stack
-                  direction="row"
-                  spacing={2}
-                  sx={{
-                    minHeight: 56,
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                  }}
-                >
-                  <FormControlLabel
-                    control={
-                      <Checkbox
-                        checked={!!selected}
-                        onChange={() => toggleRole(role.id)}
-                        data-cy={`visible-role-${role.shortCode}-${role.id}`}
-                      />
-                    }
-                    label={role.title}
-                  />
-                  {selected && (
-                    <TextField
-                      select
-                      size="small"
-                      label="Questionnaire"
-                      sx={{ minWidth: 240 }}
-                      slotProps={{
-                        select: { displayEmpty: true },
-                        inputLabel: { shrink: true },
-                      }}
-                      value={selected.templateId ?? NO_TEMPLATE}
-                      onChange={(event) =>
-                        setRoleTemplate(
-                          role.id,
-                          event.target.value === NO_TEMPLATE
-                            ? null
-                            : Number(event.target.value)
-                        )
-                      }
-                      data-cy={`status-questionnaire-${role.shortCode}-${role.id}`}
-                    >
-                      <MenuItem value={NO_TEMPLATE}>
-                        <em>None</em>
-                      </MenuItem>
-                      {templateOptions.map((template) => (
-                        <MenuItem
-                          key={template.templateId}
-                          value={template.templateId}
-                        >
-                          {template.name}
-                        </MenuItem>
-                      ))}
-                    </TextField>
-                  )}
-                </Stack>
-                {selected?.templateId && (
-                  <TextField
-                    size="small"
-                    label="Review name"
-                    placeholder={`${role.title} · ${workflowStatus?.status.name}`}
-                    sx={{ ml: 4, mb: 2 }}
-                    slotProps={{
-                      htmlInput: { maxLength: MAX_NAME_LENGTH },
-                      inputLabel: { shrink: true },
-                    }}
-                    value={selected.questionnaireName ?? ''}
-                    onChange={(event) =>
-                      setRoleQuestionnaireName(role.id, event.target.value)
-                    }
-                    data-cy={`status-questionnaire-name-${role.shortCode}-${role.id}`}
-                  />
+              <WorkflowStatusRoleCard
+                key={selectedRole.roleId}
+                role={selectedRole}
+                title={role?.title ?? `Role ${selectedRole.roleId}`}
+                onlySeesOwnProposals={!!role && isRole(role, UserRole.USER)}
+                statusName={workflowStatus?.status.name ?? ''}
+                templates={templates ?? []}
+                readerRoles={readerRoles.filter(
+                  ({ id }) => id !== selectedRole.roleId
                 )}
-                {selected?.templateId && (
-                  <TextField
-                    select
-                    size="small"
-                    label="Answers readable by"
-                    sx={{ ml: 4 }}
-                    slotProps={{
-                      select: {
-                        multiple: true,
-                        displayEmpty: true,
-                        renderValue: (value) => {
-                          const readerRoleIds = value as number[];
-
-                          return readerRoleIds.length === 0 ? (
-                            <em>User officers only</em>
-                          ) : (
-                            readerRoleIds.map(roleTitle).join(', ')
-                          );
-                        },
-                      },
-                      inputLabel: { shrink: true },
-                    }}
-                    value={(selected.answerReaderRoleIds ?? []).filter((id) =>
-                      selectableReaderRoles.some((role) => role.id === id)
-                    )}
-                    onChange={(event) => {
-                      const value = event.target.value as unknown as
-                        | number[]
-                        | string;
-                      setRoleAnswerReaders(
-                        role.id,
-                        typeof value === 'string'
-                          ? value.split(',').map(Number)
-                          : value
-                      );
-                    }}
-                    data-cy={`status-questionnaire-readers-${role.shortCode}-${role.id}`}
-                  >
-                    {selectableReaderRoles
-                      .filter((readerRole) => readerRole.id !== role.id)
-                      .map((readerRole) => (
-                        <MenuItem key={readerRole.id} value={readerRole.id}>
-                          <Checkbox
-                            size="small"
-                            checked={
-                              selected.answerReaderRoleIds?.includes(
-                                readerRole.id
-                              ) ?? false
-                            }
-                          />
-                          {readerRole.title}
-                        </MenuItem>
-                      ))}
-                  </TextField>
-                )}
-              </Stack>
+                onChange={updateRole}
+                onRemove={() => removeRole(selectedRole.roleId)}
+              />
             );
           })}
-        </FormGroup>
+          <Button
+            variant="outlined"
+            startIcon={<AddIcon />}
+            sx={{ alignSelf: 'flex-start' }}
+            disabled={rolesToAdd.length === 0}
+            onClick={(event) => setAddRoleAnchor(event.currentTarget)}
+            data-cy="add-visible-role"
+          >
+            Add role
+          </Button>
+        </Stack>
+        <Menu
+          anchorEl={addRoleAnchor}
+          open={!!addRoleAnchor}
+          onClose={() => setAddRoleAnchor(null)}
+        >
+          {rolesToAdd.map((role) => (
+            <MenuItem
+              key={role.id}
+              onClick={() => addRole(role.id)}
+              data-cy={`add-visible-role-${role.shortCode}-${role.id}`}
+            >
+              {role.title}
+            </MenuItem>
+          ))}
+        </Menu>
       </DialogContent>
       <DialogActions>
-        {selectedRoleIds.length > 0 && (
-          <Button
-            variant="text"
-            onClick={() => setSelectedRoles([])}
-            data-cy="clear-visible-roles"
-          >
-            Clear (visible to all)
-          </Button>
-        )}
         <Button variant="text" onClick={onClose}>
           Cancel
         </Button>
