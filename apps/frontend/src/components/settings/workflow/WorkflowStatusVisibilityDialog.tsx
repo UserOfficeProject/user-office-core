@@ -79,6 +79,11 @@ const WorkflowStatusVisibilityDialog = ({
     (role) => role.shortCode.toUpperCase() !== UserRole.USER_OFFICER
   );
 
+  // Applicants never read other roles' answers
+  const selectableReaderRoles = selectableRoles.filter(
+    (role) => role.shortCode.toUpperCase() !== UserRole.USER
+  );
+
   const toggleRole = (roleId: number) => {
     setSelectedRoles((current) =>
       current.some((role) => role.roleId === roleId)
@@ -242,7 +247,9 @@ const WorkflowStatusVisibilityDialog = ({
                       },
                       inputLabel: { shrink: true },
                     }}
-                    value={selected.answerReaderRoleIds ?? []}
+                    value={(selected.answerReaderRoleIds ?? []).filter((id) =>
+                      selectableReaderRoles.some((role) => role.id === id)
+                    )}
                     onChange={(event) => {
                       const value = event.target.value as unknown as
                         | number[]
@@ -256,7 +263,7 @@ const WorkflowStatusVisibilityDialog = ({
                     }}
                     data-cy={`status-questionnaire-readers-${role.shortCode}-${role.id}`}
                   >
-                    {selectableRoles
+                    {selectableReaderRoles
                       .filter((readerRole) => readerRole.id !== role.id)
                       .map((readerRole) => (
                         <MenuItem key={readerRole.id} value={readerRole.id}>

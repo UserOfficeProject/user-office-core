@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import { container } from 'tsyringe';
 
 import ProposalStatusQuestionnaireMutations from './ProposalStatusQuestionnaireMutations';
+import { ProposalAuthorization } from '../auth/ProposalAuthorization';
 import { ProposalStatusQuestionnaireAuthorization } from '../auth/ProposalStatusQuestionnaireAuthorization';
 import { Tokens } from '../config/Tokens';
 import { ProposalDataSourceMock } from '../datasources/mockups/ProposalDataSource';
@@ -11,6 +12,7 @@ import {
   dummyInstrumentScientist,
   dummyUserNotOnProposalWithRole,
   dummyUserOfficerWithRole,
+  dummyUserWithRole,
 } from '../datasources/mockups/UserDataSource';
 import { WorkflowDataSource } from '../datasources/WorkflowDataSource';
 import { isRejection } from '../models/Rejection';
@@ -21,6 +23,9 @@ const mutations = container.resolve(ProposalStatusQuestionnaireMutations);
 const queries = container.resolve(ProposalStatusQuestionnaireQueries);
 const statusQuestionnaireAuth = container.resolve(
   ProposalStatusQuestionnaireAuthorization
+);
+const proposalAuth = container.resolve<ProposalAuthorization>(
+  Tokens.ProposalAuthorization
 );
 
 // An instrument scientist who is not assigned to the proposal; the status
@@ -194,6 +199,27 @@ describe('Reading the answers of another role', () => {
 
     expect(
       await queries.getStatusQuestionnairesForProposal(fapReviewer, 1)
+    ).toEqual([]);
+  });
+
+  test('An applicant can not read the answers, even if picked as reader', async () => {
+    // The mock users share role ids, so give this one its own
+    const userRoleId = 97;
+    const applicant = {
+      ...dummyUserWithRole,
+      currentRole: { ...dummyUserWithRole.currentRole!, id: userRoleId },
+    };
+    mockVisibleRoles([
+      { roleId, templateId: 1, answerReaderRoleIds: [userRoleId] },
+      { roleId: userRoleId, templateId: null },
+    ]);
+    const started = await startAs(instrumentScientist);
+    await mutations.submitStatusQuestionnaire(instrumentScientist, started.id);
+
+    // They can read the proposal itself, just not the answers
+    expect(await proposalAuth.hasReadRights(applicant, 1)).toBe(true);
+    expect(
+      await queries.getStatusQuestionnairesForProposal(applicant, 1)
     ).toEqual([]);
   });
 

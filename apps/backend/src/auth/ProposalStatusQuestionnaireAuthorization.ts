@@ -6,6 +6,7 @@ import { Tokens } from '../config/Tokens';
 import { ProposalDataSource } from '../datasources/ProposalDataSource';
 import { WorkflowDataSource } from '../datasources/WorkflowDataSource';
 import { ProposalStatusQuestionnaire } from '../models/ProposalStatusQuestionnaire';
+import { Roles } from '../models/Role';
 import { UserWithRole } from '../models/User';
 
 /**
@@ -14,7 +15,7 @@ import { UserWithRole } from '../models/User';
  * - User officers can read and edit every status questionnaire.
  * - The role the questionnaire belongs to can read and answer it.
  * - Roles picked as answer readers for that role on the workflow status can
- *   read it once it is submitted.
+ *   read it once it is submitted. The User role can not be a reader.
  * - Anyone but a user officer must also be able to read the proposal.
  * - Editing is only possible before it is submitted and while the proposal
  *   is still in the workflow status the questionnaire belongs to.
@@ -44,7 +45,12 @@ export class ProposalStatusQuestionnaireAuthorization {
   ) {
     const currentRoleId = agent.currentRole?.id;
 
-    if (!currentRoleId || !questionnaire.submitted) {
+    // Applicants never read other roles' answers, even if the role was picked
+    if (
+      !currentRoleId ||
+      !questionnaire.submitted ||
+      agent.currentRole?.shortCode === Roles.USER
+    ) {
       return false;
     }
 
