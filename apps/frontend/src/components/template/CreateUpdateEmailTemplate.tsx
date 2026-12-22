@@ -231,6 +231,16 @@ const CreateUpdateEmailTemplate = ({
                   data-cy="update-comment"
                   disabled={isExecutingCall || values.useTemplateFile}
                 />
+                <Button
+                  type="submit"
+                  sx={{ marginTop: 2 }}
+                  fullWidth
+                  data-cy="submit"
+                  disabled={!isValid || isExecutingCall}
+                >
+                  {isExecutingCall && <UOLoader size={14} />}
+                  {emailTemplate ? 'Update' : 'Create'}
+                </Button>
               </Box>
 
               <EmailTemplatePreview
@@ -285,17 +295,6 @@ const CreateUpdateEmailTemplate = ({
                 )}
               </Box>
             </SimpleTabs>
-
-            <Button
-              type="submit"
-              sx={{ marginTop: 2 }}
-              fullWidth
-              data-cy="submit"
-              disabled={!isValid || isExecutingCall}
-            >
-              {isExecutingCall && <UOLoader size={14} />}
-              {emailTemplate ? 'Update' : 'Create'}
-            </Button>
           </Form>
         );
       }}
