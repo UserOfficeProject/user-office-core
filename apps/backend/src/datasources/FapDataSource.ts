@@ -115,7 +115,8 @@ export interface FapDataSource {
   assignReviewersToFap(args: AssignReviewersToFapArgs): Promise<Fap>;
   removeMemberFromFap(args: UpdateMemberFapArgs): Promise<Fap>;
   assignProposalsToFaps(
-    args: AssignProposalsToFapsInput[]
+    args: AssignProposalsToFapsInput[],
+    onlyRequestedInstruments?: boolean
   ): Promise<ProposalPks>;
   removeMemberFromFapProposal(
     proposalPk: number,
@@ -129,6 +130,7 @@ export interface FapDataSource {
     proposalPk: number,
     instrumentIds: number[]
   ): Promise<FapProposal[]>;
+  deleteOrphanedFapReviews(proposalPks: number[]): Promise<void>;
   assignMembersToFapProposals(
     assignments: { proposalPk: number; memberId: number }[],
     fapId: number
