@@ -13,6 +13,7 @@ import { ProposalStatusQuestionnaire } from '../models/ProposalStatusQuestionnai
 import { Questionary } from '../models/Questionary';
 import { Roles } from '../models/Role';
 import { UserWithRole } from '../models/User';
+import { WorkflowStatusVisibleRole } from '../models/WorkflowStatusVisibleRole';
 
 @injectable()
 export default class ProposalStatusQuestionnaireQueries {
@@ -80,14 +81,15 @@ export default class ProposalStatusQuestionnaireQueries {
   }
 
   /**
-   * The status questionnaire template the agent's current role answers for
-   * the proposal in its current workflow status, if any.
+   * The settings of the status questionnaire (template and name) the agent's
+   * current role answers for the proposal in its current workflow status, if
+   * any.
    */
   @Authorized()
-  async getStatusQuestionnaireTemplateId(
+  async getStatusQuestionnaireToAnswer(
     agent: UserWithRole | null,
     proposalPk: number
-  ): Promise<number | null> {
+  ): Promise<WorkflowStatusVisibleRole | null> {
     const currentRole = agent?.currentRole;
 
     if (!currentRole || currentRole.shortCode === Roles.USER_OFFICER) {
@@ -109,8 +111,27 @@ export default class ProposalStatusQuestionnaireQueries {
       );
 
     return (
-      visibleRoles.find((visibleRole) => visibleRole.roleId === currentRole.id)
-        ?.templateId ?? null
+      visibleRoles.find(
+        ({ roleId, templateId }) => roleId === currentRole.id && !!templateId
+      ) ?? null
+    );
+  }
+
+  /**
+   * The name is read from the workflow status, so renaming a review there also
+   * renames the ones already answered.
+   */
+  async getStatusQuestionnaireName(
+    questionnaire: ProposalStatusQuestionnaire
+  ): Promise<string | null> {
+    const visibleRoles =
+      await this.workflowDataSource.getWorkflowStatusVisibleRoles(
+        questionnaire.workflowStatusId
+      );
+
+    return (
+      visibleRoles.find(({ roleId }) => roleId === questionnaire.roleId)
+        ?.questionnaireName ?? null
     );
   }
 

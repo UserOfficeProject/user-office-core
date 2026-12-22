@@ -3,6 +3,7 @@ fragment proposalStatusQuestionnaire on ProposalStatusQuestionnaire {
   proposalPk
   workflowStatusId
   roleId
+  name
   roleTitle
   statusName
   questionaryId

@@ -35,6 +35,9 @@ function StatusQuestionnaireReview({
   const isSubmitted = statusQuestionnaire.submitted;
 
   const additionalDetails: TableRowData[] = [
+    ...(statusQuestionnaire.name
+      ? [{ label: 'Review', value: statusQuestionnaire.name }]
+      : []),
     { label: 'Answered by', value: statusQuestionnaire.roleTitle ?? '' },
     { label: 'Status', value: statusQuestionnaire.statusName ?? '' },
     { label: 'State', value: isSubmitted ? 'Submitted' : 'Draft' },

@@ -91,4 +91,11 @@ export class WorkflowStatusVisibleRole
       'Other roles that can read the submitted answers to the status questionnaire of this role. User officers can always read them.',
   })
   public answerReaderRoleIds: number[];
+
+  @Field(() => String, {
+    nullable: true,
+    description:
+      'Name of the review this role does in the status, e.g. "Bio review".',
+  })
+  public questionnaireName: string | null;
 }

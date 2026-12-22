@@ -56,6 +56,19 @@ export class ProposalStatusQuestionnaireResolver {
     );
   }
 
+  @FieldResolver(() => String, {
+    nullable: true,
+    description: 'Name of the review, set on the workflow status.',
+  })
+  async name(
+    @Root() questionnaire: ProposalStatusQuestionnaire,
+    @Ctx() context: ResolverContext
+  ): Promise<string | null> {
+    return context.queries.proposalStatusQuestionnaire.getStatusQuestionnaireName(
+      questionnaire
+    );
+  }
+
   @FieldResolver(() => String, { nullable: true })
   async roleTitle(
     @Root() questionnaire: ProposalStatusQuestionnaire,

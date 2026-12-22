@@ -51,6 +51,7 @@ export interface WorkflowDataSource {
       roleId: number;
       templateId?: number | null;
       answerReaderRoleIds?: number[] | null;
+      questionnaireName?: string | null;
     }[]
   ): Promise<WorkflowStatusVisibleRole[]>;
 

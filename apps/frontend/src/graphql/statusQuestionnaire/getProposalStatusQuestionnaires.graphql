@@ -3,6 +3,7 @@ query getProposalStatusQuestionnaires($primaryKey: Int!) {
     primaryKey
     workflowStatusId
     statusQuestionnaireTemplateId
+    statusQuestionnaireName
     statusQuestionnaires {
       ...proposalStatusQuestionnaire
     }

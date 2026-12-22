@@ -164,6 +164,7 @@ export class WorkflowDataSourceMock implements WorkflowDataSource {
       roleId: number;
       templateId?: number | null;
       answerReaderRoleIds?: number[] | null;
+      questionnaireName?: string | null;
     }[]
   ): Promise<WorkflowStatusVisibleRole[]> {
     return roles.map(
@@ -172,7 +173,8 @@ export class WorkflowDataSourceMock implements WorkflowDataSource {
           workflowStatusId,
           role.roleId,
           role.templateId ?? null,
-          role.answerReaderRoleIds ?? []
+          role.answerReaderRoleIds ?? [],
+          role.questionnaireName ?? null
         )
     );
   }

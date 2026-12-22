@@ -44,12 +44,11 @@ export default function StatusQuestionnaireContainer({
     customEventHandlers,
   ]);
 
-  const title = [
-    state.statusQuestionnaire.roleTitle,
-    state.statusQuestionnaire.statusName,
-  ]
-    .filter(Boolean)
-    .join(' · ');
+  const title =
+    state.statusQuestionnaire.name ||
+    [state.statusQuestionnaire.roleTitle, state.statusQuestionnaire.statusName]
+      .filter(Boolean)
+      .join(' · ');
 
   return (
     <QuestionaryContext value={{ state, dispatch }}>

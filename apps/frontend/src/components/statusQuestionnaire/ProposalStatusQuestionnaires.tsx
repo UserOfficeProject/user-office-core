@@ -38,6 +38,7 @@ const ProposalStatusQuestionnaires = ({
   });
   const [loading, setLoading] = useState(true);
   const [templateId, setTemplateId] = useState<number | null>(null);
+  const [nameToAnswer, setNameToAnswer] = useState<string | null>(null);
   const [questionnaires, setQuestionnaires] = useState<
     ProposalStatusQuestionnaireFragment[]
   >([]);
@@ -50,6 +51,7 @@ const ProposalStatusQuestionnaires = ({
       primaryKey: proposalPk,
     });
     setTemplateId(proposal?.statusQuestionnaireTemplateId ?? null);
+    setNameToAnswer(proposal?.statusQuestionnaireName ?? null);
     setQuestionnaires(proposal?.statusQuestionnaires ?? []);
     // The list can also hold other roles' answers your role may read
     setAnsweredInCurrentStatus(
@@ -107,8 +109,9 @@ const ProposalStatusQuestionnaires = ({
             </Button>
           }
         >
-          Your role has a questionnaire to answer for this proposal in its
-          current status.
+          {nameToAnswer
+            ? `Your role has a review to do for this proposal in its current status: ${nameToAnswer}.`
+            : 'Your role has a questionnaire to answer for this proposal in its current status.'}
         </Alert>
       )}
       {editing && (
@@ -133,9 +136,16 @@ const ProposalStatusQuestionnaires = ({
                   spacing={2}
                   sx={{ alignItems: 'center' }}
                 >
-                  <Typography>
-                    {q.roleTitle} · {q.statusName}
-                  </Typography>
+                  <Box>
+                    <Typography>
+                      {q.name || `${q.roleTitle} · ${q.statusName}`}
+                    </Typography>
+                    {q.name && (
+                      <Typography variant="body2" color="textSecondary">
+                        {q.roleTitle} · {q.statusName}
+                      </Typography>
+                    )}
+                  </Box>
                   <Chip
                     size="small"
                     color={q.submitted ? 'success' : 'default'}

@@ -246,6 +246,7 @@ export default class PostgresWorkflowDataSource implements WorkflowDataSource {
           role_id: number;
           template_id: number | null;
           answer_reader_role_ids: number[];
+          questionnaire_name: string | null;
         }[] = await trx
           .select('*')
           .from('workflow_status_visible_roles')
@@ -260,6 +261,7 @@ export default class PostgresWorkflowDataSource implements WorkflowDataSource {
               role_id: visibleRole.role_id,
               template_id: visibleRole.template_id,
               answer_reader_role_ids: visibleRole.answer_reader_role_ids,
+              questionnaire_name: visibleRole.questionnaire_name,
             }))
           );
         }
@@ -493,6 +495,7 @@ export default class PostgresWorkflowDataSource implements WorkflowDataSource {
       role_id: number;
       template_id: number | null;
       answer_reader_role_ids: number[] | null;
+      questionnaire_name: string | null;
     }[] = await database
       .select('*')
       .from('workflow_status_visible_roles')
@@ -505,7 +508,8 @@ export default class PostgresWorkflowDataSource implements WorkflowDataSource {
           record.workflow_status_id,
           record.role_id,
           record.template_id,
-          record.answer_reader_role_ids ?? []
+          record.answer_reader_role_ids ?? [],
+          record.questionnaire_name
         )
     );
   }
@@ -524,6 +528,7 @@ export default class PostgresWorkflowDataSource implements WorkflowDataSource {
       roleId: number;
       templateId?: number | null;
       answerReaderRoleIds?: number[] | null;
+      questionnaireName?: string | null;
     }[]
   ): Promise<WorkflowStatusVisibleRole[]> {
     const workflowStatus = await this.getWorkflowStatus(workflowStatusId);
@@ -552,6 +557,7 @@ export default class PostgresWorkflowDataSource implements WorkflowDataSource {
             answer_reader_role_ids: [
               ...new Set(role.answerReaderRoleIds ?? []),
             ].filter((readerRoleId) => readerRoleId !== role.roleId),
+            questionnaire_name: role.questionnaireName?.trim() || null,
           }))
         );
       }

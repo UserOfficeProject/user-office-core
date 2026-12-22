@@ -38,6 +38,7 @@ type WorkflowStatusVisibilityDialogProps = {
 };
 
 const NO_TEMPLATE = '';
+const MAX_NAME_LENGTH = 100;
 
 /**
  * Lets a user officer pick which roles can see proposals while they are in
@@ -61,10 +62,11 @@ const WorkflowStatusVisibilityDialog = ({
   useEffect(() => {
     setSelectedRoles(
       workflowStatus?.visibleRoles?.map(
-        ({ roleId, templateId, answerReaderRoleIds }) => ({
+        ({ roleId, templateId, answerReaderRoleIds, questionnaireName }) => ({
           roleId,
           templateId,
           answerReaderRoleIds,
+          questionnaireName,
         })
       ) ??
         workflowStatus?.visibleRoleIds?.map((roleId) => ({ roleId })) ??
@@ -113,6 +115,17 @@ const WorkflowStatusVisibilityDialog = ({
     );
   };
 
+  const setRoleQuestionnaireName = (
+    roleId: number,
+    questionnaireName: string
+  ) => {
+    setSelectedRoles((current) =>
+      current.map((role) =>
+        role.roleId === roleId ? { ...role, questionnaireName } : role
+      )
+    );
+  };
+
   // Keep a template that has since been archived selectable, so saving the
   // dialog does not silently drop it
   const templateOptions = [...(templates ?? [])];
@@ -150,7 +163,8 @@ const WorkflowStatusVisibilityDialog = ({
           You can also give a picked role a questionnaire to answer for the
           proposal while it is in this status. Everyone with that role shares
           one answer per proposal. Questionnaires are made under Templates,
-          Status questionnaires.
+          Status questionnaires. Name the review, for example &quot;Bio
+          review&quot;, so people can tell the reviews apart.
         </Typography>
         <Typography variant="body2" color="textSecondary" gutterBottom>
           User officers can read every answer. Pick other roles under
@@ -225,6 +239,23 @@ const WorkflowStatusVisibilityDialog = ({
                     </TextField>
                   )}
                 </Stack>
+                {selected?.templateId && (
+                  <TextField
+                    size="small"
+                    label="Review name"
+                    placeholder={`${role.title} · ${workflowStatus?.status.name}`}
+                    sx={{ ml: 4, mb: 2 }}
+                    slotProps={{
+                      htmlInput: { maxLength: MAX_NAME_LENGTH },
+                      inputLabel: { shrink: true },
+                    }}
+                    value={selected.questionnaireName ?? ''}
+                    onChange={(event) =>
+                      setRoleQuestionnaireName(role.id, event.target.value)
+                    }
+                    data-cy={`status-questionnaire-name-${role.shortCode}-${role.id}`}
+                  />
+                )}
                 {selected?.templateId && (
                   <TextField
                     select

@@ -117,6 +117,7 @@ export function createTechnicalReviewStub(
       fileId: null,
       dataAccessUsers: [],
       statusQuestionnaireTemplateId: null,
+      statusQuestionnaireName: null,
       statusQuestionnaires: [],
     },
   };

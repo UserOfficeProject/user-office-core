@@ -130,14 +130,16 @@ const WorkflowEditor = ({ entityType }: { entityType: WorkflowType }) => {
                   .filter((role) =>
                     workflowStatus.visibleRoleIds?.includes(role.id)
                   )
-                  .map((role) =>
-                    workflowStatus.visibleRoles?.some(
+                  .map((role) => {
+                    const answeringRole = workflowStatus.visibleRoles?.find(
                       (visibleRole) =>
                         visibleRole.roleId === role.id && visibleRole.templateId
-                    )
-                      ? `${role.title} (questionnaire)`
-                      : role.title
-                  ),
+                    );
+
+                    return answeringRole
+                      ? `${role.title} (${answeringRole.questionnaireName || 'questionnaire'})`
+                      : role.title;
+                  }),
                 onEditVisibility: () =>
                   setVisibilityWorkflowStatusId(
                     workflowStatus.workflowStatusId

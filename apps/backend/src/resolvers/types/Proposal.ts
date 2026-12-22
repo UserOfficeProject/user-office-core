@@ -143,10 +143,31 @@ export class ProposalResolver {
     @Root() proposal: Proposal,
     @Ctx() context: ResolverContext
   ): Promise<number | null> {
-    return context.queries.proposalStatusQuestionnaire.getStatusQuestionnaireTemplateId(
-      context.user,
-      proposal.primaryKey
-    );
+    const toAnswer =
+      await context.queries.proposalStatusQuestionnaire.getStatusQuestionnaireToAnswer(
+        context.user,
+        proposal.primaryKey
+      );
+
+    return toAnswer?.templateId ?? null;
+  }
+
+  @FieldResolver(() => String, {
+    nullable: true,
+    description:
+      'Name of the review your current role does in the current status, if any.',
+  })
+  async statusQuestionnaireName(
+    @Root() proposal: Proposal,
+    @Ctx() context: ResolverContext
+  ): Promise<string | null> {
+    const toAnswer =
+      await context.queries.proposalStatusQuestionnaire.getStatusQuestionnaireToAnswer(
+        context.user,
+        proposal.primaryKey
+      );
+
+    return toAnswer?.questionnaireName ?? null;
   }
 
   @FieldResolver(() => [BasicUserDetails])

@@ -49,6 +49,7 @@ const mockVisibleRoles = (
     roleId: number;
     templateId: number | null;
     answerReaderRoleIds?: number[];
+    questionnaireName?: string;
   }[]
 ) => {
   const workflowDataSource = container.resolve<WorkflowDataSource>(
@@ -63,7 +64,8 @@ const mockVisibleRoles = (
             1,
             r.roleId,
             r.templateId,
-            r.answerReaderRoleIds ?? []
+            r.answerReaderRoleIds ?? [],
+            r.questionnaireName ?? null
           )
       )
     );
@@ -155,6 +157,37 @@ const startAs = async (agent: typeof instrumentScientist) => {
 
   return started;
 };
+
+describe('Naming the review', () => {
+  test('The name set on the status is shown before and after it is started', async () => {
+    mockVisibleRoles([
+      { roleId, templateId: 1, questionnaireName: 'Bio review' },
+      {
+        roleId: fapReviewerRoleId,
+        templateId: 1,
+        questionnaireName: 'Radioactive review',
+      },
+    ]);
+
+    const toAnswer = await queries.getStatusQuestionnaireToAnswer(
+      instrumentScientist,
+      1
+    );
+    expect(toAnswer?.questionnaireName).toBe('Bio review');
+
+    const started = await startAs(instrumentScientist);
+    expect(await queries.getStatusQuestionnaireName(started)).toBe(
+      'Bio review'
+    );
+  });
+
+  test('A review without a name has none', async () => {
+    mockVisibleRoles([{ roleId, templateId: 1 }]);
+    const started = await startAs(instrumentScientist);
+
+    expect(await queries.getStatusQuestionnaireName(started)).toBeNull();
+  });
+});
 
 describe('Reading the answers of another role', () => {
   test('A role picked as reader sees submitted answers only', async () => {
