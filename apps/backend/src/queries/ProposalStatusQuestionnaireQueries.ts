@@ -7,9 +7,14 @@ import { Tokens } from '../config/Tokens';
 import { ProposalDataSource } from '../datasources/ProposalDataSource';
 import { ProposalStatusQuestionnaireDataSource } from '../datasources/ProposalStatusQuestionnaireDataSource';
 import { QuestionaryDataSource } from '../datasources/QuestionaryDataSource';
+import { UserDataSource } from '../datasources/UserDataSource';
 import { WorkflowDataSource } from '../datasources/WorkflowDataSource';
 import { Authorized } from '../decorators';
 import { ProposalStatusQuestionnaire } from '../models/ProposalStatusQuestionnaire';
+import {
+  ProposalStatusReview,
+  StatusReviewState,
+} from '../models/ProposalStatusReview';
 import { Questionary } from '../models/Questionary';
 import { Roles } from '../models/Role';
 import { UserWithRole } from '../models/User';
@@ -26,6 +31,8 @@ export default class ProposalStatusQuestionnaireQueries {
     private workflowDataSource: WorkflowDataSource,
     @inject(Tokens.QuestionaryDataSource)
     private questionaryDataSource: QuestionaryDataSource,
+    @inject(Tokens.UserDataSource)
+    private userDataSource: UserDataSource,
     @inject(Tokens.ProposalAuthorization)
     private proposalAuth: ProposalAuthorization,
     @inject(ProposalStatusQuestionnaireAuthorization)
@@ -78,6 +85,95 @@ export default class ProposalStatusQuestionnaireQueries {
     );
 
     return questionnaires.filter((_, index) => readable[index]);
+  }
+
+  /**
+   * How far the reviews set on the proposal's current workflow status have
+   * got, including the ones nobody has started. User officers get all of
+   * them. Other roles get their own review, and the submitted ones they can
+   * read; they are not told about drafts or unstarted reviews of other roles.
+   */
+  @Authorized()
+  async getStatusReviewsForProposal(
+    agent: UserWithRole | null,
+    proposalPk: number
+  ): Promise<ProposalStatusReview[]> {
+    const proposal = await this.proposalDataSource.get(proposalPk);
+
+    if (
+      !proposal ||
+      !(await this.proposalAuth.hasReadRights(agent, proposal))
+    ) {
+      return [];
+    }
+
+    const { workflowStatusId } = proposal;
+    const [visibleRoles, questionnaires] = await Promise.all([
+      this.workflowDataSource.getWorkflowStatusVisibleRoles(workflowStatusId),
+      this.dataSource.getStatusQuestionnaires({ proposalPk, workflowStatusId }),
+    ]);
+    const isUserOfficer = agent?.currentRole?.shortCode === Roles.USER_OFFICER;
+
+    const reviews = await Promise.all(
+      visibleRoles
+        .filter(({ templateId }) => !!templateId)
+        .map(async ({ roleId, questionnaireName }) => {
+          const questionnaire = questionnaires.find((q) => q.roleId === roleId);
+          const canSee =
+            isUserOfficer ||
+            roleId === agent?.currentRole?.id ||
+            (!!questionnaire &&
+              (await this.statusQuestionnaireAuth.hasReadRights(
+                agent,
+                questionnaire
+              )));
+
+          if (!canSee) {
+            return null;
+          }
+
+          let state = StatusReviewState.NOT_STARTED;
+          if (questionnaire) {
+            state = questionnaire.submitted
+              ? StatusReviewState.SUBMITTED
+              : StatusReviewState.DRAFT;
+          }
+
+          return new ProposalStatusReview(
+            proposalPk,
+            workflowStatusId,
+            roleId,
+            questionnaireName,
+            state
+          );
+        })
+    );
+
+    return reviews.filter((review) => review !== null);
+  }
+
+  /**
+   * Name of the person who submitted the review, for anyone who can read the
+   * review itself. Only the name, as the reader may not be allowed to see the
+   * rest of that person's details.
+   */
+  @Authorized()
+  async getSubmittedByName(
+    agent: UserWithRole | null,
+    questionnaire: ProposalStatusQuestionnaire
+  ): Promise<string | null> {
+    if (
+      !questionnaire.submittedBy ||
+      !(await this.statusQuestionnaireAuth.hasReadRights(agent, questionnaire))
+    ) {
+      return null;
+    }
+
+    const user = await this.userDataSource.getUser(questionnaire.submittedBy);
+
+    return user
+      ? `${user.preferredname || user.firstname} ${user.lastname}`
+      : null;
   }
 
   /**

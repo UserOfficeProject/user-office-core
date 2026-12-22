@@ -105,6 +105,20 @@ export class ProposalStatusQuestionnaireResolver {
     return status?.name ?? null;
   }
 
+  @FieldResolver(() => String, {
+    nullable: true,
+    description: 'Name of the person who submitted the review.',
+  })
+  async submittedByName(
+    @Root() questionnaire: ProposalStatusQuestionnaire,
+    @Ctx() context: ResolverContext
+  ): Promise<string | null> {
+    return context.queries.proposalStatusQuestionnaire.getSubmittedByName(
+      context.user,
+      questionnaire
+    );
+  }
+
   @FieldResolver(() => Boolean, {
     description:
       'Whether the current user can still answer it: not submitted, and the proposal is still in the status.',

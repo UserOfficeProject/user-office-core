@@ -20,6 +20,7 @@ import { InstrumentWithManagementTime } from './Instrument';
 import { Invite } from './Invite';
 import { ProposalAttachments } from './ProposalAttachments';
 import { ProposalStatusQuestionnaire } from './ProposalStatusQuestionnaire';
+import { ProposalStatusReview } from './ProposalStatusReview';
 import { Questionary } from './Questionary';
 import { Review } from './Review';
 import { Sample } from './Sample';
@@ -129,6 +130,20 @@ export class ProposalResolver {
     @Ctx() context: ResolverContext
   ): Promise<ProposalStatusQuestionnaire[]> {
     return context.queries.proposalStatusQuestionnaire.getStatusQuestionnairesForProposal(
+      context.user,
+      proposal.primaryKey
+    );
+  }
+
+  @FieldResolver(() => [ProposalStatusReview], {
+    description:
+      'Progress of the reviews set on the current status: all of them for user officers, otherwise your own and the submitted ones you can read.',
+  })
+  async statusReviews(
+    @Root() proposal: Proposal,
+    @Ctx() context: ResolverContext
+  ): Promise<ProposalStatusReview[]> {
+    return context.queries.proposalStatusQuestionnaire.getStatusReviewsForProposal(
       context.user,
       proposal.primaryKey
     );

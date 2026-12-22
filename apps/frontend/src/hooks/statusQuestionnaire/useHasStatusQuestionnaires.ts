@@ -3,8 +3,8 @@ import { useEffect, useState } from 'react';
 import { useDataApi } from 'hooks/common/useDataApi';
 
 /**
- * Whether the proposal has status questionnaires the current role can answer
- * or read, so the proposal view knows to show the tab for them.
+ * Whether the proposal has status reviews the current role can do, read or
+ * follow, so the proposal view knows to show the tab for them.
  */
 export function useHasStatusQuestionnaires(proposalPk?: number | null) {
   const api = useDataApi();
@@ -26,7 +26,8 @@ export function useHasStatusQuestionnaires(proposalPk?: number | null) {
         }
         setHasStatusQuestionnaires(
           !!proposal?.statusQuestionnaireTemplateId ||
-            (proposal?.statusQuestionnaires.length ?? 0) > 0
+            !!proposal?.statusReviews.length ||
+            !!proposal?.statusQuestionnaires.length
         );
       })
       .catch(() => {

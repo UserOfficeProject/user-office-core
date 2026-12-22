@@ -15,9 +15,11 @@ import {
   dummyUserWithRole,
 } from '../datasources/mockups/UserDataSource';
 import { WorkflowDataSource } from '../datasources/WorkflowDataSource';
+import { StatusReviewState } from '../models/ProposalStatusReview';
 import { isRejection } from '../models/Rejection';
 import { WorkflowStatusVisibleRole } from '../models/WorkflowStatusVisibleRole';
 import ProposalStatusQuestionnaireQueries from '../queries/ProposalStatusQuestionnaireQueries';
+import WorkflowQueries from '../queries/WorkflowQueries';
 
 const mutations = container.resolve(ProposalStatusQuestionnaireMutations);
 const queries = container.resolve(ProposalStatusQuestionnaireQueries);
@@ -283,4 +285,109 @@ describe('Reading the answers of another role', () => {
     );
     expect(readable.map((q) => q.id)).toEqual([started.id]);
   });
+});
+
+describe('Progress of the reviews in the current status', () => {
+  const states = async (agent: typeof instrumentScientist) =>
+    (await queries.getStatusReviewsForProposal(agent, 1)).map((review) => [
+      review.roleId,
+      review.state,
+    ]);
+
+  beforeEach(() => {
+    mockVisibleRoles([
+      { roleId, templateId: 1, answerReaderRoleIds: [fapReviewerRoleId] },
+      { roleId: fapReviewerRoleId, templateId: 1 },
+      { roleId: 98, templateId: null },
+    ]);
+  });
+
+  test('A user officer sees every review, also the ones not started', async () => {
+    expect(await states(dummyUserOfficerWithRole)).toEqual([
+      [roleId, StatusReviewState.NOT_STARTED],
+      [fapReviewerRoleId, StatusReviewState.NOT_STARTED],
+    ]);
+
+    const started = await startAs(instrumentScientist);
+    expect(await states(dummyUserOfficerWithRole)).toContainEqual([
+      roleId,
+      StatusReviewState.DRAFT,
+    ]);
+
+    await mutations.submitStatusQuestionnaire(instrumentScientist, started.id);
+    expect(await states(dummyUserOfficerWithRole)).toContainEqual([
+      roleId,
+      StatusReviewState.SUBMITTED,
+    ]);
+  });
+
+  test('A reader is not told about the review until it is submitted', async () => {
+    const own = [fapReviewerRoleId, StatusReviewState.NOT_STARTED];
+    expect(await states(fapReviewer)).toEqual([own]);
+
+    const started = await startAs(instrumentScientist);
+    expect(await states(fapReviewer)).toEqual([own]);
+
+    await mutations.submitStatusQuestionnaire(instrumentScientist, started.id);
+    expect(await states(fapReviewer)).toEqual([
+      [roleId, StatusReviewState.SUBMITTED],
+      own,
+    ]);
+  });
+
+  test('A role that is not a reader never sees the review of another role', async () => {
+    const started = await startAs(fapReviewer);
+    await mutations.submitStatusQuestionnaire(fapReviewer, started.id);
+
+    expect(await states(instrumentScientist)).toEqual([
+      [roleId, StatusReviewState.NOT_STARTED],
+    ]);
+  });
+
+  test('Only user officers can look up what is set on a status', async () => {
+    const workflowQueries = container.resolve(WorkflowQueries);
+
+    expect(
+      await workflowQueries.getWorkflowStatusVisibleRoles(
+        dummyUserOfficerWithRole,
+        1
+      )
+    ).toHaveLength(3);
+    expect(
+      await workflowQueries.getWorkflowStatusVisibleRoles(dummyUserWithRole, 1)
+    ).toEqual([]);
+    expect(
+      await workflowQueries.getWorkflowStatusVisibleRoleIds(
+        dummyUserWithRole,
+        1
+      )
+    ).toEqual([]);
+  });
+});
+
+test('Who submitted a review is only shown to those who can read it', async () => {
+  mockVisibleRoles([
+    { roleId, templateId: 1 },
+    { roleId: fapReviewerRoleId, templateId: null },
+  ]);
+  const started = await startAs(instrumentScientist);
+  expect(
+    await queries.getSubmittedByName(instrumentScientist, started)
+  ).toBeNull();
+
+  const submitted = await mutations.submitStatusQuestionnaire(
+    instrumentScientist,
+    started.id
+  );
+  if (isRejection(submitted)) {
+    throw new Error('Expected a submitted questionnaire');
+  }
+
+  expect(
+    await queries.getSubmittedByName(dummyUserOfficerWithRole, submitted)
+  ).toEqual(expect.any(String));
+  expect(
+    await queries.getSubmittedByName(instrumentScientist, submitted)
+  ).toEqual(expect.any(String));
+  expect(await queries.getSubmittedByName(fapReviewer, submitted)).toBeNull();
 });

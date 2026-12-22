@@ -106,6 +106,7 @@ export function createFapReviewStub(
       statusQuestionnaireTemplateId: null,
       statusQuestionnaireName: null,
       statusQuestionnaires: [],
+      statusReviews: [],
     },
   };
 }

@@ -119,6 +119,7 @@ export function createTechnicalReviewStub(
       statusQuestionnaireTemplateId: null,
       statusQuestionnaireName: null,
       statusQuestionnaires: [],
+      statusReviews: [],
     },
   };
 }

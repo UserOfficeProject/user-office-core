@@ -9,6 +9,7 @@ fragment proposalStatusQuestionnaire on ProposalStatusQuestionnaire {
   questionaryId
   submitted
   submittedBy
+  submittedByName
   submittedAt
   createdAt
   canEdit

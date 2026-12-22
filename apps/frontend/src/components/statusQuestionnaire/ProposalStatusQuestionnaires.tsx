@@ -13,20 +13,25 @@ import React, { useCallback, useContext, useEffect, useState } from 'react';
 import UOLoader from 'components/common/UOLoader';
 import QuestionaryDetails from 'components/questionary/QuestionaryDetails';
 import { UserContext } from 'context/UserContextProvider';
-import { ProposalStatusQuestionnaireFragment } from 'generated/sdk';
+import {
+  GetProposalStatusQuestionnairesQuery,
+  ProposalStatusQuestionnaireFragment,
+} from 'generated/sdk';
 import { useFormattedDateTime } from 'hooks/admin/useFormattedDateTime';
 import { StatusQuestionnaireWithQuestionary } from 'models/questionary/statusQuestionnaire/StatusQuestionnaireWithQuestionary';
 import useDataApiWithFeedback from 'utils/useDataApiWithFeedback';
 
 import StatusQuestionnaireContainer from './StatusQuestionnaireContainer';
+import StatusReviewProgress from './StatusReviewProgress';
 
 type ProposalStatusQuestionnairesProps = {
   proposalPk: number;
 };
 
 /**
- * The questionnaires set on the proposal's workflow statuses: the one your
- * role answers in the current status, and the answers you can read.
+ * The reviews set on the proposal's workflow statuses: how far the ones in
+ * the current status have got, the one your role does, and the answers you
+ * can read.
  */
 const ProposalStatusQuestionnaires = ({
   proposalPk,
@@ -44,6 +49,11 @@ const ProposalStatusQuestionnaires = ({
   >([]);
   const [editing, setEditing] =
     useState<StatusQuestionnaireWithQuestionary | null>(null);
+  const [reviews, setReviews] = useState<
+    NonNullable<
+      GetProposalStatusQuestionnairesQuery['proposal']
+    >['statusReviews']
+  >([]);
   const [answeredInCurrentStatus, setAnsweredInCurrentStatus] = useState(false);
 
   const load = useCallback(async () => {
@@ -52,6 +62,7 @@ const ProposalStatusQuestionnaires = ({
     });
     setTemplateId(proposal?.statusQuestionnaireTemplateId ?? null);
     setNameToAnswer(proposal?.statusQuestionnaireName ?? null);
+    setReviews(proposal?.statusReviews ?? []);
     setQuestionnaires(proposal?.statusQuestionnaires ?? []);
     // The list can also hold other roles' answers your role may read
     setAnsweredInCurrentStatus(
@@ -95,6 +106,7 @@ const ProposalStatusQuestionnaires = ({
 
   return (
     <Stack spacing={2} data-cy="proposal-status-questionnaires">
+      {reviews.length > 0 && <StatusReviewProgress reviews={reviews} />}
       {canStart && (
         <Alert
           severity="info"
@@ -111,7 +123,7 @@ const ProposalStatusQuestionnaires = ({
         >
           {nameToAnswer
             ? `Your role has a review to do for this proposal in its current status: ${nameToAnswer}.`
-            : 'Your role has a questionnaire to answer for this proposal in its current status.'}
+            : 'Your role has a review to do for this proposal in its current status.'}
         </Alert>
       )}
       {editing && (
@@ -155,6 +167,15 @@ const ProposalStatusQuestionnaires = ({
                         : 'Draft'
                     }
                   />
+                  {q.submitted && q.submittedByName && (
+                    <Typography
+                      variant="body2"
+                      color="textSecondary"
+                      data-cy="status-questionnaire-submitted-by"
+                    >
+                      by {q.submittedByName}
+                    </Typography>
+                  )}
                 </Stack>
               </AccordionSummary>
               <AccordionDetails>
@@ -164,11 +185,14 @@ const ProposalStatusQuestionnaires = ({
           ))}
         </Box>
       )}
-      {!canStart && !editing && readable.length === 0 && (
-        <Typography color="textSecondary">
-          No status questionnaires for this proposal.
-        </Typography>
-      )}
+      {!canStart &&
+        !editing &&
+        readable.length === 0 &&
+        reviews.length === 0 && (
+          <Typography color="textSecondary">
+            No reviews for this proposal.
+          </Typography>
+        )}
     </Stack>
   );
 };

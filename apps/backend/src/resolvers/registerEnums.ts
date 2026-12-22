@@ -17,6 +17,7 @@ import { FeatureId, FeatureUpdateAction } from '../models/Feature';
 import { FeedbackStatus } from '../models/Feedback';
 import { PageName } from '../models/Page';
 import { ProposalEndStatus, ProposalPublicStatus } from '../models/Proposal';
+import { StatusReviewState } from '../models/ProposalStatusReview';
 import { QuestionFilterCompareOperator } from '../models/Questionary';
 import { ReviewerFilter, ReviewStatus } from '../models/Review';
 import { SampleStatus } from '../models/Sample';
@@ -112,4 +113,5 @@ export const registerEnums = () => {
   registerEnumType(FapReviewVisibility, {
     name: 'FapReviewVisibility',
   });
+  registerEnumType(StatusReviewState, { name: 'StatusReviewState' });
 };
