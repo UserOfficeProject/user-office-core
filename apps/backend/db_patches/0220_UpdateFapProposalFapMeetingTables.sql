@@ -3,8 +3,6 @@ $$
 BEGIN
 	IF register_patch('UpdateFapProposalFapMeetingTables.sql', 'TCMeldrum', 'Update FapProposal and FapMeeting tables', '2026-09-23') THEN
 	BEGIN
-
-
         ALTER TABLE fap_meeting_decisions
             ADD COLUMN IF NOT EXISTS recommended_time_allocation integer;
 
@@ -116,15 +114,18 @@ BEGIN
             WHERE whs.status_id <> 'EXPIRED'
             AND whs.status_id <> 'DRAFT'
         ) proposal
-                LEFT JOIN ( SELECT fr.proposal_pk,
-                        avg(CASE 
-                        WHEN fr.grade ~ '^\d+(\.\d+)\?$' THEN fr.grade::double precision
-                        ELSE NULL
-                    END) AS avg
-            FROM fap_proposals fp
-            JOIN fap_reviews fr ON fr.proposal_pk = fp.proposal_pk
-            GROUP BY fr.proposal_pk
-        ) grade ON grade.proposal_pk = proposal.proposal_pk;
+                LEFT JOIN (
+            SELECT
+                fr.proposal_pk,
+                fr.fap_id,
+                avg(CASE
+                    WHEN fr.grade ~ '^\d+(\.\d+)?$' THEN fr.grade::double precision
+                    ELSE NULL
+                END) AS avg
+            FROM fap_reviews fr
+            GROUP BY fr.proposal_pk, fr.fap_id
+        ) grade ON grade.proposal_pk = proposal.proposal_pk
+            AND grade.fap_id = proposal.fap_id;
 
 
 
