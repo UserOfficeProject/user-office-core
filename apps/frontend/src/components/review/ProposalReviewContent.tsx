@@ -45,7 +45,7 @@ export enum PROPOSAL_MODAL_TAB_NAMES {
   ADMIN = 'Admin',
   GRADE = 'Grade',
   LOGS = 'Logs',
-  STATUS_QUESTIONNAIRES = 'Status questionnaires',
+  STATUS_QUESTIONNAIRES = 'Reviews',
 }
 
 type ProposalReviewContentProps = {
@@ -76,8 +76,8 @@ const ProposalReviewContent = ({
   const { t } = useTranslation();
   const hasStatusQuestionnaires = useHasStatusQuestionnaires(proposalPk);
 
-  // The status questionnaire tab is added wherever the proposal is shown,
-  // once the current role has a questionnaire to answer or read
+  // The reviews tab is added wherever the proposal is shown, once the current
+  // role has a review to do or read
   const tabNames =
     hasStatusQuestionnaires &&
     !requestedTabNames.includes(PROPOSAL_MODAL_TAB_NAMES.STATUS_QUESTIONNAIRES)
