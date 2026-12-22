@@ -119,7 +119,7 @@ BEGIN
                 fr.proposal_pk,
                 fr.fap_id,
                 avg(CASE
-                    WHEN fr.grade ~ '^\d+(\.\d+)?$' THEN fr.grade::double precision
+                    WHEN fr.grade ~ '^\d+(\.\d+)\?$' THEN fr.grade::double precision
                     ELSE NULL
                 END) AS avg
             FROM fap_reviews fr
