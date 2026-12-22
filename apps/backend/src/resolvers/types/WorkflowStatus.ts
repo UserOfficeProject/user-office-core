@@ -85,4 +85,10 @@ export class WorkflowStatusVisibleRole
 
   @Field(() => Int, { nullable: true })
   public templateId: number | null;
+
+  @Field(() => [Int], {
+    description:
+      'Other roles that can read the submitted answers to the status questionnaire of this role. User officers can always read them.',
+  })
+  public answerReaderRoleIds: number[];
 }

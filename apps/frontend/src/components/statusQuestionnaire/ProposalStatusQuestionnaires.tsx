@@ -8,10 +8,11 @@ import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useContext, useEffect, useState } from 'react';
 
 import UOLoader from 'components/common/UOLoader';
 import QuestionaryDetails from 'components/questionary/QuestionaryDetails';
+import { UserContext } from 'context/UserContextProvider';
 import { ProposalStatusQuestionnaireFragment } from 'generated/sdk';
 import { useFormattedDateTime } from 'hooks/admin/useFormattedDateTime';
 import { StatusQuestionnaireWithQuestionary } from 'models/questionary/statusQuestionnaire/StatusQuestionnaireWithQuestionary';
@@ -31,6 +32,7 @@ const ProposalStatusQuestionnaires = ({
   proposalPk,
 }: ProposalStatusQuestionnairesProps) => {
   const { api, isExecutingCall } = useDataApiWithFeedback();
+  const { currentRoleId } = useContext(UserContext);
   const { toFormattedDateTime } = useFormattedDateTime({
     shouldUseTimeZone: true,
   });
@@ -49,10 +51,12 @@ const ProposalStatusQuestionnaires = ({
     });
     setTemplateId(proposal?.statusQuestionnaireTemplateId ?? null);
     setQuestionnaires(proposal?.statusQuestionnaires ?? []);
-    // Outside user officers, the list holds only your role's questionnaires
+    // The list can also hold other roles' answers your role may read
     setAnsweredInCurrentStatus(
       !!proposal?.statusQuestionnaires.some(
-        (q) => q.workflowStatusId === proposal.workflowStatusId
+        (q) =>
+          q.workflowStatusId === proposal.workflowStatusId &&
+          q.roleId === currentRoleId
       )
     );
 
@@ -65,7 +69,7 @@ const ProposalStatusQuestionnaires = ({
       setEditing(null);
     }
     setLoading(false);
-  }, [api, proposalPk]);
+  }, [api, proposalPk, currentRoleId]);
 
   useEffect(() => {
     load();

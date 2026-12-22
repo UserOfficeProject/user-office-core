@@ -9,5 +9,6 @@ fragment workflowStatus on WorkflowStatus {
     workflowStatusId
     roleId
     templateId
+    answerReaderRoleIds
   }
 }

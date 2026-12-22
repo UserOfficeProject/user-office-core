@@ -50,7 +50,8 @@ export default class ProposalStatusQuestionnaireQueries {
 
   /**
    * Status questionnaires on a proposal that the agent can read: all of
-   * them for user officers, otherwise the ones of the agent's current role.
+   * them for user officers, otherwise the ones of the agent's current role
+   * and the submitted ones its role was picked to read.
    */
   @Authorized()
   async getStatusQuestionnairesForProposal(
@@ -61,16 +62,21 @@ export default class ProposalStatusQuestionnaireQueries {
       return [];
     }
 
-    const isUserOfficer = agent?.currentRole?.shortCode === Roles.USER_OFFICER;
+    const questionnaires = await this.dataSource.getStatusQuestionnaires({
+      proposalPk,
+    });
 
-    if (!isUserOfficer && !agent?.currentRole) {
-      return [];
+    if (agent?.currentRole?.shortCode === Roles.USER_OFFICER) {
+      return questionnaires;
     }
 
-    return this.dataSource.getStatusQuestionnaires({
-      proposalPk,
-      roleId: isUserOfficer ? undefined : agent!.currentRole!.id,
-    });
+    const readable = await Promise.all(
+      questionnaires.map((questionnaire) =>
+        this.statusQuestionnaireAuth.hasReadRights(agent, questionnaire)
+      )
+    );
+
+    return questionnaires.filter((_, index) => readable[index]);
   }
 
   /**

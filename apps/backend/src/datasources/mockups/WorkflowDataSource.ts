@@ -160,14 +160,19 @@ export class WorkflowDataSourceMock implements WorkflowDataSource {
 
   async setWorkflowStatusVisibleRoles(
     workflowStatusId: number,
-    roles: { roleId: number; templateId?: number | null }[]
+    roles: {
+      roleId: number;
+      templateId?: number | null;
+      answerReaderRoleIds?: number[] | null;
+    }[]
   ): Promise<WorkflowStatusVisibleRole[]> {
     return roles.map(
       (role) =>
         new WorkflowStatusVisibleRole(
           workflowStatusId,
           role.roleId,
-          role.templateId ?? null
+          role.templateId ?? null,
+          role.answerReaderRoleIds ?? []
         )
     );
   }

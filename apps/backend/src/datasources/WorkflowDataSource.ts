@@ -47,7 +47,11 @@ export interface WorkflowDataSource {
   getWorkflowStatusVisibleRoleIds(workflowStatusId: number): Promise<number[]>;
   setWorkflowStatusVisibleRoles(
     workflowStatusId: number,
-    roles: { roleId: number; templateId?: number | null }[]
+    roles: {
+      roleId: number;
+      templateId?: number | null;
+      answerReaderRoleIds?: number[] | null;
+    }[]
   ): Promise<WorkflowStatusVisibleRole[]>;
 
   getInitialWorkflowStatus(workflowId: number): Promise<WorkflowStatus | null>;

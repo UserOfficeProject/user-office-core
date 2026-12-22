@@ -4,6 +4,7 @@ import { ProposalAuthorization } from './ProposalAuthorization';
 import { UserAuthorization } from './UserAuthorization';
 import { Tokens } from '../config/Tokens';
 import { ProposalDataSource } from '../datasources/ProposalDataSource';
+import { WorkflowDataSource } from '../datasources/WorkflowDataSource';
 import { ProposalStatusQuestionnaire } from '../models/ProposalStatusQuestionnaire';
 import { UserWithRole } from '../models/User';
 
@@ -11,8 +12,10 @@ import { UserWithRole } from '../models/User';
  * Who can read and answer a status questionnaire.
  *
  * - User officers can read and edit every status questionnaire.
- * - Otherwise the agent's current role must be the role the questionnaire
- *   belongs to, and the agent must be able to read the proposal.
+ * - The role the questionnaire belongs to can read and answer it.
+ * - Roles picked as answer readers for that role on the workflow status can
+ *   read it once it is submitted.
+ * - Anyone but a user officer must also be able to read the proposal.
  * - Editing is only possible before it is submitted and while the proposal
  *   is still in the workflow status the questionnaire belongs to.
  */
@@ -21,10 +24,38 @@ export class ProposalStatusQuestionnaireAuthorization {
   constructor(
     @inject(Tokens.ProposalDataSource)
     private proposalDataSource: ProposalDataSource,
+    @inject(Tokens.WorkflowDataSource)
+    private workflowDataSource: WorkflowDataSource,
     @inject(Tokens.ProposalAuthorization)
     private proposalAuth: ProposalAuthorization,
     @inject(Tokens.UserAuthorization) private userAuth: UserAuthorization
   ) {}
+
+  private isAnsweringRole(
+    agent: UserWithRole,
+    questionnaire: ProposalStatusQuestionnaire
+  ) {
+    return agent.currentRole?.id === questionnaire.roleId;
+  }
+
+  private async isAnswerReader(
+    agent: UserWithRole,
+    questionnaire: ProposalStatusQuestionnaire
+  ) {
+    const currentRoleId = agent.currentRole?.id;
+
+    if (!currentRoleId || !questionnaire.submitted) {
+      return false;
+    }
+
+    const answeringRole = (
+      await this.workflowDataSource.getWorkflowStatusVisibleRoles(
+        questionnaire.workflowStatusId
+      )
+    ).find((visibleRole) => visibleRole.roleId === questionnaire.roleId);
+
+    return !!answeringRole?.answerReaderRoleIds.includes(currentRoleId);
+  }
 
   async hasReadRights(
     agent: UserWithRole | null,
@@ -38,7 +69,10 @@ export class ProposalStatusQuestionnaireAuthorization {
       return true;
     }
 
-    if (agent.currentRole?.id !== questionnaire.roleId) {
+    if (
+      !this.isAnsweringRole(agent, questionnaire) &&
+      !(await this.isAnswerReader(agent, questionnaire))
+    ) {
       return false;
     }
 
@@ -49,7 +83,7 @@ export class ProposalStatusQuestionnaireAuthorization {
     agent: UserWithRole | null,
     questionnaire: ProposalStatusQuestionnaire
   ): Promise<boolean> {
-    if (questionnaire.submitted) {
+    if (!agent || questionnaire.submitted) {
       return false;
     }
 
@@ -64,6 +98,14 @@ export class ProposalStatusQuestionnaireAuthorization {
       return false;
     }
 
-    return this.hasReadRights(agent, questionnaire);
+    if (this.userAuth.isUserOfficer(agent)) {
+      return true;
+    }
+
+    // Readers of the answers can never change them
+    return (
+      this.isAnsweringRole(agent, questionnaire) &&
+      this.proposalAuth.hasReadRights(agent, proposal)
+    );
   }
 }

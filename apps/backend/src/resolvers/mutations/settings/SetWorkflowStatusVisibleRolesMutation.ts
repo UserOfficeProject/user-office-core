@@ -22,6 +22,13 @@ export class WorkflowStatusVisibleRoleInput {
       'Status questionnaire template that this role answers for proposals in the status.',
   })
   public templateId?: number | null;
+
+  @Field(() => [Int], {
+    nullable: true,
+    description:
+      'Other roles that can read the submitted answers to the status questionnaire of this role. User officers can always read them.',
+  })
+  public answerReaderRoleIds?: number[] | null;
 }
 
 @InputType()

@@ -60,10 +60,13 @@ const WorkflowStatusVisibilityDialog = ({
 
   useEffect(() => {
     setSelectedRoles(
-      workflowStatus?.visibleRoles?.map(({ roleId, templateId }) => ({
-        roleId,
-        templateId,
-      })) ??
+      workflowStatus?.visibleRoles?.map(
+        ({ roleId, templateId, answerReaderRoleIds }) => ({
+          roleId,
+          templateId,
+          answerReaderRoleIds,
+        })
+      ) ??
         workflowStatus?.visibleRoleIds?.map((roleId) => ({ roleId })) ??
         []
     );
@@ -80,9 +83,22 @@ const WorkflowStatusVisibilityDialog = ({
     setSelectedRoles((current) =>
       current.some((role) => role.roleId === roleId)
         ? current.filter((role) => role.roleId !== roleId)
-        : [...current, { roleId, templateId: null }]
+        : [...current, { roleId, templateId: null, answerReaderRoleIds: [] }]
     );
   };
+
+  const setRoleAnswerReaders = (roleId: number, readerRoleIds: number[]) => {
+    setSelectedRoles((current) =>
+      current.map((role) =>
+        role.roleId === roleId
+          ? { ...role, answerReaderRoleIds: readerRoleIds }
+          : role
+      )
+    );
+  };
+
+  const roleTitle = (roleId: number) =>
+    roles.find((role) => role.id === roleId)?.title ?? `Role ${roleId}`;
 
   const setRoleTemplate = (roleId: number, templateId: number | null) => {
     setSelectedRoles((current) =>
@@ -131,6 +147,12 @@ const WorkflowStatusVisibilityDialog = ({
           one answer per proposal. Questionnaires are made under Templates,
           Status questionnaires.
         </Typography>
+        <Typography variant="body2" color="textSecondary" gutterBottom>
+          User officers can read every answer. Pick other roles under
+          &quot;Answers readable by&quot; to let them read a role&apos;s answers
+          once they are submitted; they also need to be able to see the
+          proposal.
+        </Typography>
         {selectedRoleIds.length === 0 && (
           <Alert severity="info" sx={{ my: 1 }}>
             No roles picked: the normal access rules apply in this status.
@@ -143,58 +165,112 @@ const WorkflowStatusVisibilityDialog = ({
             );
 
             return (
-              <Stack
-                key={role.id}
-                direction="row"
-                spacing={2}
-                sx={{
-                  minHeight: 56,
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                }}
-              >
-                <FormControlLabel
-                  control={
-                    <Checkbox
-                      checked={!!selected}
-                      onChange={() => toggleRole(role.id)}
-                      data-cy={`visible-role-${role.shortCode}-${role.id}`}
-                    />
-                  }
-                  label={role.title}
-                />
-                {selected && (
+              <Stack key={role.id} sx={{ pb: selected?.templateId ? 1 : 0 }}>
+                <Stack
+                  direction="row"
+                  spacing={2}
+                  sx={{
+                    minHeight: 56,
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                  }}
+                >
+                  <FormControlLabel
+                    control={
+                      <Checkbox
+                        checked={!!selected}
+                        onChange={() => toggleRole(role.id)}
+                        data-cy={`visible-role-${role.shortCode}-${role.id}`}
+                      />
+                    }
+                    label={role.title}
+                  />
+                  {selected && (
+                    <TextField
+                      select
+                      size="small"
+                      label="Questionnaire"
+                      sx={{ minWidth: 240 }}
+                      slotProps={{
+                        select: { displayEmpty: true },
+                        inputLabel: { shrink: true },
+                      }}
+                      value={selected.templateId ?? NO_TEMPLATE}
+                      onChange={(event) =>
+                        setRoleTemplate(
+                          role.id,
+                          event.target.value === NO_TEMPLATE
+                            ? null
+                            : Number(event.target.value)
+                        )
+                      }
+                      data-cy={`status-questionnaire-${role.shortCode}-${role.id}`}
+                    >
+                      <MenuItem value={NO_TEMPLATE}>
+                        <em>None</em>
+                      </MenuItem>
+                      {templateOptions.map((template) => (
+                        <MenuItem
+                          key={template.templateId}
+                          value={template.templateId}
+                        >
+                          {template.name}
+                        </MenuItem>
+                      ))}
+                    </TextField>
+                  )}
+                </Stack>
+                {selected?.templateId && (
                   <TextField
                     select
                     size="small"
-                    label="Questionnaire"
-                    sx={{ minWidth: 240 }}
+                    label="Answers readable by"
+                    sx={{ ml: 4 }}
                     slotProps={{
-                      select: { displayEmpty: true },
+                      select: {
+                        multiple: true,
+                        displayEmpty: true,
+                        renderValue: (value) => {
+                          const readerRoleIds = value as number[];
+
+                          return readerRoleIds.length === 0 ? (
+                            <em>User officers only</em>
+                          ) : (
+                            readerRoleIds.map(roleTitle).join(', ')
+                          );
+                        },
+                      },
                       inputLabel: { shrink: true },
                     }}
-                    value={selected.templateId ?? NO_TEMPLATE}
-                    onChange={(event) =>
-                      setRoleTemplate(
+                    value={selected.answerReaderRoleIds ?? []}
+                    onChange={(event) => {
+                      const value = event.target.value as unknown as
+                        | number[]
+                        | string;
+                      setRoleAnswerReaders(
                         role.id,
-                        event.target.value === NO_TEMPLATE
-                          ? null
-                          : Number(event.target.value)
-                      )
-                    }
-                    data-cy={`status-questionnaire-${role.shortCode}-${role.id}`}
+                        typeof value === 'string'
+                          ? value.split(',').map(Number)
+                          : value
+                      );
+                    }}
+                    data-cy={`status-questionnaire-readers-${role.shortCode}-${role.id}`}
                   >
-                    <MenuItem value={NO_TEMPLATE}>
-                      <em>None</em>
-                    </MenuItem>
-                    {templateOptions.map((template) => (
-                      <MenuItem
-                        key={template.templateId}
-                        value={template.templateId}
-                      >
-                        {template.name}
-                      </MenuItem>
-                    ))}
+                    {selectableRoles
+                      .filter((readerRole) => readerRole.id !== role.id)
+                      .map((readerRole) => (
+                        <MenuItem key={readerRole.id} value={readerRole.id}>
+                          <Checkbox
+                            size="small"
+                            checked={
+                              selected.answerReaderRoleIds?.includes(
+                                readerRole.id
+                              ) ?? false
+                            }
+                          />
+                          {readerRole.title}
+                        </MenuItem>
+                      ))}
                   </TextField>
                 )}
               </Stack>

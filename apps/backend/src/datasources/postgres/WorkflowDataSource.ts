@@ -245,6 +245,7 @@ export default class PostgresWorkflowDataSource implements WorkflowDataSource {
           workflow_status_id: number;
           role_id: number;
           template_id: number | null;
+          answer_reader_role_ids: number[];
         }[] = await trx
           .select('*')
           .from('workflow_status_visible_roles')
@@ -258,6 +259,7 @@ export default class PostgresWorkflowDataSource implements WorkflowDataSource {
               ),
               role_id: visibleRole.role_id,
               template_id: visibleRole.template_id,
+              answer_reader_role_ids: visibleRole.answer_reader_role_ids,
             }))
           );
         }
@@ -490,6 +492,7 @@ export default class PostgresWorkflowDataSource implements WorkflowDataSource {
       workflow_status_id: number;
       role_id: number;
       template_id: number | null;
+      answer_reader_role_ids: number[] | null;
     }[] = await database
       .select('*')
       .from('workflow_status_visible_roles')
@@ -501,7 +504,8 @@ export default class PostgresWorkflowDataSource implements WorkflowDataSource {
         new WorkflowStatusVisibleRole(
           record.workflow_status_id,
           record.role_id,
-          record.template_id
+          record.template_id,
+          record.answer_reader_role_ids ?? []
         )
     );
   }
@@ -516,7 +520,11 @@ export default class PostgresWorkflowDataSource implements WorkflowDataSource {
 
   async setWorkflowStatusVisibleRoles(
     workflowStatusId: number,
-    roles: { roleId: number; templateId?: number | null }[]
+    roles: {
+      roleId: number;
+      templateId?: number | null;
+      answerReaderRoleIds?: number[] | null;
+    }[]
   ): Promise<WorkflowStatusVisibleRole[]> {
     const workflowStatus = await this.getWorkflowStatus(workflowStatusId);
 
@@ -540,6 +548,10 @@ export default class PostgresWorkflowDataSource implements WorkflowDataSource {
             workflow_status_id: workflowStatusId,
             role_id: role.roleId,
             template_id: role.templateId ?? null,
+            // A role always reads its own answers; no need to list it
+            answer_reader_role_ids: [
+              ...new Set(role.answerReaderRoleIds ?? []),
+            ].filter((readerRoleId) => readerRoleId !== role.roleId),
           }))
         );
       }
