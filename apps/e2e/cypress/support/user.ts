@@ -220,11 +220,12 @@ const login = (
 
 const logout = () => {
   localStorage.removeItem('token');
+  localStorage.removeItem('currentRole');
+  localStorage.removeItem('currentRoleId');
   localStorage.removeItem('user');
   localStorage.removeItem('expToken');
   localStorage.removeItem('impersonatingUserId');
-
-  cy.visit('/');
+  localStorage.removeItem('isInternalUser');
 };
 
 function updateUserDetails(

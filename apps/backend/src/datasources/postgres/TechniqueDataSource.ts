@@ -1,10 +1,5 @@
 import { injectable } from 'tsyringe';
 
-import { Instrument } from '../../models/Instrument';
-import { Technique } from '../../models/Technique';
-import { BasicUserDetails } from '../../models/User';
-import { CreateTechniqueArgs } from '../../resolvers/mutations/CreateTechniqueMutation';
-import { TechniqueDataSource } from '../TechniqueDataSource';
 import database from './database';
 import {
   CountryRecord,
@@ -15,6 +10,11 @@ import {
   createBasicUserObject,
   createInstrumentObject,
 } from './records';
+import { Instrument } from '../../models/Instrument';
+import { Technique } from '../../models/Technique';
+import { BasicUserDetails } from '../../models/User';
+import { CreateTechniqueArgs } from '../../resolvers/mutations/CreateTechniqueMutation';
+import { TechniqueDataSource } from '../TechniqueDataSource';
 
 @injectable()
 export default class PostgresTechniqueDataSource
@@ -124,6 +124,7 @@ export default class PostgresTechniqueDataSource
         'u.user_id': 'ths.user_id',
       })
       .join('institutions as i', { 'u.institution_id': 'i.institution_id' })
+      .leftJoin('countries as c', { 'i.country_id': 'c.country_id' })
       .where('ths.technique_id', techniqueId)
       .then(
         (
@@ -229,32 +230,29 @@ export default class PostgresTechniqueDataSource
     proposalPk: number,
     techniqueIds: number[]
   ): Promise<boolean> {
-    database.transaction(async (trx) => {
-      await database('technique_has_proposals')
-        .delete()
-        .where('proposal_id', proposalPk)
-        .transacting(trx);
+    try {
+      await database.transaction(async (trx) => {
+        await trx('technique_has_proposals')
+          .where('proposal_id', proposalPk)
+          .del();
 
-      await database('technique_has_proposals')
-        .insert(
-          techniqueIds.map((techniqueId) => ({
-            technique_id: techniqueId,
-            proposal_id: proposalPk,
-          }))
-        )
-        .onConflict(['proposal_id', 'technique_id'])
-        .ignore()
-        .transacting(trx)
-        .then(() => {
-          trx.commit();
-        })
-        .catch((error) => {
-          trx.rollback();
-          throw new Error(`Error assigning proposal to technique: ${error}`);
-        });
-    });
+        if (techniqueIds.length > 0) {
+          await trx('technique_has_proposals')
+            .insert(
+              techniqueIds.map((techniqueId) => ({
+                technique_id: techniqueId,
+                proposal_id: proposalPk,
+              }))
+            )
+            .onConflict(['proposal_id', 'technique_id'])
+            .ignore();
+        }
+      });
 
-    return true;
+      return true;
+    } catch (error) {
+      throw new Error(`Error assigning proposal to technique: ${error}`);
+    }
   }
 
   async getTechniquesByIds(techniqueIds: number[]): Promise<Technique[]> {

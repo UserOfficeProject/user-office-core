@@ -93,13 +93,13 @@ const FapsTable = () => {
     return <Navigate to={`/FapPage/${editFapID}`} />;
   }
 
-  const EditIcon = (): JSX.Element => <Edit />;
-  const ViewIcon = (): JSX.Element => <Visibility />;
+  const EditIcon = () => <Edit />;
+  const ViewIcon = () => <Visibility />;
 
   const deleteFap = async (id: number | string) => {
     try {
       await api({
-        toastSuccessMessage: `${t('Fap')} deleted successfully`,
+        toastSuccessMessage: `${t('FAP')} deleted successfully`,
       }).deleteFap({
         id: id as number,
       });
@@ -138,7 +138,12 @@ const FapsTable = () => {
   return (
     <div data-cy="Faps-table">
       <Grid container spacing={2}>
-        <Grid item sm={3} xs={12}>
+        <Grid
+          size={{
+            sm: 3,
+            xs: 12,
+          }}
+        >
           <FapStatusFilter
             fapStatus={fapStatus || FapStatus.ACTIVE}
             onChange={handleStatusFilterChange}

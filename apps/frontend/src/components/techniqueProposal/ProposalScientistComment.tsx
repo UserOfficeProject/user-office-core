@@ -1,12 +1,10 @@
-import { Info } from '@mui/icons-material';
-import {
-  Button,
-  DialogContent,
-  Grid,
-  IconButton,
-  Tooltip,
-  Typography,
-} from '@mui/material';
+import Info from '@mui/icons-material/Info';
+import Button from '@mui/material/Button';
+import DialogContent from '@mui/material/DialogContent';
+import Grid from '@mui/material/Grid';
+import IconButton from '@mui/material/IconButton';
+import Tooltip from '@mui/material/Tooltip';
+import Typography from '@mui/material/Typography';
 import { Form, Formik } from 'formik';
 import React from 'react';
 import * as Yup from 'yup';
@@ -114,7 +112,7 @@ const ProposalScientistComment = (props: ProposalScientistCommentProps) => {
               <Form>
                 <PromptIfDirty />
                 <Grid container spacing={2}>
-                  <Grid item xs={12}>
+                  <Grid size={12}>
                     {/* NOTE: We are using Editor directly instead of FormikUICustomEditor with Formik Field component.
                         This is because FormikUICustomEditor is not updated properly when we set form field onEditorChange.
                         It works when we use onBlur on Editor but it is problematic to test that with Cypress,
@@ -151,7 +149,7 @@ const ProposalScientistComment = (props: ProposalScientistCommentProps) => {
                       disabled={isSubmitting}
                     />
                   </Grid>
-                  <Grid item xs={12}>
+                  <Grid size={12}>
                     <StyledButtonContainer>
                       <Button
                         variant="outlined"

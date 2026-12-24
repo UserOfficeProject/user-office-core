@@ -11,13 +11,13 @@ type FapGradeGuideProps = {
   onFapUpdate: (updatedFap: Fap) => void;
 };
 
-const FapGradeGuide: React.FC<FapGradeGuideProps> = ({ fap, onFapUpdate }) => {
+const FapGradeGuide = ({ fap, onFapUpdate }: FapGradeGuideProps) => {
   const { isExecutingCall } = useDataApiWithFeedback();
 
   const hasAccessRights = useCheckAccess([UserRole.USER_OFFICER]);
 
   return (
-    <Grid item sm={25} xs={12}>
+    <Grid size={12}>
       <Editor
         initialValue={fap.gradeGuide || ''}
         init={{

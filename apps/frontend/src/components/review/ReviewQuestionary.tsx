@@ -1,4 +1,4 @@
-import { PaperProps } from '@mui/material';
+import { PaperProps } from '@mui/material/Paper';
 import React, { useState } from 'react';
 
 import UOLoader from 'components/common/UOLoader';
@@ -75,6 +75,7 @@ export function createFapReviewStub(
       submitted: false,
       users: [],
       coProposerInvites: [],
+      dataAccessInvites: [],
       samples: [],
       genericTemplates: [],
       commentForManagement: '',
@@ -144,12 +145,12 @@ export default function ReviewQuestionary(props: ReviewQuestionaryProps) {
   ]);
 
   return (
-    <QuestionaryContext.Provider value={{ state, dispatch }}>
+    <QuestionaryContext value={{ state, dispatch }}>
       <StyledContainer>
         <StyledPaper elevation={elevation}>
           <Questionary title="Review" previewMode={previewMode} />
         </StyledPaper>
       </StyledContainer>
-    </QuestionaryContext.Provider>
+    </QuestionaryContext>
   );
 }

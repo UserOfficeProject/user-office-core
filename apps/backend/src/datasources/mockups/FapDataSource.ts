@@ -118,7 +118,10 @@ export const dummyFapAssignment = new FapAssignment(
   false,
   null,
   false,
-  null
+  null,
+  'dummy comment',
+  'dummy grade',
+  1
 );
 
 export const anotherDummyFapAssignment = new FapAssignment(
@@ -129,7 +132,10 @@ export const anotherDummyFapAssignment = new FapAssignment(
   false,
   null,
   false,
-  null
+  null,
+  'dummy comment',
+  'dummy grade',
+  1
 );
 
 export const dummyFapReview = new Review(
@@ -205,7 +211,8 @@ export class FapDataSourceMock implements FapDataSource {
     fapId?: number
   ): Promise<Fap[]> {
     if (userId && role) {
-      return userId === 3 ? [] : dummyFaps;
+      // User 3 and the plain proposal member (113) are deliberately on no Fap.
+      return [3, 113].includes(userId) ? [] : dummyFaps;
     }
 
     return [];
@@ -221,6 +228,10 @@ export class FapDataSourceMock implements FapDataSource {
     }
 
     throw new Error(`Fap not found ${args.fapId}`);
+  }
+
+  async getInstrumentCodes(fapId: number, proposalPk: number): Promise<string> {
+    return 'INST1, INST2';
   }
 
   async assignReviewersToFap(args: AssignReviewersToFapArgs): Promise<Fap> {
@@ -280,7 +291,7 @@ export class FapDataSourceMock implements FapDataSource {
     );
   }
 
-  getLegacyFapProposals(filter: {
+  getPastFapProposals(filter: {
     fapId: number;
     callId?: number | null;
     instrumentId?: number | null;
@@ -291,6 +302,7 @@ export class FapDataSourceMock implements FapDataSource {
   updateTimeAllocation(
     fapId: number,
     proposalPk: number,
+    instrumentId: number,
     fapTimeAllocation: number | null
   ): Promise<FapProposal> {
     throw new Error('Method not implemented: updateTimeAllocation');
@@ -493,7 +505,10 @@ export class FapDataSourceMock implements FapDataSource {
     };
   }
 
-  async assignProposalsToFaps(data: AssignProposalsToFapsInput[]) {
+  async assignProposalsToFaps(
+    data: AssignProposalsToFapsInput[],
+    _onlyRequestedInstruments?: boolean
+  ) {
     const fapIds = data.map((item) => item.fap_id);
     const fap = dummyFaps.find((element) => fapIds.includes(element.id));
 
@@ -520,21 +535,19 @@ export class FapDataSourceMock implements FapDataSource {
     proposalPk: number,
     instrumentIds: number[]
   ) {
-    const fap = dummyFapProposals.find(
+    // NOTE: Nothing is returned when the proposal is not assigned to any of the
+    // instruments, clearing an assignment that does not exist is not an error.
+    return dummyFapProposals.filter(
       (element) =>
         element.fapId &&
         element.instrumentId &&
         instrumentIds.includes(element.instrumentId) &&
         element.proposalPk === proposalPk
     );
+  }
 
-    if (fap) {
-      return [fap];
-    }
-
-    throw new Error(
-      `FAPs not found with proposalPk ${proposalPk} and instrumentId ${instrumentIds}`
-    );
+  async deleteOrphanedFapReviews(_proposalPks: number[]): Promise<void> {
+    // No-op: the mock data source holds no FAP review data to clean up.
   }
 
   async assignMembersToFapProposals(

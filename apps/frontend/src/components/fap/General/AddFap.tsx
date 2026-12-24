@@ -2,7 +2,6 @@ import Button from '@mui/material/Button';
 import Typography from '@mui/material/Typography';
 import { createFapValidationSchema } from '@user-office-software/duo-validation/lib/fap';
 import { Field, Form, Formik } from 'formik';
-import PropTypes from 'prop-types';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -36,7 +35,7 @@ const AddFap = ({ close }: AddFapProps) => {
       onSubmit={async (values): Promise<void> => {
         try {
           const { createFap } = await api({
-            toastSuccessMessage: `${t('Fap')} created successfully!`,
+            toastSuccessMessage: `${t('FAP')} created successfully!`,
           }).createFap(values);
 
           close(createFap);
@@ -46,10 +45,10 @@ const AddFap = ({ close }: AddFapProps) => {
       }}
       validationSchema={createFapValidationSchema}
     >
-      {(): JSX.Element => (
+      {() => (
         <Form>
           <Typography variant="h6" component="h1">
-            Create new {t('Fap')}
+            Create new {t('FAP')}
           </Typography>
 
           <Field
@@ -132,10 +131,6 @@ const AddFap = ({ close }: AddFapProps) => {
       )}
     </Formik>
   );
-};
-
-AddFap.propTypes = {
-  close: PropTypes.func.isRequired,
 };
 
 export default AddFap;

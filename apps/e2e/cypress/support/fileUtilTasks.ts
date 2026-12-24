@@ -1,7 +1,8 @@
 import fs from 'fs';
 
+import AdmZip from 'adm-zip';
 import pdf from 'pdf-parse';
-import * as xlsx from 'xlsx';
+import xlsx from 'xlsx';
 
 export type DownloadFileResult = { success: boolean; message: string };
 
@@ -67,8 +68,6 @@ export const readPdf = (pathToPdf: string) => {
 };
 
 export const unzip = (args: { source: string; destination: string }) => {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const AdmZip = require('adm-zip');
   const zip = new AdmZip(args.source);
   zip.extractAllTo(args.destination);
 
@@ -77,10 +76,18 @@ export const unzip = (args: { source: string; destination: string }) => {
 
 export const convertXlsxToJson = (filePath: string) => {
   const workbook = xlsx.readFile(filePath);
-  const worksheet = workbook.Sheets[workbook.SheetNames[0]];
-  const jsonData = xlsx.utils.sheet_to_json(worksheet);
+  if (workbook.SheetNames.length === 1) {
+    const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+    const jsonData = xlsx.utils.sheet_to_json(worksheet);
 
-  return jsonData;
+    return jsonData;
+  }
+
+  return workbook.SheetNames.map((sheetName) => {
+    const worksheet = workbook.Sheets[sheetName];
+
+    return xlsx.utils.sheet_to_json(worksheet);
+  });
 };
 
 export const deleteFile = (filePath: string) => {

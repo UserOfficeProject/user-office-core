@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { logger } from '@user-office-software/duo-logger';
+import sanitizeHtml from 'sanitize-html';
 import { container } from 'tsyringe';
 
 import { Tokens } from '../config/Tokens';
@@ -11,6 +12,7 @@ import { StatusDataSource } from '../datasources/StatusDataSource';
 import { TechniqueDataSource } from '../datasources/TechniqueDataSource';
 import { ApplicationEvent } from '../events/applicationEvents';
 import { Event } from '../events/event.enum';
+import { Fap } from '../models/Fap';
 
 export default function createLoggingHandler() {
   const eventLogsDataSource = container.resolve<EventLogsDataSource>(
@@ -35,7 +37,16 @@ export default function createLoggingHandler() {
 
   // Handler that logs every mutation wrapped with the event bus event to logger and event_logs table.
   return async function loggingHandler(event: ApplicationEvent) {
-    const json = JSON.stringify(event);
+    // remove base64 encoded img tags from event to prevent message flood in event_logs table and standard output
+    const json =
+      event.type == Event.TOPIC_ANSWERED
+        ? sanitizeHtml(JSON.stringify(event), {
+            allowedTags: sanitizeHtml.defaults.allowedTags.filter(
+              (tag: string) => tag !== 'img'
+            ),
+          })
+        : JSON.stringify(event);
+
     logger.logInfo('An event was triggered', { json });
 
     // NOTE: If the event is rejection than log that in the database as well. Later we will be able to see all errors that happened.
@@ -76,6 +87,34 @@ export default function createLoggingHandler() {
             json,
             proposalPKey.toString(),
             `Co-proposer invite issued to ${invite.email} by userId ${event.loggedInUserId}`,
+            event.impersonatingUserId
+          );
+
+          break;
+        }
+        case Event.PROPOSAL_DATA_ACCESS_INVITE_SENT: {
+          const { invite, proposalPKey } = event;
+
+          eventLogsDataSource.set(
+            event.loggedInUserId,
+            event.type,
+            json,
+            proposalPKey.toString(),
+            `Data access invite issued to ${invite.email} by userId ${event.loggedInUserId}`,
+            event.impersonatingUserId
+          );
+
+          break;
+        }
+        case Event.PROPOSAL_DATA_ACCESS_INVITE_ACCEPTED: {
+          const { invite, proposalPKey } = event;
+
+          await eventLogsDataSource.set(
+            event.loggedInUserId,
+            event.type,
+            json,
+            proposalPKey.toString(),
+            `Data access invite issued to ${invite.email} accepted by userId ${event.loggedInUserId}`,
             event.impersonatingUserId
           );
 
@@ -158,24 +197,48 @@ export default function createLoggingHandler() {
           break;
         }
         case Event.PROPOSAL_FAPS_REMOVED: {
-          const key = 'proposalPk';
-          const uniqueFapProposals = [
-            ...new Map(event.array.map((item) => [item[key], item])).values(),
-          ];
+          const removedFapIdsByProposal = new Map<number, number[]>();
+
+          event.array.forEach((fapProposal) => {
+            if (!fapProposal.fapId) {
+              return;
+            }
+
+            const removedFapIds =
+              removedFapIdsByProposal.get(fapProposal.proposalPk) || [];
+
+            if (!removedFapIds.includes(fapProposal.fapId)) {
+              removedFapIds.push(fapProposal.fapId);
+            }
+
+            removedFapIdsByProposal.set(fapProposal.proposalPk, removedFapIds);
+          });
 
           await Promise.all(
-            uniqueFapProposals.map(async (fapProposal) => {
-              const description = 'All proposal FAPs removed';
+            [...removedFapIdsByProposal.entries()].map(
+              async ([proposalPk, removedFapIds]) => {
+                const fapCodes = (
+                  await Promise.all(
+                    removedFapIds.map((fapId) => fapDataSource.getFap(fapId))
+                  )
+                )
+                  .filter((fap): fap is Fap => !!fap)
+                  .map((fap) => fap.code);
 
-              return eventLogsDataSource.set(
-                event.loggedInUserId,
-                event.type,
-                json,
-                fapProposal.proposalPk.toString(),
-                description,
-                event.impersonatingUserId
-              );
-            })
+                const description = fapCodes.length
+                  ? `Removed from ${fapCodes.join(', ')}`
+                  : 'Removed from FAP';
+
+                return eventLogsDataSource.set(
+                  event.loggedInUserId,
+                  event.type,
+                  json,
+                  proposalPk.toString(),
+                  description,
+                  event.impersonatingUserId
+                );
+              }
+            )
           );
           break;
         }
@@ -417,19 +480,26 @@ export default function createLoggingHandler() {
           break;
         default: {
           let changedObjectId: number;
-          if (typeof (event as any)[event.key].primaryKey === 'number') {
+          if (typeof (event as any)[event.key]?.primaryKey === 'number') {
             changedObjectId = (event as any)[event.key].primaryKey;
-          } else if (typeof (event as any)[event.key].proposalPk === 'number') {
+          } else if (
+            typeof (event as any)[event.key]?.proposalPk === 'number'
+          ) {
             changedObjectId = (event as any)[event.key].proposalPk;
           } else if (
-            typeof (event as any)[event.key].experimentPk === 'number'
+            typeof (event as any)[event.key]?.experimentPk === 'number'
           ) {
             changedObjectId = (event as any)[event.key].experimentPk;
           } else {
-            changedObjectId = (event as any)[event.key].id;
+            changedObjectId = (event as any)[event.key]?.id;
           }
 
           if (!changedObjectId) {
+            logger.logWarn(
+              `Unable to determine changed object ID for event ${event.type}`,
+              { event }
+            );
+
             return;
           }
           const description = event.description || '';

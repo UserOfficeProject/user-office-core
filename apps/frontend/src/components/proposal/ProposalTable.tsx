@@ -1,4 +1,4 @@
-import MaterialTableCore, { Column } from '@material-table/core';
+import { Column, OrderByCollection } from '@material-table/core';
 import AddIcon from '@mui/icons-material/Add';
 import DeleteIcon from '@mui/icons-material/Delete';
 import Edit from '@mui/icons-material/Edit';
@@ -6,16 +6,16 @@ import FileCopy from '@mui/icons-material/FileCopy';
 import GetAppIcon from '@mui/icons-material/GetApp';
 import PeopleIcon from '@mui/icons-material/People';
 import Visibility from '@mui/icons-material/Visibility';
-import { Typography } from '@mui/material';
 import Dialog from '@mui/material/Dialog';
 import DialogContent from '@mui/material/DialogContent';
-import PropTypes from 'prop-types';
+import Typography from '@mui/material/Typography';
 import React, { useContext, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 
 import { ActionButtonContainer } from 'components/common/ActionButtonContainer';
 import CopyToClipboard from 'components/common/CopyToClipboard';
 import MaterialTable from 'components/common/DenseMaterialTable';
+import MaterialTableCore from 'components/common/MaterialTable';
 import { FeatureContext } from 'context/FeatureContextProvider';
 import { UserContext } from 'context/UserContextProvider';
 import { Call, FeatureId, ProposalPublicStatus } from 'generated/sdk';
@@ -46,7 +46,8 @@ type ProposalTableProps = {
   /** Function for getting data. */
   searchQuery: (
     page: number,
-    pageSize: number
+    pageSize: number,
+    orderByCollection: OrderByCollection[]
   ) => Promise<UserProposalDataType>;
   confirm: WithConfirmType;
 };
@@ -88,7 +89,8 @@ const ProposalTable = ({
 }: ProposalTableProps) => {
   const userContext = useContext(UserContext);
   const featureContext = useContext(FeatureContext);
-  const tableRef = React.useRef<MaterialTableCore<PartialProposalsDataType>>();
+  const tableRef =
+    React.useRef<MaterialTableCore<PartialProposalsDataType>>(undefined);
   const { api } = useDataApiWithFeedback();
   const downloadPDFProposal = useDownloadPDFProposal();
   const [partialProposalsData, setPartialProposalsData] = useState<
@@ -185,6 +187,7 @@ const ProposalTable = ({
           <CallSelectModalOnProposalsClone
             cloneProposalsToCall={cloneProposalsToCall}
             close={(): void => setOpenCallSelection(false)}
+            isUserOfficeView={false}
           />
         </DialogContent>
       </Dialog>
@@ -203,8 +206,18 @@ const ProposalTable = ({
           </Typography>
         }
         columns={columns}
-        data={(query) =>
-          searchQuery(query.page, query.pageSize).then((result) => {
+        data={(query) => {
+          // On inital load all columns are sent to the backend including ones not ordered. This filters
+          // out all columns except defaultOrderByCollection
+          const filteredOrderByCollection = query.orderByCollection.filter(
+            (col) => col.orderDirection !== ''
+          );
+
+          return searchQuery(
+            query.page,
+            query.pageSize,
+            filteredOrderByCollection
+          ).then((result) => {
             setPartialProposalsData(result.data ?? []);
 
             return {
@@ -212,11 +225,19 @@ const ProposalTable = ({
               page: result.page,
               totalCount: result.totalCount ?? 0,
             };
-          })
-        }
+          });
+        }}
         options={{
           search: search,
           debounceInterval: 400,
+          defaultOrderByCollection: [
+            {
+              orderBy: 4,
+              orderDirection: 'asc',
+              sortOrder: 1, // Not consumed by backend
+              orderByField: 'created',
+            },
+          ],
         }}
         actions={[
           (rowData) => {
@@ -255,7 +276,7 @@ const ProposalTable = ({
             const isPI = rowData.proposerId === userContext.user.id;
 
             return {
-              icon: PeopleIcon,
+              icon: () => <PeopleIcon data-cy="view-data-access-users-icon" />,
               tooltip: 'View data access users',
               hidden:
                 isDataAccessUsersEnabled === false ||
@@ -333,12 +354,6 @@ const ProposalTable = ({
       )}
     </div>
   );
-};
-
-ProposalTable.propTypes = {
-  title: PropTypes.string.isRequired,
-  search: PropTypes.bool.isRequired,
-  searchQuery: PropTypes.func.isRequired,
 };
 
 export default withConfirm(ProposalTable);

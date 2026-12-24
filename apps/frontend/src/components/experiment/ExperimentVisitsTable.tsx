@@ -1,14 +1,16 @@
-import MaterialTable from '@material-table/core';
 import CheckIcon from '@mui/icons-material/Check';
 import ClearIcon from '@mui/icons-material/Clear';
 import EditIcon from '@mui/icons-material/Edit';
 import MailIcon from '@mui/icons-material/Mail';
 import ReplayIcon from '@mui/icons-material/Replay';
-import { IconButton, styled, Tooltip } from '@mui/material';
 import Box from '@mui/material/Box';
+import IconButton from '@mui/material/IconButton';
+import { styled } from '@mui/material/styles';
+import Tooltip from '@mui/material/Tooltip';
 import React, { useContext, useState } from 'react';
 import { Link } from 'react-router-dom';
 
+import MaterialTable from 'components/common/MaterialTable';
 import CreateUpdateCancelVisitRegistration from 'components/visit/CreateUpdateCancelVisitRegistration';
 import VisitStatusIcon from 'components/visit/VisitStatusIcon';
 import { SettingsContext } from 'context/SettingsContextProvider';
@@ -34,6 +36,7 @@ type Experiment = GetExperimentQuery['experiment'];
 
 interface ExperimentDetailsTableProps extends WithConfirmProps {
   experiment: Experiment;
+  isUserOfficeView: boolean;
 }
 
 const VisitorName = styled(Link)(({ theme }) => ({
@@ -45,7 +48,7 @@ const ActionDiv = styled('div')({
 });
 
 function ExperimentVisitsTable(params: ExperimentDetailsTableProps) {
-  const { confirm } = params;
+  const { confirm, isUserOfficeView } = params;
   const [experiment, setExperiment] = useState(params.experiment);
   const { settingsMap } = useContext(SettingsContext);
   const organisationName = settingsMap
@@ -55,7 +58,7 @@ function ExperimentVisitsTable(params: ExperimentDetailsTableProps) {
 
   const api = useDataApi();
   const { toFormattedDateTime } = useFormattedDateTime({
-    shouldUseTimeZone: true,
+    settingsFormatToUse: SettingsId.DATE_FORMAT,
   });
 
   const onVisitRegistrationSubmitted = (submittedRegistration: RowType) => {
@@ -168,6 +171,10 @@ function ExperimentVisitsTable(params: ExperimentDetailsTableProps) {
       title: 'Actions',
       sorting: false,
       render: (rowData: RowType) => {
+        if (!isUserOfficeView) {
+          return null;
+        }
+
         const editButton = (
           <IconButton
             onClick={() => setSelectedVisit(rowData)}
@@ -291,11 +298,14 @@ function ExperimentVisitsTable(params: ExperimentDetailsTableProps) {
     },
     {
       title: 'Visitor name',
-      render: (rowData: RowType) => (
-        <VisitorName to={`/People/${rowData.userId}`}>
-          {getFullUserName(rowData.user)}
-        </VisitorName>
-      ),
+      render: (rowData: RowType) =>
+        isUserOfficeView ? (
+          <VisitorName to={`/People/${rowData.userId}`}>
+            {getFullUserName(rowData.user, true)}
+          </VisitorName>
+        ) : (
+          getFullUserName(rowData.user, true)
+        ),
       customSort: (a: RowType, b: RowType) => {
         return getFullUserName(a.user).localeCompare(getFullUserName(b.user));
       },
@@ -303,9 +313,9 @@ function ExperimentVisitsTable(params: ExperimentDetailsTableProps) {
     {
       title: 'Teamleader',
       render: (rowData: RowType) =>
-        rowData.userId === experiment.visit?.teamLead.id ? 'Yes' : 'No',
+        rowData.userId === experiment.visit?.teamLead?.id ? 'Yes' : 'No',
       customSort: (a: RowType) => {
-        return a.userId === experiment.visit?.teamLead.id ? 1 : -1;
+        return a.userId === experiment.visit?.teamLead?.id ? 1 : -1;
       },
     },
     {

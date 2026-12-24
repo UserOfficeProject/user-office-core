@@ -36,7 +36,7 @@ context('Calls tests', () => {
   const twoDaysAgo = currentDayStart.plus({ days: -2 });
 
   const newCall = {
-    shortCode: faker.random.alphaNumeric(15),
+    shortCode: faker.string.alphanumeric(15),
     sort_order: 0,
     startCall: DateTime.fromJSDate(faker.date.past()),
     endCall: DateTime.fromJSDate(faker.date.future()),
@@ -60,7 +60,7 @@ context('Calls tests', () => {
   };
 
   const newInactiveCall = {
-    shortCode: faker.random.alphaNumeric(15),
+    shortCode: faker.string.alphanumeric(15),
     sort_order: 0,
     startCall: twoDaysAgo.toISO(),
     endCall: yesterday.toISO(),
@@ -80,25 +80,25 @@ context('Calls tests', () => {
   };
 
   const updatedCall = {
-    shortCode: faker.random.alphaNumeric(15),
+    shortCode: faker.string.alphanumeric(15),
     startDate: DateTime.fromJSDate(faker.date.past()),
     endDate: DateTime.fromJSDate(faker.date.future()),
   };
 
   const proposalWorkflow = {
-    name: faker.random.words(2),
-    description: faker.random.words(5),
+    name: faker.lorem.words(2),
+    description: faker.lorem.words(5),
     entityType: WorkflowType.PROPOSAL,
   };
   const proposalInternalWorkflow = {
-    name: faker.random.words(2),
-    description: faker.random.words(5),
+    name: faker.lorem.words(2),
+    description: faker.lorem.words(5),
     entityType: WorkflowType.PROPOSAL,
   };
   const instrumentAssignedToCall: CreateInstrumentMutationVariables = {
-    name: faker.random.words(2),
-    shortCode: faker.random.alphaNumeric(15),
-    description: faker.random.words(8),
+    name: faker.lorem.words(2),
+    shortCode: faker.string.alphanumeric(15),
+    description: faker.lorem.words(8),
     managerUserId: initialDBData.users.user1.id,
   };
 
@@ -214,14 +214,17 @@ context('Calls tests', () => {
 
       cy.get('[data-cy="next-step"]').click();
 
-      cy.get('[name="endReview"]').clear();
+      cy.clearDatePickerValue('[name="endReview"]');
 
       cy.get('[data-cy="next-step"]').click();
 
       cy.get('[data-cy="submit"]').should('not.exist');
 
+      // NOTE: The accessible picker field cannot hold a malformed date, so an
+      // emptied field reports as required rather than tripping the
+      // TYPE_ERR_INVALID_DATE typeError this used to assert on.
       cy.get('[data-cy="create-modal"]')
-        .contains('Invalid Date Format')
+        .contains('End review date is required')
         .should('exist');
 
       cy.setDatePickerValue(
@@ -283,7 +286,11 @@ context('Calls tests', () => {
       cy.setDatePickerValue(
         '[data-cy=end-call-internal-date] input',
         yesterday
-      ).should('have.value', yesterday);
+      );
+      cy.get('[data-cy=end-call-internal-date] input').should(
+        'have.value',
+        yesterday
+      );
 
       cy.get('[data-cy=end-call-internal-date] .Mui-error').should('exist');
     });
@@ -418,7 +425,11 @@ context('Calls tests', () => {
       cy.setDatePickerValue(
         '[data-cy=end-call-internal-date] input',
         callInternalEndDate
-      ).should('have.value', callInternalEndDate);
+      );
+      cy.get('[data-cy=end-call-internal-date] input').should(
+        'have.value',
+        callInternalEndDate
+      );
 
       cy.get('[data-cy="next-step"]').click();
 
@@ -535,7 +546,7 @@ context('Calls tests', () => {
       cy.get('[data-cy="next-step"]').click();
 
       cy.get('[data-cy=cycle-comment] input').type(
-        faker.random.word().split(' ')[0]
+        faker.lorem.word().split(' ')[0]
       );
 
       cy.get('[data-cy="submit"]').click();
@@ -596,7 +607,11 @@ context('Calls tests', () => {
       cy.setDatePickerValue(
         '[data-cy=end-call-internal-date] input',
         callInternalEndDate
-      ).should('have.value', callInternalEndDate);
+      );
+      cy.get('[data-cy=end-call-internal-date] input').should(
+        'have.value',
+        callInternalEndDate
+      );
 
       cy.get('[data-cy=reference-number-format] input').type(refNumFormat, {
         parseSpecialCharSequences: false,
@@ -607,7 +622,7 @@ context('Calls tests', () => {
       cy.get('[data-cy="next-step"]').click();
 
       cy.get('[data-cy=cycle-comment] input').type(
-        faker.random.word().split(' ')[0]
+        faker.lorem.word().split(' ')[0]
       );
 
       cy.get('[data-cy="submit"]').click();
@@ -723,9 +738,9 @@ context('Calls tests', () => {
       cy.get('[data-cy="availability-time"]').contains(
         'Availability time must be a positive number'
       );
-      cy.contains(instrumentAssignedToCall.shortCode)
-        .parent()
-        .find('button[aria-label="Save"]')
+      cy.get('[data-cy="availability-time"]')
+        .closest('tr')
+        .find('[aria-label="Save"] button, button[aria-label="Save"]')
         .should('be.disabled');
 
       cy.get('[data-cy="availability-time"] input')
@@ -735,9 +750,9 @@ context('Calls tests', () => {
       cy.get('[data-cy="availability-time"]').contains(
         `Availability time can not be grater than ${MAX_32_BIT_INTEGER - 1}`
       );
-      cy.contains(instrumentAssignedToCall.shortCode)
-        .parent()
-        .find('button[aria-label="Save"]')
+      cy.get('[data-cy="availability-time"]')
+        .closest('tr')
+        .find('[aria-label="Save"] button, button[aria-label="Save"]')
         .should('be.disabled');
     });
 
@@ -987,7 +1002,12 @@ context('Calls tests', () => {
 
       cy.contains('Calls').click();
 
-      cy.get('[data-cy="call-status-filter"]').click();
+      cy.finishedLoading();
+      cy.get('[data-cy="call-status-filter"]')
+        .find('[role="combobox"]')
+        .should('be.visible')
+        .click()
+        .should('have.attr', 'aria-expanded', 'true');
       cy.get('[role="listbox"]').contains('All').click();
 
       cy.finishedLoading();
@@ -1005,7 +1025,12 @@ context('Calls tests', () => {
         endCallInternal: DateTime.now().plus({ days: 6 }),
       }).then(() => {
         cy.reload();
-        cy.get('[data-cy="call-status-filter"]').click();
+        cy.finishedLoading();
+        cy.get('[data-cy="call-status-filter"]')
+          .find('[role="combobox"]')
+          .should('be.visible')
+          .click()
+          .should('have.attr', 'aria-expanded', 'true');
         cy.get('[role="listbox"]').contains('Open/Upcoming').click();
         cy.get(
           '[data-cy="calls-table"] [aria-label="Detail panel visibility toggle"]'

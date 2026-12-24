@@ -1,19 +1,24 @@
 import parse from 'html-react-parser';
-import React from 'react';
+import React, { useContext } from 'react';
 
+import { UserContext } from 'context/UserContextProvider';
 import { PageName } from 'generated/sdk';
-import { useGetPageContent } from 'hooks/admin/useGetPageContent';
+import { useGetPageContents } from 'hooks/admin/useGetPageContent';
 import { StyledContainer, StyledPaper } from 'styles/StyledComponents';
 
 const HelpPage = () => {
-  const [loadingHelpContent, helpPageContent] = useGetPageContent(
-    PageName.HELPPAGE
+  const { currentRoleId } = useContext(UserContext);
+  const [loadingHelpContent, helpPageContent] = useGetPageContents(
+    PageName.HELPPAGE,
+    currentRoleId
   );
 
   return (
     <StyledContainer maxWidth={false}>
       <StyledPaper>
-        {loadingHelpContent ? null : parse(helpPageContent)}
+        {loadingHelpContent
+          ? null
+          : parse(Array.isArray(helpPageContent) ? '' : helpPageContent)}
       </StyledPaper>
     </StyledContainer>
   );

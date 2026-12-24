@@ -1,9 +1,7 @@
-import {
-  Button,
-  DialogActions,
-  DialogContent,
-  DialogContentText,
-} from '@mui/material';
+import Button from '@mui/material/Button';
+import DialogActions from '@mui/material/DialogActions';
+import DialogContent from '@mui/material/DialogContent';
+import DialogContentText from '@mui/material/DialogContentText';
 import React from 'react';
 
 import StyledDialog from 'components/common/StyledDialog';
@@ -13,7 +11,7 @@ type IdleTimeoutPromptProps = {
   onConfirm: () => void;
 };
 
-function IdleTimeoutPrompt(props: IdleTimeoutPromptProps): JSX.Element {
+function IdleTimeoutPrompt(props: IdleTimeoutPromptProps) {
   return (
     <StyledDialog
       fullWidth

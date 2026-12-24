@@ -70,12 +70,12 @@ export default class FapQueries {
       fapId,
       callId,
       instrumentId,
-      legacy,
+      past,
     }: {
       fapId: number;
       callId: number | null;
       instrumentId: number | null;
-      legacy: boolean;
+      past: boolean;
     }
   ) {
     if (
@@ -83,8 +83,8 @@ export default class FapQueries {
       this.userAuth.isUserOfficer(agent) ||
       (await this.userAuth.isMemberOfFap(agent, fapId))
     ) {
-      const fapProposals = legacy
-        ? await this.dataSource.getLegacyFapProposals({
+      const fapProposals = past
+        ? await this.dataSource.getPastFapProposals({
             fapId,
             callId,
             instrumentId,
@@ -215,6 +215,30 @@ export default class FapQueries {
       proposalPk,
       fapAccessRestrictions ? agent!.id : null
     );
+  }
+
+  @Authorized()
+  async getFapReviewData(
+    agent: UserWithRole | null,
+    {
+      fapId,
+      callId,
+      instrumentId,
+    }: {
+      fapId: number;
+      callId: number;
+      instrumentId: number;
+    }
+  ) {
+    if (await this.userHasFapAccess(agent, fapId)) {
+      return await this.dataSource.getFapReviewData(
+        callId,
+        fapId,
+        instrumentId
+      );
+    }
+
+    return [];
   }
 
   @Authorized([Roles.USER_OFFICER, Roles.FAP_CHAIR, Roles.FAP_SECRETARY])

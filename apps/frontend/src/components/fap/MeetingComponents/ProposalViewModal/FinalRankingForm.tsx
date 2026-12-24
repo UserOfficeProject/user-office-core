@@ -87,7 +87,7 @@ const FinalRankingForm = ({
     };
 
     await api({
-      toastSuccessMessage: `${t('Fap')} meeting decision ${
+      toastSuccessMessage: `${t('FAP')} meeting decision ${
         shouldSubmitMeetingDecision ? 'submitted' : 'saved'
       } successfully!`,
     }).saveFapMeetingDecision({ saveFapMeetingDecisionInput });
@@ -129,7 +129,7 @@ const FinalRankingForm = ({
                   },
                   {
                     title: 'Please confirm',
-                    description: `I am aware that no further changes to the ${t('Fap')} meeting are possible after submission.`,
+                    description: `I am aware that no further changes to the ${t('fap')} meeting are possible after submission.`,
                   }
                 )();
               } else {
@@ -144,14 +144,19 @@ const FinalRankingForm = ({
             }
           }}
         >
-          {({ isSubmitting, setFieldValue, values }): JSX.Element => (
+          {({ isSubmitting, setFieldValue, values }) => (
             <Form>
               <PromptIfDirty />
               <Typography variant="h6" gutterBottom>
-                {`${t('Fap')} Meeting form`}
+                {`${t('FAP')} Meeting form`}
               </Typography>
               <Grid container spacing={3}>
-                <Grid item sm={6} xs={12}>
+                <Grid
+                  size={{
+                    sm: 6,
+                    xs: 12,
+                  }}
+                >
                   <InputLabel htmlFor="commentForUser" shrink margin="dense">
                     Comment for user
                   </InputLabel>
@@ -210,7 +215,12 @@ const FinalRankingForm = ({
                     />
                   </FormControl>
                 </Grid>
-                <Grid item sm={6} xs={12}>
+                <Grid
+                  size={{
+                    sm: 6,
+                    xs: 12,
+                  }}
+                >
                   <InputLabel
                     htmlFor="commentForManagement"
                     shrink
@@ -255,11 +265,15 @@ const FinalRankingForm = ({
                       <>
                         {isSubmitting && (
                           <Box
-                            display="flex"
-                            alignItems="center"
-                            sx={(theme) => ({
-                              margin: theme.spacing(0, 0, 0, 1),
-                            })}
+                            sx={[
+                              {
+                                display: 'flex',
+                                alignItems: 'center',
+                              },
+                              (theme) => ({
+                                margin: theme.spacing(0, 0, 0, 1),
+                              }),
+                            ]}
                           >
                             <UOLoader buttonSized />
                           </Box>

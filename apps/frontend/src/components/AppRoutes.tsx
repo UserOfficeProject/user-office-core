@@ -1,4 +1,4 @@
-import React, { lazy, useContext } from 'react';
+import React, { useContext } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, Outlet, Route, Routes } from 'react-router-dom';
 
@@ -9,6 +9,7 @@ import { UserContext } from 'context/UserContextProvider';
 import { FeatureId, UserRole, WorkflowType } from 'generated/sdk';
 import { useCheckAccess } from 'hooks/common/useCheckAccess';
 import { useTechniqueProposalAccess } from 'hooks/common/useTechniqueProposalAccess';
+import { lazy } from 'utils/lazy';
 
 import RoleManagement from './admin/RoleManagement';
 import ChangeRole from './common/ChangeRole';
@@ -123,7 +124,7 @@ const EmailTemplatePage = lazy(() => import('./template/EmailTemplatePage'));
 
 const PrivateOutlet = () => (
   <UserContext.Consumer>
-    {({ roles, token, currentRole, handleRole }): JSX.Element => {
+    {({ roles, token, currentRole, handleRole }) => {
       if (!token) {
         const { queryParams, pathName } = getCurrentUrlValues();
         const redirectPath = queryParams.size
@@ -319,7 +320,7 @@ const AppRoutes = () => {
         {isFapEnabled && (
           <Route
             path="/FapPage/:id"
-            element={<TitledRoute title={t('Fap')} element={<FapPage />} />}
+            element={<TitledRoute title={t('FAP')} element={<FapPage />} />}
           />
         )}
         {isFapEnabled && (
@@ -327,7 +328,7 @@ const AppRoutes = () => {
             path="/Faps"
             element={
               <TitledRoute
-                title={i18n.format(t('Fap'), 'plural')}
+                title={i18n.format(t('FAP'), 'plural')}
                 element={<FapsPage />}
               />
             }

@@ -6,8 +6,8 @@ BEGIN
         ALTER TABLE IF EXISTS answers ADD COLUMN last_edited TIMESTAMP WITH TIME ZONE;
         update answers set last_edited = created_at;
 
-        ALTER TABLE IF EXISTS proposal ADD COLUMN last_edited TIMESTAMP WITH TIME ZONE;
-        update proposal set last_edited = created_at;
+        ALTER TABLE IF EXISTS proposals ADD COLUMN last_edited TIMESTAMP WITH TIME ZONE;
+        update proposals set last_edited = created_at;
 
     END IF;
 END;

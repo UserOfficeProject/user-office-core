@@ -80,7 +80,7 @@ export interface FapDataSource {
     callId?: number | null;
     instrumentId?: number | null;
   }): Promise<FapProposal[]>;
-  getLegacyFapProposals(filter: {
+  getPastFapProposals(filter: {
     fapId: number;
     callId?: number | null;
     instrumentId?: number | null;
@@ -115,7 +115,8 @@ export interface FapDataSource {
   assignReviewersToFap(args: AssignReviewersToFapArgs): Promise<Fap>;
   removeMemberFromFap(args: UpdateMemberFapArgs): Promise<Fap>;
   assignProposalsToFaps(
-    args: AssignProposalsToFapsInput[]
+    args: AssignProposalsToFapsInput[],
+    onlyRequestedInstruments?: boolean
   ): Promise<ProposalPks>;
   removeMemberFromFapProposal(
     proposalPk: number,
@@ -129,6 +130,7 @@ export interface FapDataSource {
     proposalPk: number,
     instrumentIds: number[]
   ): Promise<FapProposal[]>;
+  deleteOrphanedFapReviews(proposalPks: number[]): Promise<void>;
   assignMembersToFapProposals(
     assignments: { proposalPk: number; memberId: number }[],
     fapId: number
@@ -136,6 +138,7 @@ export interface FapDataSource {
   updateTimeAllocation(
     fapId: number,
     proposalPk: number,
+    instrumentId: number,
     fapTimeAllocation: number | null
   ): Promise<FapProposal>;
   isChairOrSecretaryOfFap(userId: number, fapId: number): Promise<boolean>;
@@ -164,12 +167,17 @@ export interface FapDataSource {
     proposalPk: number,
     instrumentId?: number | null
   ): Promise<boolean>;
+  getInstrumentCodes(fapId: number, proposalPk: number): Promise<string>;
   setReviewerRank(
     fapReviewId: number,
     reviewerId: number,
     rank: number
   ): Promise<boolean>;
-  getFapReviewData(callId: number, fapId: number): Promise<FapReviewsRecord[]>;
+  getFapReviewData(
+    callId: number,
+    fapId: number,
+    instrumentId?: number | null
+  ): Promise<FapReviewsRecord[]>;
   submitFapMeetings(
     callId: number,
     fapId: number,

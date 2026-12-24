@@ -1,15 +1,13 @@
-import {
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  Grid,
-  Paper,
-  Typography,
-  Box,
-  Button,
-  Checkbox,
-  FormControlLabel,
-} from '@mui/material';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Checkbox from '@mui/material/Checkbox';
+import Dialog from '@mui/material/Dialog';
+import DialogContent from '@mui/material/DialogContent';
+import DialogTitle from '@mui/material/DialogTitle';
+import FormControlLabel from '@mui/material/FormControlLabel';
+import Grid from '@mui/material/Grid';
+import Paper from '@mui/material/Paper';
+import Typography from '@mui/material/Typography';
 import { useFormik } from 'formik';
 import React from 'react';
 
@@ -92,16 +90,18 @@ const QuestionaryMergeView: React.FC<QuestionaryMergeViewProps> = ({
               }
 
               return (
-                <Grid item xs={12} key={question.questionId}>
+                <Grid size={12} key={question.questionId}>
                   <Paper sx={{ p: 2 }}>
                     <Typography variant="subtitle1">
                       {renderers.questionRenderer(question.oldAnswer.question)}
                     </Typography>
                     <Box
-                      display="flex"
-                      justifyContent="space-between"
-                      mt={1}
-                      gap={2}
+                      sx={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        mt: 1,
+                        gap: 2,
+                      }}
                     >
                       <Box sx={{ width: '50%', wordWrap: 'break-word' }}>
                         <Typography variant="body2" color="textSecondary">
@@ -166,7 +166,7 @@ const QuestionaryMergeView: React.FC<QuestionaryMergeViewProps> = ({
         </DialogContent>
         <DialogContent dividers>
           <Grid container spacing={2}>
-            <Grid item xs={12}>
+            <Grid size={12}>
               <Typography variant="body2" color="textSecondary">
                 Please review the answers above and make your selections.
               </Typography>
@@ -174,9 +174,9 @@ const QuestionaryMergeView: React.FC<QuestionaryMergeViewProps> = ({
           </Grid>
         </DialogContent>
         <DialogContent dividers>
-          <Grid container spacing={2} justifyContent="flex-end">
-            <Grid item>
-              <Box display="flex" gap={1}>
+          <Grid container spacing={2} sx={{ justifyContent: 'flex-end' }}>
+            <Grid>
+              <Box sx={{ display: 'flex', gap: 1 }}>
                 <Button
                   type="submit"
                   variant="contained"
