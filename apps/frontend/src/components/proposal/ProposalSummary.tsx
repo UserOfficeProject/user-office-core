@@ -11,7 +11,9 @@ import {
 import ProposalQuestionaryReview from 'components/review/ProposalQuestionaryReview';
 import { UserContext } from 'context/UserContextProvider';
 import { UserRole } from 'generated/sdk';
+import { graphql } from 'gql';
 import { useCheckAccess } from 'hooks/common/useCheckAccess';
+import { useRequest } from 'hooks/common/useRequest';
 import { useDownloadPDFProposal } from 'hooks/proposal/useDownloadPDFProposal';
 import { isCallEnded } from 'utils/helperFunctions';
 import useDataApiWithFeedback from 'utils/useDataApiWithFeedback';
@@ -19,6 +21,19 @@ import withConfirm, { WithConfirmType } from 'utils/withConfirm';
 
 import { ProposalContextType } from './ProposalContainer';
 import { ProposalStatusDefaultShortCodes } from './ProposalsSharedConstants';
+
+const ProposalSummaryCallQuery = graphql(`
+  query ProposalSummary_Call($callId: Int!) {
+    call(callId: $callId) {
+      submissionMessage
+      proposalWorkflow {
+        statuses {
+          statusId
+        }
+      }
+    }
+  }
+`);
 
 type ProposalSummaryProps = {
   confirm: WithConfirmType;
@@ -34,6 +49,7 @@ function ProposalReview({ confirm }: ProposalSummaryProps) {
   }
 
   const { api } = useDataApiWithFeedback();
+  const request = useRequest();
   const isUserOfficer = useCheckAccess([UserRole.USER_OFFICER]);
   const { isInternalUser } = useContext(UserContext);
   const callHasEnded = isCallEnded(
@@ -91,7 +107,7 @@ function ProposalReview({ confirm }: ProposalSummaryProps) {
 
         return;
       }
-      const { call } = await api().getCallSubmissionDetails({
+      const { call } = await request(ProposalSummaryCallQuery, {
         callId: proposal.callId,
       });
       const statuses = call?.proposalWorkflow?.statuses;
@@ -131,7 +147,7 @@ function ProposalReview({ confirm }: ProposalSummaryProps) {
       setLoadingSubmitMessage(false);
     }
     initializeSubmissionMessage();
-  }, [api, proposal.callId, proposal.status, submitDisabled]);
+  }, [request, proposal.callId, proposal.status, submitDisabled]);
 
   if (loadingSubmitMessage) {
     return <UOLoader style={{ marginLeft: '50%', marginTop: '100px' }} />;

@@ -9,13 +9,14 @@ import {
   ExperimentSafetyStatusFilter,
   InstrumentFilter,
 } from 'components/common/experimentFilters';
-import { Call, InstrumentMinimalFragment, Status } from 'generated/sdk';
+import { InstrumentMinimalFragment, Status } from 'generated/sdk';
+import { Call } from 'gql/graphql';
 
 import { ExperimentsFilter } from '../experiment/ExperimentsPage';
 
 type ExperimentFilterBarProps = {
   calls?: {
-    data: Pick<Call, 'shortCode' | 'id' | 'templateId'>[];
+    data: Pick<Call, 'id' | 'shortCode'>[];
     isLoading: boolean;
   };
   instruments?: { data: InstrumentMinimalFragment[]; isLoading: boolean };
