@@ -2419,5 +2419,44 @@ context('Template Basic tests', () => {
         'Update comment'
       );
     });
+
+    it('User officer can reinstate email template version', () => {
+      cy.login('officer');
+      cy.visit('/');
+
+      cy.navigateToTemplatesSubmenu('Email');
+
+      cy.contains(initialDBData.emailTemplates.template1.name)
+        .parent()
+        .find('[aria-label="Edit"]')
+        .click();
+
+      cy.get('[data-cy="body"] .cm-content').first().type('<p> New line </p> ');
+      cy.get('[data-cy="submit"]').click();
+
+      cy.contains(initialDBData.emailTemplates.template1.name)
+        .parent()
+        .find('[aria-label="Edit"]')
+        .click();
+
+      cy.contains('Version History').click();
+
+      cy.get('#version-select').click();
+
+      cy.get('[data-cy="version-select-1"]').click();
+      cy.get('[data-cy="email-template-version-code"]').should(
+        'contain',
+        initialDBData.emailTemplates.template1.body
+      );
+      cy.get('[data-cy="reinstate-version-button"]').click();
+      cy.contains(initialDBData.emailTemplates.template1.name)
+        .parent()
+        .find('[aria-label="Edit"]')
+        .click();
+
+      cy.get('[data-cy="body"] .cm-content')
+        .first()
+        .should('contain', 'New line');
+    });
   });
 });

@@ -1,16 +1,22 @@
+import RestartAltIcon from '@mui/icons-material/RestartAlt';
 import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
 import Typography from '@mui/material/Typography';
 import CodeMirror from '@uiw/react-codemirror';
 import React, { useEffect, useState } from 'react';
 
 import { pugLanguage } from 'components/common/codeMirrorPug';
 import CopyToClipboard from 'components/common/CopyToClipboard';
+import { EmailTemplateFragment } from 'generated/sdk';
 import useDataApiWithFeedback from 'utils/useDataApiWithFeedback';
 
 import EmailTemplatePreview from './EmailTemplatePreview';
 
 type EmailTemplatePreviewProps = {
+  close: (emailTemplateAdded: EmailTemplateFragment | null) => void;
   emailTemplateId?: number;
+  emaiilTemplateName: string;
+  emailTemaplateDescription: string;
   emailTemplateVersionNumber: number;
 };
 
@@ -25,7 +31,10 @@ type EmailTemplateVersion = {
 };
 
 const EmailTemplateVersionViewer = ({
+  close,
   emailTemplateId,
+  emaiilTemplateName,
+  emailTemaplateDescription,
   emailTemplateVersionNumber,
 }: EmailTemplatePreviewProps) => {
   const { api } = useDataApiWithFeedback();
@@ -71,7 +80,6 @@ const EmailTemplateVersionViewer = ({
         sx={{
           display: 'flex',
           flexDirection: 'column',
-          height: '90vh',
         }}
       >
         <Box
@@ -124,6 +132,36 @@ const EmailTemplateVersionViewer = ({
             readOnly={true}
           />
         </Box>
+      </Box>
+      <Box
+        sx={{
+          display: 'flex',
+          alignItems: 'right',
+          justifyContent: 'flex-end',
+          marginTop: 2,
+        }}
+      >
+        <Button
+          variant="outlined"
+          data-cy="reinstate-version-button"
+          size="small"
+          onClick={async (): Promise<void> => {
+            const { updateEmailTemplate } = await api({
+              toastSuccessMessage: 'Template version successfully reinstated',
+            }).updateEmailTemplate({
+              id: emailTemplateId ?? -1,
+              name: emaiilTemplateName,
+              description: emailTemaplateDescription,
+              useTemplateFile: false,
+              subject: emailTemplatesVersion?.subject,
+              body: emailTemplatesVersion?.body,
+            });
+            close(updateEmailTemplate);
+          }}
+          startIcon={<RestartAltIcon />}
+        >
+          Reinstate Version
+        </Button>
       </Box>
     </>
   );
