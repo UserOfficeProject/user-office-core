@@ -6,6 +6,7 @@ import { StatusChangingEvent } from '../../models/StatusChangingEvent';
 import { Workflow } from '../../models/Workflow';
 import { WorkflowConnection } from '../../models/WorkflowConnections';
 import { WorkflowStatus } from '../../models/WorkflowStatus';
+import { WorkflowStatusVisibleRole } from '../../models/WorkflowStatusVisibleRole';
 import { CreateWorkflowConnectionInput } from '../../resolvers/mutations/settings/CreateWorkflowConnectionMutation';
 import { CreateWorkflowInput } from '../../resolvers/mutations/settings/CreateWorkflowMutation';
 import { UpdateWorkflowInput } from '../../resolvers/mutations/settings/UpdateWorkflowMutation';
@@ -238,6 +239,34 @@ export default class PostgresWorkflowDataSource implements WorkflowDataSource {
         }
       }
 
+      // clone role visibility of workflow statuses
+      if (statusIdMap.size > 0) {
+        const sourceVisibleRoles: {
+          workflow_status_id: number;
+          role_id: number;
+          template_id: number | null;
+          answer_reader_role_ids: number[];
+          questionnaire_name: string | null;
+        }[] = await trx
+          .select('*')
+          .from('workflow_status_visible_roles')
+          .whereIn('workflow_status_id', [...statusIdMap.keys()]);
+
+        if (sourceVisibleRoles.length > 0) {
+          await trx('workflow_status_visible_roles').insert(
+            sourceVisibleRoles.map((visibleRole) => ({
+              workflow_status_id: statusIdMap.get(
+                visibleRole.workflow_status_id
+              ),
+              role_id: visibleRole.role_id,
+              template_id: visibleRole.template_id,
+              answer_reader_role_ids: visibleRole.answer_reader_role_ids,
+              questionnaire_name: visibleRole.questionnaire_name,
+            }))
+          );
+        }
+      }
+
       // clone workflow connections and build connection mapping
       const sourceConnections: WorkflowConnectionRecord[] = await trx
         .select('*')
@@ -456,6 +485,87 @@ export default class PostgresWorkflowDataSource implements WorkflowDataSource {
     await this.updateWorkflowTimestamp(updatedStatus.workflow_id);
 
     return this.createWorkflowStatusObject(updatedStatus);
+  }
+
+  async getWorkflowStatusVisibleRoles(
+    workflowStatusId: number
+  ): Promise<WorkflowStatusVisibleRole[]> {
+    const records: {
+      workflow_status_id: number;
+      role_id: number;
+      template_id: number | null;
+      answer_reader_role_ids: number[] | null;
+      questionnaire_name: string | null;
+    }[] = await database
+      .select('*')
+      .from('workflow_status_visible_roles')
+      .where('workflow_status_id', workflowStatusId)
+      .orderBy('role_id');
+
+    return records.map(
+      (record) =>
+        new WorkflowStatusVisibleRole(
+          record.workflow_status_id,
+          record.role_id,
+          record.template_id,
+          record.answer_reader_role_ids ?? [],
+          record.questionnaire_name
+        )
+    );
+  }
+
+  async getWorkflowStatusVisibleRoleIds(
+    workflowStatusId: number
+  ): Promise<number[]> {
+    return (await this.getWorkflowStatusVisibleRoles(workflowStatusId)).map(
+      (visibleRole) => visibleRole.roleId
+    );
+  }
+
+  async setWorkflowStatusVisibleRoles(
+    workflowStatusId: number,
+    roles: {
+      roleId: number;
+      templateId?: number | null;
+      answerReaderRoleIds?: number[] | null;
+      questionnaireName?: string | null;
+    }[]
+  ): Promise<WorkflowStatusVisibleRole[]> {
+    const workflowStatus = await this.getWorkflowStatus(workflowStatusId);
+
+    if (!workflowStatus) {
+      throw new GraphQLError(
+        `Could not find workflow status with id: ${workflowStatusId}`
+      );
+    }
+
+    // One row per role; the last entry for a role wins
+    const rolesById = new Map(roles.map((role) => [role.roleId, role]));
+
+    await database.transaction(async (trx) => {
+      await trx('workflow_status_visible_roles')
+        .where('workflow_status_id', workflowStatusId)
+        .delete();
+
+      if (rolesById.size > 0) {
+        await trx('workflow_status_visible_roles').insert(
+          [...rolesById.values()].map((role) => ({
+            workflow_status_id: workflowStatusId,
+            role_id: role.roleId,
+            template_id: role.templateId ?? null,
+            // A role always reads its own answers; no need to list it
+            answer_reader_role_ids: [
+              ...new Set(role.answerReaderRoleIds ?? []),
+            ].filter((readerRoleId) => readerRoleId !== role.roleId),
+            questionnaire_name: role.questionnaireName?.trim() || null,
+          }))
+        );
+      }
+    });
+
+    await this.updateWorkflowTimestamp(workflowStatus.workflowId);
+
+    return this.getWorkflowStatusVisibleRoles(workflowStatusId);
   }
 
   async createWorkflowConnection({

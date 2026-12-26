@@ -9,6 +9,7 @@ import { ProposalAuthorization } from '../auth/ProposalAuthorization';
 import { VisitAuthorization } from '../auth/VisitAuthorization';
 import { VisitRegistrationAuthorization } from '../auth/VisitRegistrationAuthorization';
 import { getSecondsFromAllocationTimeUnits } from './base/allocationTimeUnitConverter';
+import { mapClass, mapValue } from './utils';
 import { AdminDataSourceMock } from '../datasources/mockups/AdminDataSource';
 import { CallDataSourceMock } from '../datasources/mockups/CallDataSource';
 import { CoProposerClaimDataSourceMock } from '../datasources/mockups/CoProposerClaimDataSource';
@@ -29,6 +30,7 @@ import PredefinedMessageDataSourceMock from '../datasources/mockups/PredefinedMe
 import { ProposalDataSourceMock } from '../datasources/mockups/ProposalDataSource';
 import { PostgresProposalInternalCommentsDataSourceMock } from '../datasources/mockups/ProposalInternalCommentsDataSource';
 import { ProposalPdfTemplateDataSourceMock } from '../datasources/mockups/ProposalPdfTemplateDataSource';
+import { ProposalStatusQuestionnaireDataSourceMock } from '../datasources/mockups/ProposalStatusQuestionnaireDataSource';
 import { QuestionaryDataSourceMock } from '../datasources/mockups/QuestionaryDataSource';
 import { ReviewDataSourceMock } from '../datasources/mockups/ReviewDataSource';
 import { RoleClaimDataSourceMock } from '../datasources/mockups/RoleClaimDataSource';
@@ -42,6 +44,7 @@ import SystemDataSourceMock from '../datasources/mockups/SystemDataSource';
 import { TagDataSourceMock } from '../datasources/mockups/TagDataSource';
 import { TechniqueDataSourceMock } from '../datasources/mockups/TechniqueDataSource';
 import { TemplateDataSourceMock } from '../datasources/mockups/TemplateDataSource';
+import { TemplateVersionDataSourceMock } from '../datasources/mockups/TemplateVersionDataSource';
 import { UnitDataSourceMock } from '../datasources/mockups/UnitDataSource';
 import { UserDataSourceMock } from '../datasources/mockups/UserDataSource';
 import { VisitRegistrationClaimDataSourceMock } from '../datasources/mockups/VisitRegistrationClaimDataSource';
@@ -57,8 +60,6 @@ import { createApplicationEventBus } from '../events';
 import BasicUserDetailsLoader from '../loaders/BasicUserDetailsLoader';
 import { SkipAssetRegistrar } from '../services/assetRegistrar/skip/SkipAssetRegistrar';
 import { VisitDataSourceMock } from './../datasources/mockups/VisitDataSource';
-import { mapClass, mapValue } from './utils';
-import { TemplateVersionDataSourceMock } from '../datasources/mockups/TemplateVersionDataSource';
 
 mapClass(Tokens.RoleDataSource, RoleDataSourceMock);
 mapClass(Tokens.AdminDataSource, AdminDataSourceMock);
@@ -88,6 +89,10 @@ mapClass(
   PostgresProposalInternalCommentsDataSourceMock
 );
 mapClass(Tokens.WorkflowDataSource, WorkflowDataSourceMock);
+mapClass(
+  Tokens.ProposalStatusQuestionnaireDataSource,
+  ProposalStatusQuestionnaireDataSourceMock
+);
 mapClass(Tokens.StatusDataSource, StatusDataSourceMock);
 mapClass(Tokens.ExperimentDataSource, ExperimentDataSourceMock);
 mapClass(Tokens.StatusActionsDataSource, StatusActionsDataSourceMock);

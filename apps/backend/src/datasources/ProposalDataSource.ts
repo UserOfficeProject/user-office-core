@@ -18,7 +18,8 @@ export interface ProposalDataSource {
     sortDirection?: string,
     searchText?: string,
     principleInvestigator?: number[],
-    tags?: number[]
+    tags?: number[],
+    visibleToRoleId?: number
   ): Promise<{ totalCount: number; proposalViews: ProposalView[] }>;
   // Read
   get(primaryKey: number): Promise<Proposal | null>;
@@ -27,7 +28,8 @@ export interface ProposalDataSource {
     filter?: ProposalsFilter,
     first?: number,
     offset?: number,
-    tags?: number[]
+    tags?: number[],
+    visibleToRoleId?: number
   ): Promise<{ totalCount: number; proposals: Proposal[] }>;
   getInstrumentScientistProposals(
     scientistId: UserWithRole,
@@ -40,7 +42,8 @@ export interface ProposalDataSource {
     filter?: UserProposalsFilter,
     first?: number,
     offset?: number,
-    orderByCollection?: OrderByCollection[]
+    orderByCollection?: OrderByCollection[],
+    visibleToRoleId?: number
   ): Promise<{ userProposals: Proposal[]; totalCount: number }>;
   getProposalsByPks(pks: number[]): Promise<Proposal[]>;
   getProposalByVisitId(visitId: number): Promise<Proposal>;

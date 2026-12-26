@@ -11,6 +11,7 @@ import { RoleDataSource } from '../datasources/RoleDataSource';
 import { StatusDataSource } from '../datasources/StatusDataSource';
 import { TagDataSource } from '../datasources/TagDataSource';
 import { VisitDataSource } from '../datasources/VisitDataSource';
+import { WorkflowDataSource } from '../datasources/WorkflowDataSource';
 import { Roles } from '../models/Role';
 import { ProposalStatusDefaultShortCodes } from '../models/Status';
 import { UserWithRole, UserJWT } from '../models/User';
@@ -43,10 +44,52 @@ export class ProposalAuthorization {
     private instrumentDataSource: InstrumentDataSource,
     @inject(Tokens.DataAccessUsersDataSource)
     private dataAccessUsersDataSource: DataAccessUsersDataSource,
+    @inject(Tokens.WorkflowDataSource)
+    private workflowDataSource: WorkflowDataSource,
     @inject(Tokens.UserAuthorization) protected userAuth: UserAuthorization
   ) {}
 
-  private async resolveProposal(
+  /**
+   * Role visibility set on the proposal's current workflow status.
+   *
+   * - 'default': no roles picked on the status (or user officer / no role),
+   *   so the normal access rules decide.
+   * - 'hidden': roles are picked and the current role is not one of them.
+   * - 'granted': the current role is picked, so it can see every proposal in
+   *   the status. The User role is never granted this way, so applicants keep
+   *   seeing only their own proposals.
+   */
+  async getWorkflowStatusVisibility(
+    agent: UserWithRole | null,
+    proposal: Proposal
+  ): Promise<'default' | 'hidden' | 'granted'> {
+    const currentRole = agent?.currentRole;
+
+    if (
+      !currentRole ||
+      currentRole.shortCode === Roles.USER_OFFICER ||
+      !proposal.workflowStatusId
+    ) {
+      return 'default';
+    }
+
+    const visibleRoleIds =
+      await this.workflowDataSource.getWorkflowStatusVisibleRoleIds(
+        proposal.workflowStatusId
+      );
+
+    if (visibleRoleIds.length === 0) {
+      return 'default';
+    }
+
+    if (!visibleRoleIds.includes(currentRole.id)) {
+      return 'hidden';
+    }
+
+    return currentRole.shortCode === Roles.USER ? 'default' : 'granted';
+  }
+
+  protected async resolveProposal(
     proposalOrProposalPk: Proposal | number
   ): Promise<Proposal | null> {
     let proposal;
@@ -278,6 +321,19 @@ export class ProposalAuthorization {
 
     if (!proposal) {
       return false;
+    }
+
+    const workflowStatusVisibility = await this.getWorkflowStatusVisibility(
+      agent,
+      proposal
+    );
+
+    if (workflowStatusVisibility === 'hidden') {
+      return false;
+    }
+
+    if (workflowStatusVisibility === 'granted') {
+      return true;
     }
 
     const currentRole = agent?.currentRole?.shortCode;

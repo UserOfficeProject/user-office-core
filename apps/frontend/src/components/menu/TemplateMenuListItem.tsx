@@ -9,6 +9,7 @@ import InboxIcon from '@mui/icons-material/Inbox';
 import LibraryBooksIcon from '@mui/icons-material/LibraryBooks';
 import LocalShippingIcon from '@mui/icons-material/LocalShipping';
 import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
+import QuizIcon from '@mui/icons-material/Quiz';
 import Collapse from '@mui/material/Collapse';
 import ListItemButton from '@mui/material/ListItemButton';
 import ListItemIcon from '@mui/material/ListItemIcon';
@@ -34,6 +35,7 @@ const menuMap = {
   ShipmentDeclarationTemplates: '/ShipmentDeclarationTemplates',
   VisitTemplates: '/VisitTemplates',
   FeedbackTemplates: '/FeedbackTemplates',
+  StatusQuestionnaireTemplates: '/StatusQuestionnaireTemplates',
   EsiTemplates: '/EsiTemplates',
   SampleEsiTemplates: '/SampleEsiTemplates',
   EmailTemplates: '/EmailTemplates',
@@ -291,6 +293,17 @@ export function TemplateMenuListItem() {
               <FeedbackIcon />
             </ListItemIcon>
             <ListItemText primary="Feedback" />
+          </ListItemButton>
+        </Tooltip>
+        <Tooltip title="Questionnaires a role answers while a proposal is in a workflow status">
+          <ListItemButton
+            component={NavLink}
+            to={menuMap['StatusQuestionnaireTemplates']}
+          >
+            <ListItemIcon>
+              <QuizIcon />
+            </ListItemIcon>
+            <ListItemText primary="Status questionnaires" />
           </ListItemButton>
         </Tooltip>
       </Collapse>

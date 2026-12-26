@@ -57,6 +57,35 @@ export default class WorkflowQueries {
     return this.dataSource.getWorkflowStatus(workflowStatusId);
   }
 
+  /**
+   * Which roles are picked on a status and what they review is only for user
+   * officers. Workflow statuses are also part of what applicants load with a
+   * call, so other roles get an empty list rather than an error.
+   */
+  @Authorized()
+  async getWorkflowStatusVisibleRoles(
+    agent: UserWithRole | null,
+    workflowStatusId: number
+  ) {
+    if (agent?.currentRole?.shortCode !== Roles.USER_OFFICER) {
+      return [];
+    }
+
+    return this.dataSource.getWorkflowStatusVisibleRoles(workflowStatusId);
+  }
+
+  @Authorized()
+  async getWorkflowStatusVisibleRoleIds(
+    agent: UserWithRole | null,
+    workflowStatusId: number
+  ) {
+    if (agent?.currentRole?.shortCode !== Roles.USER_OFFICER) {
+      return [];
+    }
+
+    return this.dataSource.getWorkflowStatusVisibleRoleIds(workflowStatusId);
+  }
+
   @Authorized([Roles.USER_OFFICER])
   async getStatusChangingEventsByConnectionId(
     agent: UserWithRole | null,

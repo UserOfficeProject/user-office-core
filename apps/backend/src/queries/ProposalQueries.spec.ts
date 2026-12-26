@@ -19,6 +19,7 @@ import {
   dummyUserOfficerWithRole,
   dummyUserWithRole,
 } from '../datasources/mockups/UserDataSource';
+import { WorkflowDataSource } from '../datasources/WorkflowDataSource';
 import { Proposal } from '../models/Proposal';
 import { omit } from '../utils/helperFunctions';
 
@@ -150,7 +151,93 @@ test('Whitespace does not stop user-officer role viewing proposal', () => {
         undefined,
         'shortCode',
         undefined,
+        undefined,
         undefined
       );
     });
+});
+
+describe('Workflow status role visibility', () => {
+  const mockVisibleRoleIds = (roleIds: number[]) =>
+    jest
+      .spyOn(
+        container.resolve<WorkflowDataSource>(Tokens.WorkflowDataSource),
+        'getWorkflowStatusVisibleRoleIds'
+      )
+      .mockResolvedValue(roleIds);
+
+  // An instrument scientist who is not assigned to the proposal in any way
+  const unassignedInstrumentScientist = {
+    ...dummyUserNotOnProposalWithRole,
+    currentRole: dummyInstrumentScientist.currentRole,
+  };
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  test('A user on the proposal cannot get it when its workflow status is hidden from the role', async () => {
+    const visibilitySpy = mockVisibleRoleIds([999]);
+
+    await expect(proposalQueries.get(dummyUserWithRole, 1)).resolves.toBe(null);
+    expect(visibilitySpy).toHaveBeenCalledWith(dummyProposal.workflowStatusId);
+  });
+
+  test('An unassigned instrument scientist cannot get a proposal by default', async () => {
+    mockVisibleRoleIds([]);
+
+    await expect(
+      proposalQueries.get(unassignedInstrumentScientist, 1)
+    ).resolves.toBe(null);
+  });
+
+  test('A role picked on the workflow status can get every proposal in it', async () => {
+    mockVisibleRoleIds([unassignedInstrumentScientist.currentRole!.id]);
+
+    await expect(
+      proposalQueries.get(unassignedInstrumentScientist, 1)
+    ).resolves.toBeTruthy();
+  });
+
+  test('Picking the User role does not let users see proposals they are not on', async () => {
+    mockVisibleRoleIds([dummyUserNotOnProposalWithRole.currentRole!.id]);
+
+    await expect(
+      proposalQueries.get(dummyUserNotOnProposalWithRole, 1)
+    ).resolves.toBe(null);
+  });
+
+  test('A user officer can get a proposal whose workflow status is hidden from other roles', async () => {
+    const visibilitySpy = mockVisibleRoleIds([999]);
+
+    await expect(
+      proposalQueries.get(dummyUserOfficerWithRole, 1)
+    ).resolves.toBe(dummyProposal);
+    expect(visibilitySpy).not.toHaveBeenCalled();
+  });
+
+  test('Proposal lists are limited by role for non user officers only', async () => {
+    const getProposalsSpy = jest.spyOn(
+      container.resolve<ProposalDataSourceMock>(Tokens.ProposalDataSource),
+      'getProposals'
+    );
+
+    await proposalQueries.getAll(dummyInstrumentScientist);
+    expect(getProposalsSpy).toHaveBeenLastCalledWith(
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      dummyInstrumentScientist.currentRole?.id
+    );
+
+    await proposalQueries.getAll(dummyUserOfficerWithRole);
+    expect(getProposalsSpy).toHaveBeenLastCalledWith(
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined
+    );
+  });
 });
