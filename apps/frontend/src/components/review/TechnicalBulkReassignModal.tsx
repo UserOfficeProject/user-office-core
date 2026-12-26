@@ -1,4 +1,4 @@
-import { Column } from '@material-table/core';
+import MaterialTable, { Column } from '@material-table/core';
 import Delete from '@mui/icons-material/Delete';
 import Alert from '@mui/material/Alert';
 import Autocomplete from '@mui/material/Autocomplete';
@@ -14,7 +14,6 @@ import Typography from '@mui/material/Typography';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import MaterialTable from 'components/common/MaterialTable';
 import StyledDialog from 'components/common/StyledDialog';
 import {
   ProposalViewInstrument,
