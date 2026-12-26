@@ -100,6 +100,9 @@ export class Proposal implements Partial<ProposalOrigin> {
 
   @Field(() => String, { nullable: true })
   public fileId?: string | null;
+
+  @Field(() => Int, { nullable: true })
+  public postAwardQuestionaryId?: number | null;
 }
 
 @ObjectType()
@@ -278,6 +281,21 @@ export class ProposalResolver {
       context.user,
       proposal.questionaryId,
       TemplateCategoryId.PROPOSAL_QUESTIONARY
+    );
+  }
+
+  @FieldResolver(() => Questionary, { nullable: true })
+  async postAwardQuestionary(
+    @Root() proposal: Proposal,
+    @Ctx() context: ResolverContext
+  ): Promise<Questionary | null> {
+    if (!proposal.postAwardQuestionaryId) {
+      return null;
+    }
+
+    return context.queries.questionary.getQuestionary(
+      context.user,
+      proposal.postAwardQuestionaryId
     );
   }
 

@@ -162,6 +162,7 @@ const PROPOSAL_WORKFLOW_PREVIEW_DATA = {
       submittedDate: new Date('2026-01-01T00:00:00.000Z'),
       experimentSequence: null,
       fileId: null,
+      postAwardQuestionaryId: null,
     } satisfies Proposal,
   ],
   pi: SAMPLE_USER,
@@ -274,6 +275,7 @@ const PROPOSAL_WORKFLOW_PREVIEW_DATA = {
     isActive: true,
     sort_order: 1,
     experimentWorkflowId: 1,
+    postAwardTemplateId: null,
   } satisfies Call,
 };
 

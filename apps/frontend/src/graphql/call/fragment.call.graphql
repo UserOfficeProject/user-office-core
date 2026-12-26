@@ -22,6 +22,7 @@ fragment call on Call {
   experimentSafetyPdfTemplateId
   fapReviewTemplateId
   technicalReviewTemplateId
+  postAwardTemplateId
   allocationTimeUnit
   instruments {
     id

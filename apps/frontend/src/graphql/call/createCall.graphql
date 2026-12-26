@@ -24,6 +24,7 @@ mutation createCall(
   $experimentSafetyPdfTemplateId: Int
   $fapReviewTemplateId: Int
   $technicalReviewTemplateId: Int
+  $postAwardTemplateId: Int
   $title: String
   $description: String
   $faps: [Int!]
@@ -55,6 +56,7 @@ mutation createCall(
       experimentSafetyPdfTemplateId: $experimentSafetyPdfTemplateId
       fapReviewTemplateId: $fapReviewTemplateId
       technicalReviewTemplateId: $technicalReviewTemplateId
+      postAwardTemplateId: $postAwardTemplateId
       title: $title
       description: $description
       faps: $faps
