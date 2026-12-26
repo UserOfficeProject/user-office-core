@@ -4,6 +4,15 @@ import { container } from 'tsyringe';
 import ProposalMutations from './ProposalMutations';
 import { Tokens } from '../config/Tokens';
 import {
+  CallDataSourceMock,
+  dummyCall,
+} from '../datasources/mockups/CallDataSource';
+import { ExperimentDataSourceMock } from '../datasources/mockups/ExperimentDataSource';
+import {
+  dummyInstrumentWithManagementTime,
+  InstrumentDataSourceMock,
+} from '../datasources/mockups/InstrumentDataSource';
+import {
   dummyProposal,
   dummyProposalSubmitted,
   dummyProposalWithNotActiveCall,
@@ -12,6 +21,7 @@ import {
 import { StatusDataSourceMock } from '../datasources/mockups/StatusDataSource';
 import {
   dummyInstrumentScientist,
+  dummyInstrumentScientistWithDerivedRole,
   dummyPrincipalInvestigatorWithRole,
   dummyUserNotOnProposal,
   dummyUserNotOnProposalWithRole,
@@ -19,9 +29,11 @@ import {
   dummyUserWithRole,
 } from '../datasources/mockups/UserDataSource';
 import { WorkflowDataSourceMock } from '../datasources/mockups/WorkflowDataSource';
+import { Experiment, ExperimentStatus } from '../models/Experiment';
 import { Proposal } from '../models/Proposal';
 import { isRejection, Rejection } from '../models/Rejection';
 import { Status } from '../models/Status';
+import { UserWithRole } from '../models/User';
 import { WorkflowType } from '../models/Workflow';
 import { WorkflowStatus } from '../models/WorkflowStatus';
 
@@ -30,6 +42,9 @@ const proposalMutations = container.resolve(ProposalMutations);
 let proposalDataSource: ProposalDataSourceMock;
 let statusDataSource: StatusDataSourceMock;
 let workflowDataSource: WorkflowDataSourceMock;
+let instrumentDataSource: InstrumentDataSourceMock;
+let experimentDataSource: ExperimentDataSourceMock;
+let callDataSource: CallDataSourceMock;
 
 beforeEach(() => {
   proposalDataSource = container.resolve<ProposalDataSourceMock>(
@@ -44,6 +59,16 @@ beforeEach(() => {
   workflowDataSource = container.resolve<WorkflowDataSourceMock>(
     Tokens.WorkflowDataSource
   );
+
+  instrumentDataSource = container.resolve<InstrumentDataSourceMock>(
+    Tokens.InstrumentDataSource
+  );
+
+  experimentDataSource = container.resolve<ExperimentDataSourceMock>(
+    Tokens.ExperimentDataSource
+  );
+
+  callDataSource = container.resolve<CallDataSourceMock>(Tokens.CallDataSource);
 });
 
 test('A user on the proposal can update its title if it is in edit mode', () => {
@@ -797,6 +822,37 @@ describe('Test technique proposal change status', () => {
     );
   });
 
+  test('An instrument scientist cannot approve a proposal from submitted status', async () => {
+    jest.spyOn(proposalDataSource, 'getProposalsByPks').mockResolvedValue([
+      {
+        ...dummyProposal,
+        primaryKey: 1,
+        workflowStatusId: submittedId,
+      },
+    ]);
+
+    const createSpy = jest
+      .spyOn(experimentDataSource, 'create')
+      .mockResolvedValue({} as Experiment);
+
+    const result = await proposalMutations.changeTechniqueProposalsStatus(
+      dummyInstrumentScientist,
+      {
+        workflowStatusId: approvedId,
+        proposalPks: [1],
+      }
+    );
+
+    // NOTE: the experiment must not be created when the transition is rejected
+    expect(createSpy).not.toHaveBeenCalled();
+
+    expect(result).toEqual(
+      expect.objectContaining({
+        message: expect.stringContaining('forbidden status transition'),
+      })
+    );
+  });
+
   test('A user officer can change to/from any status', async () => {
     jest.spyOn(proposalDataSource, 'getProposalsByPks').mockResolvedValue([
       {
@@ -833,5 +889,519 @@ describe('Test technique proposal change status', () => {
         ]),
       })
     );
+  });
+
+  describe('Experiment creation on approval', () => {
+    beforeEach(() => {
+      jest
+        .spyOn(experimentDataSource, 'getExperimentsByProposalPk')
+        .mockResolvedValue([]);
+    });
+
+    test('A scientist approving a proposal without experiment creates an active experiment', async () => {
+      jest.spyOn(proposalDataSource, 'getProposalsByPks').mockResolvedValue([
+        {
+          ...dummyProposal,
+          primaryKey: 1,
+          workflowStatusId: underReviewId,
+        },
+      ]);
+
+      const createSpy = jest
+        .spyOn(experimentDataSource, 'create')
+        .mockImplementation(async (experiment) => {
+          return {
+            experimentPk: 10,
+            experimentId: 'EXPERIMENT-1',
+            createdAt: new Date(),
+            updatedAt: new Date(),
+            ...experiment,
+          } as Experiment;
+        });
+
+      const result = await proposalMutations.changeTechniqueProposalsStatus(
+        dummyInstrumentScientist,
+        {
+          workflowStatusId: approvedId,
+          proposalPks: [1],
+        }
+      );
+
+      expect(result).toEqual(
+        expect.objectContaining({
+          proposals: expect.arrayContaining([
+            expect.objectContaining({
+              primaryKey: 1,
+              workflowStatusId: approvedId,
+            }),
+          ]),
+        })
+      );
+
+      expect(createSpy).toHaveBeenCalledTimes(1);
+      const createdExperiment = createSpy.mock.calls[0][0];
+
+      expect(createdExperiment).toEqual(
+        expect.objectContaining({
+          proposalPk: 1,
+          scheduledEventId: null,
+          status: ExperimentStatus.ACTIVE,
+          localContactId: null,
+          instrumentId: dummyInstrumentWithManagementTime.id,
+        })
+      );
+
+      // startsAt is now, endsAt is exactly one year after startsAt
+      const startsAt = new Date(createdExperiment.startsAt);
+      const endsAt = new Date(createdExperiment.endsAt);
+
+      expect(Math.abs(Date.now() - startsAt.getTime())).toBeLessThan(10_000);
+      expect(endsAt.getFullYear()).toBe(startsAt.getFullYear() + 1);
+      expect(endsAt.getMonth()).toBe(startsAt.getMonth());
+      expect(endsAt.getDate()).toBe(startsAt.getDate());
+    });
+
+    test('A scientist with a derived instrument scientist role can also trigger experiment creation on approval', async () => {
+      jest.spyOn(proposalDataSource, 'getProposalsByPks').mockResolvedValue([
+        {
+          ...dummyProposal,
+          primaryKey: 1,
+          workflowStatusId: underReviewId,
+        },
+      ]);
+
+      const createSpy = jest
+        .spyOn(experimentDataSource, 'create')
+        .mockResolvedValue({} as Experiment);
+
+      const result = await proposalMutations.changeTechniqueProposalsStatus(
+        dummyInstrumentScientistWithDerivedRole,
+        {
+          workflowStatusId: approvedId,
+          proposalPks: [1],
+        }
+      );
+
+      expect(result).toEqual(
+        expect.objectContaining({
+          proposals: expect.arrayContaining([
+            expect.objectContaining({
+              primaryKey: 1,
+              workflowStatusId: approvedId,
+            }),
+          ]),
+        })
+      );
+
+      expect(createSpy).toHaveBeenCalledTimes(1);
+      expect(createSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          proposalPk: 1,
+          status: ExperimentStatus.ACTIVE,
+        })
+      );
+    });
+
+    test('A scientist approving a proposal that already has an experiment does not create another experiment', async () => {
+      jest.spyOn(proposalDataSource, 'getProposalsByPks').mockResolvedValue([
+        {
+          ...dummyProposal,
+          primaryKey: 1,
+          workflowStatusId: underReviewId,
+        },
+      ]);
+
+      jest
+        .spyOn(experimentDataSource, 'getExperimentsByProposalPk')
+        .mockResolvedValue([{}] as Experiment[]);
+
+      const createSpy = jest
+        .spyOn(experimentDataSource, 'create')
+        .mockResolvedValue({} as Experiment);
+
+      const result = await proposalMutations.changeTechniqueProposalsStatus(
+        dummyInstrumentScientist,
+        {
+          workflowStatusId: approvedId,
+          proposalPks: [1],
+        }
+      );
+
+      expect(result).toEqual(
+        expect.objectContaining({
+          proposals: expect.arrayContaining([
+            expect.objectContaining({
+              primaryKey: 1,
+              workflowStatusId: approvedId,
+            }),
+          ]),
+        })
+      );
+
+      expect(createSpy).not.toHaveBeenCalled();
+    });
+
+    test('A failure to create the experiment prevents the proposal from being approved', async () => {
+      jest.spyOn(proposalDataSource, 'getProposalsByPks').mockResolvedValue([
+        {
+          ...dummyProposal,
+          primaryKey: 1,
+          workflowStatusId: underReviewId,
+        },
+      ]);
+
+      const createSpy = jest
+        .spyOn(experimentDataSource, 'create')
+        .mockRejectedValue(new Error('Experiment creation failed'));
+
+      const result = await proposalMutations.changeTechniqueProposalsStatus(
+        dummyInstrumentScientist,
+        {
+          workflowStatusId: approvedId,
+          proposalPks: [1],
+        }
+      );
+
+      if (!isRejection(result)) {
+        throw new Error(`Expected a rejection, got: ${JSON.stringify(result)}`);
+      }
+
+      expect(result.message).toContain(
+        'Could not change status as experiment creation failed for approved technique proposal'
+      );
+
+      expect(createSpy).toHaveBeenCalledTimes(1);
+    });
+
+    test('A scientist approving multiple proposals without experiments creates one draft experiment per proposal', async () => {
+      jest.spyOn(proposalDataSource, 'getProposalsByPks').mockResolvedValue([
+        {
+          ...dummyProposal,
+          primaryKey: 1,
+          workflowStatusId: underReviewId,
+        },
+        {
+          ...dummyProposal,
+          primaryKey: 2,
+          workflowStatusId: underReviewId,
+        },
+      ]);
+
+      const createSpy = jest
+        .spyOn(experimentDataSource, 'create')
+        .mockResolvedValue({} as Experiment);
+
+      const result = await proposalMutations.changeTechniqueProposalsStatus(
+        dummyInstrumentScientist,
+        {
+          workflowStatusId: approvedId,
+          proposalPks: [1, 2],
+        }
+      );
+
+      expect(result).toEqual(
+        expect.objectContaining({
+          proposals: expect.arrayContaining([
+            expect.objectContaining({
+              primaryKey: 1,
+              workflowStatusId: approvedId,
+            }),
+            expect.objectContaining({
+              primaryKey: 2,
+              workflowStatusId: approvedId,
+            }),
+          ]),
+        })
+      );
+
+      expect(createSpy).toHaveBeenCalledTimes(2);
+      const createdProposalPks = createSpy.mock.calls.map(
+        (call) => call[0].proposalPk
+      );
+
+      expect([...createdProposalPks].sort()).toEqual([1, 2]);
+    });
+
+    test('A scientist cannot approve a proposal without an instrument assigned', async () => {
+      jest.spyOn(proposalDataSource, 'getProposalsByPks').mockResolvedValue([
+        {
+          ...dummyProposal,
+          primaryKey: 1,
+          workflowStatusId: underReviewId,
+        },
+      ]);
+
+      jest
+        .spyOn(instrumentDataSource, 'getInstrumentsByProposalPk')
+        .mockResolvedValue([]);
+
+      const createSpy = jest
+        .spyOn(experimentDataSource, 'create')
+        .mockResolvedValue({} as Experiment);
+
+      const result = await proposalMutations.changeTechniqueProposalsStatus(
+        dummyInstrumentScientist,
+        {
+          workflowStatusId: approvedId,
+          proposalPks: [1],
+        }
+      );
+
+      expect(result).toEqual(
+        expect.objectContaining({
+          message: expect.stringContaining('forbidden status transition'),
+        })
+      );
+
+      expect(createSpy).not.toHaveBeenCalled();
+    });
+
+    test('A user officer approving a proposal without experiment creates an active experiment', async () => {
+      jest.spyOn(proposalDataSource, 'getProposalsByPks').mockResolvedValue([
+        {
+          ...dummyProposal,
+          primaryKey: 1,
+          workflowStatusId: underReviewId,
+        },
+      ]);
+
+      const createSpy = jest
+        .spyOn(experimentDataSource, 'create')
+        .mockImplementation(async (experiment) => {
+          return {
+            experimentPk: 10,
+            experimentId: 'EXPERIMENT-1',
+            createdAt: new Date(),
+            updatedAt: new Date(),
+            ...experiment,
+          } as Experiment;
+        });
+
+      const result = await proposalMutations.changeTechniqueProposalsStatus(
+        dummyUserOfficerWithRole,
+        {
+          workflowStatusId: approvedId,
+          proposalPks: [1],
+        }
+      );
+
+      expect(result).toEqual(
+        expect.objectContaining({
+          proposals: expect.arrayContaining([
+            expect.objectContaining({
+              primaryKey: 1,
+              workflowStatusId: approvedId,
+            }),
+          ]),
+        })
+      );
+
+      expect(createSpy).toHaveBeenCalledTimes(1);
+      expect(createSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          proposalPk: 1,
+          scheduledEventId: null,
+          status: ExperimentStatus.ACTIVE,
+          localContactId: null,
+          instrumentId: dummyInstrumentWithManagementTime.id,
+        })
+      );
+    });
+
+    test('An API access token approving a proposal without experiment creates an active experiment', async () => {
+      jest.spyOn(proposalDataSource, 'getProposalsByPks').mockResolvedValue([
+        {
+          ...dummyProposal,
+          primaryKey: 1,
+          workflowStatusId: underReviewId,
+        },
+      ]);
+
+      const createSpy = jest
+        .spyOn(experimentDataSource, 'create')
+        .mockResolvedValue({} as Experiment);
+
+      const apiAccessToken: UserWithRole = {
+        ...dummyUserWithRole,
+        isApiAccessToken: true,
+        accessPermissions: {
+          'ProposalMutations.changeTechniqueProposalsStatus': true,
+        },
+      };
+
+      const result = await proposalMutations.changeTechniqueProposalsStatus(
+        apiAccessToken,
+        {
+          workflowStatusId: approvedId,
+          proposalPks: [1],
+        }
+      );
+
+      expect(result).toEqual(
+        expect.objectContaining({
+          proposals: expect.arrayContaining([
+            expect.objectContaining({
+              primaryKey: 1,
+              workflowStatusId: approvedId,
+            }),
+          ]),
+        })
+      );
+
+      expect(createSpy).toHaveBeenCalledTimes(1);
+      expect(createSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          proposalPk: 1,
+          status: ExperimentStatus.ACTIVE,
+        })
+      );
+    });
+
+    test('A user officer can approve a proposal from draft status and create an active experiment', async () => {
+      jest.spyOn(proposalDataSource, 'getProposalsByPks').mockResolvedValue([
+        {
+          ...dummyProposal,
+          primaryKey: 1,
+          workflowStatusId: draftId,
+        },
+      ]);
+
+      const createSpy = jest
+        .spyOn(experimentDataSource, 'create')
+        .mockResolvedValue({} as Experiment);
+
+      const result = await proposalMutations.changeTechniqueProposalsStatus(
+        dummyUserOfficerWithRole,
+        {
+          workflowStatusId: approvedId,
+          proposalPks: [1],
+        }
+      );
+
+      expect(result).toEqual(
+        expect.objectContaining({
+          proposals: expect.arrayContaining([
+            expect.objectContaining({
+              primaryKey: 1,
+              workflowStatusId: approvedId,
+            }),
+          ]),
+        })
+      );
+
+      expect(createSpy).toHaveBeenCalledTimes(1);
+      expect(createSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          proposalPk: 1,
+          status: ExperimentStatus.ACTIVE,
+        })
+      );
+    });
+
+    test('A user officer cannot approve a proposal without an instrument assigned', async () => {
+      jest.spyOn(proposalDataSource, 'getProposalsByPks').mockResolvedValue([
+        {
+          ...dummyProposal,
+          primaryKey: 1,
+          workflowStatusId: underReviewId,
+        },
+      ]);
+
+      jest
+        .spyOn(instrumentDataSource, 'getInstrumentsByProposalPk')
+        .mockResolvedValue([]);
+
+      const createSpy = jest
+        .spyOn(experimentDataSource, 'create')
+        .mockResolvedValue({} as Experiment);
+
+      const result = await proposalMutations.changeTechniqueProposalsStatus(
+        dummyUserOfficerWithRole,
+        {
+          workflowStatusId: approvedId,
+          proposalPks: [1],
+        }
+      );
+
+      expect(result).toEqual(
+        expect.objectContaining({
+          message: expect.stringContaining('no instrument is assigned'),
+        })
+      );
+
+      expect(createSpy).not.toHaveBeenCalled();
+    });
+
+    test('A scientist cannot approve a proposal when the call has no ESI template configured', async () => {
+      jest.spyOn(proposalDataSource, 'getProposalsByPks').mockResolvedValue([
+        {
+          ...dummyProposal,
+          primaryKey: 1,
+          workflowStatusId: underReviewId,
+        },
+      ]);
+
+      jest
+        .spyOn(callDataSource, 'getCall')
+        .mockResolvedValue({ ...dummyCall, esiTemplateId: undefined });
+
+      const createSpy = jest
+        .spyOn(experimentDataSource, 'create')
+        .mockResolvedValue({} as Experiment);
+
+      const result = await proposalMutations.changeTechniqueProposalsStatus(
+        dummyInstrumentScientist,
+        {
+          workflowStatusId: approvedId,
+          proposalPks: [1],
+        }
+      );
+
+      expect(result).toEqual(
+        expect.objectContaining({
+          message: expect.stringContaining(
+            'has no Experiment Safety template configured'
+          ),
+        })
+      );
+
+      expect(createSpy).not.toHaveBeenCalled();
+    });
+
+    test('A user officer cannot approve a proposal when the call has no ESI template configured', async () => {
+      jest.spyOn(proposalDataSource, 'getProposalsByPks').mockResolvedValue([
+        {
+          ...dummyProposal,
+          primaryKey: 1,
+          workflowStatusId: underReviewId,
+        },
+      ]);
+
+      jest
+        .spyOn(callDataSource, 'getCall')
+        .mockResolvedValue({ ...dummyCall, esiTemplateId: undefined });
+
+      const createSpy = jest
+        .spyOn(experimentDataSource, 'create')
+        .mockResolvedValue({} as Experiment);
+
+      const result = await proposalMutations.changeTechniqueProposalsStatus(
+        dummyUserOfficerWithRole,
+        {
+          workflowStatusId: approvedId,
+          proposalPks: [1],
+        }
+      );
+
+      expect(result).toEqual(
+        expect.objectContaining({
+          message: expect.stringContaining(
+            'has no Experiment Safety template configured'
+          ),
+        })
+      );
+
+      expect(createSpy).not.toHaveBeenCalled();
+    });
   });
 });
