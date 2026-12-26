@@ -93,8 +93,23 @@ describe('DataAccessUsersMutations', () => {
 
       expect(result).toBeInstanceOf(Rejection);
       expect((result as Rejection).reason).toBe(
-        'User can not be symultaneously a data access user and a member of the proposal'
+        'User can not be simultaneously a data access user and a member of the proposal'
       );
+    });
+
+    it('identifies the proposal member in a mixed data access user update', async () => {
+      const result = await dataAccessUsersMutations.updateDataAccessUsers(
+        dummyPrincipalInvestigatorWithRole,
+        {
+          proposalPk: dummyProposalSubmitted.primaryKey,
+          userIds: [basicDummyUserNotOnProposal.id, dummyUser.id],
+        }
+      );
+
+      expect(result).toBeInstanceOf(Rejection);
+      expect((result as Rejection).context.alreadyMemberIds).toEqual([
+        dummyUser.id,
+      ]);
     });
   });
 });
