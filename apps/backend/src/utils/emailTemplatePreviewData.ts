@@ -162,6 +162,7 @@ const PROPOSAL_WORKFLOW_PREVIEW_DATA = {
       submittedDate: new Date('2026-01-01T00:00:00.000Z'),
       experimentSequence: null,
       fileId: null,
+      lastEdited: new Date('2026-01-01T00:00:00.000Z'),
     } satisfies Proposal,
   ],
   pi: SAMPLE_USER,
