@@ -448,8 +448,7 @@ describe('essEmailHandler co-proposer invites', () => {
   });
 
   describe('handling VISIT_REGISTRATION_APPROVED and VISIT_REGISTRATION_CANCELLED events', () => {
-    // Matches dates formatted as "dd-MM-yyyy HH:mm" followed by the timezone abbreviation like "CET".
-    const FORMATTED_DATE_WITH_TZ = /^\d{2}-\d{2}-\d{4} \d{2}:\d{2} [A-Z]+$/;
+    const FORMATTED_DATE = /^\d{2}-\d{2}-\d{4}$/;
 
     let visitDataSourceMock: VisitDataSourceMock;
     let adminDataSourceMock: AdminDataSourceMock;
@@ -465,17 +464,9 @@ describe('essEmailHandler co-proposer invites', () => {
 
       jest
         .spyOn(adminDataSourceMock, 'getSetting')
-        .mockImplementation(async (id) => {
-          if (id === SettingsId.DATE_TIME_FORMAT) {
-            return new Settings(
-              SettingsId.DATE_TIME_FORMAT,
-              'dd-MM-yyyy HH:mm',
-              ''
-            );
-          }
-
-          return new Settings(SettingsId.TIMEZONE, 'Europe/Stockholm', '');
-        });
+        .mockResolvedValue(
+          new Settings(SettingsId.DATE_FORMAT, 'dd-MM-yyyy', '')
+        );
     });
 
     it('should send email with correct template when visit registration is approved', async () => {
@@ -492,8 +483,8 @@ describe('essEmailHandler co-proposer invites', () => {
           content: { template: EmailTemplateId.VISIT_REGISTRATION_APPROVED },
           substitution_data: expect.objectContaining({
             preferredname: dummyUser.preferredname,
-            startsAt: expect.stringMatching(FORMATTED_DATE_WITH_TZ),
-            endsAt: expect.stringMatching(FORMATTED_DATE_WITH_TZ),
+            startsAt: expect.stringMatching(FORMATTED_DATE),
+            endsAt: expect.stringMatching(FORMATTED_DATE),
             proposalTitle: 'title',
             proposalId: 'shortCode',
             oidcSub: dummyUser.oidcSub,
@@ -525,8 +516,8 @@ describe('essEmailHandler co-proposer invites', () => {
           },
           substitution_data: expect.objectContaining({
             preferredname: dummyUser.preferredname,
-            startsAt: expect.stringMatching(FORMATTED_DATE_WITH_TZ),
-            endsAt: expect.stringMatching(FORMATTED_DATE_WITH_TZ),
+            startsAt: expect.stringMatching(FORMATTED_DATE),
+            endsAt: expect.stringMatching(FORMATTED_DATE),
             proposalTitle: 'title',
             proposalId: 'shortCode',
             oidcSub: dummyUser.oidcSub,
