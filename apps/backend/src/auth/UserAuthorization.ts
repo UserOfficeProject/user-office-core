@@ -142,10 +142,9 @@ export abstract class UserAuthorization {
       .then((userFaps) => userFaps.length > 0);
   }
 
-  async listReadableUsers(
-    agent: UserWithRole | null,
-    ids: number[]
-  ): Promise<number[]> {
+  async getReadableUserIds(
+    agent: UserWithRole | null
+  ): Promise<number[] | null> {
     if (!agent) {
       return [];
     }
@@ -162,12 +161,7 @@ export abstract class UserAuthorization {
       isApiAccessToken ||
       isInternalReviewer
     ) {
-      return ids;
-    }
-
-    const self = [];
-    if (ids.includes(agent.id)) {
-      self.push(agent.id);
+      return null;
     }
 
     const relatedProposalUsers =
@@ -185,15 +179,28 @@ export abstract class UserAuthorization {
         agent.id
       );
 
-    const availableUsers = [
-      ...self,
-      ...ids.filter((id) => relatedProposalUsers.includes(id)),
-      ...ids.filter((id) => relatedVisitorUsers.includes(id)),
-      ...ids.filter((id) => relatedFapUsers.includes(id)),
-      ...ids.filter((id) => allReviewersOnInternalReview.includes(id)),
+    return [
+      ...new Set([
+        agent.id,
+        ...relatedProposalUsers,
+        ...relatedVisitorUsers,
+        ...relatedFapUsers,
+        ...allReviewersOnInternalReview,
+      ]),
     ];
+  }
 
-    return availableUsers;
+  async listReadableUsers(
+    agent: UserWithRole | null,
+    ids: number[]
+  ): Promise<number[]> {
+    const readableUserIds = await this.getReadableUserIds(agent);
+
+    if (readableUserIds === null) {
+      return ids;
+    }
+
+    return ids.filter((id) => readableUserIds.includes(id));
   }
 
   async canReadUser(agent: UserWithRole | null, id: number): Promise<boolean> {

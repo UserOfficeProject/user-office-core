@@ -1,0 +1,20 @@
+query findUsers(
+  $first: Int
+  $offset: Int
+  $userRole: UserRole
+  $subtractUsers: [Int!]
+  $searchText: String
+) {
+  findUsers(
+    first: $first
+    offset: $offset
+    userRole: $userRole
+    subtractUsers: $subtractUsers
+    searchText: $searchText
+  ) {
+    users {
+      ...basicUserDetails
+    }
+    totalCount
+  }
+}

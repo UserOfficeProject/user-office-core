@@ -53,7 +53,7 @@ export default class DataAccessUsersMutations {
       }
       if (alreadyMemberIds.length > 0) {
         return rejection(
-          'User can not be symultaneously a data access user and a member of the proposal',
+          'User can not be simultaneously a data access user and a member of the proposal',
           { alreadyMemberIds }
         );
       }

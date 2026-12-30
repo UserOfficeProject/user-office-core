@@ -12,10 +12,13 @@ import { logger } from '@user-office-software/duo-logger';
 import { container } from 'tsyringe';
 
 import UserQueries from './UserQueries';
+import { UserAuthorization } from '../auth/UserAuthorization';
 import { Tokens } from '../config/Tokens';
+import { AdminDataSource } from '../datasources/AdminDataSource';
 import {
   basicDummyUser,
   basicDummyUserNotOnProposal,
+  dummyInstrumentScientist,
   dummyUserOfficerWithDerivedRole,
   dummyProposalMemberWithRole,
   dummySecondVisitorWithRole,
@@ -31,10 +34,12 @@ import {
   tags,
 } from '../datasources/mockups/UserDataSource';
 import { VisitDataSourceMock } from '../datasources/mockups/VisitDataSource';
+import { FeatureId } from '../models/Feature';
 import {
   AuthJwtApiTokenPayload,
   AuthJwtPayload,
   UserJWT,
+  UserRole,
 } from '../models/User';
 import { resolveBasicUserDetailsReference } from '../resolvers/types/BasicUserDetails';
 import { resolveUserReference } from '../resolvers/types/User';
@@ -68,9 +73,9 @@ describe('UserQueries', () => {
     });
   });
 
-  test('A user is allowed to fetch all relevant accounts', () => {
+  test('A user is allowed to find all relevant accounts', () => {
     return expect(
-      userQueries.getAll(dummyUserWithRole, { searchText: '' })
+      userQueries.findAll(dummyUserWithRole, { searchText: '' })
     ).resolves.toStrictEqual({
       totalCount: 2,
       users: [basicDummyUser, basicDummyUserNotOnProposal],
@@ -81,6 +86,555 @@ describe('UserQueries', () => {
     return expect(userQueries.getAll(null, { searchText: '' })).resolves.toBe(
       null
     );
+  });
+
+  describe('user search', () => {
+    const adminDataSource = container.resolve<AdminDataSource>(
+      Tokens.AdminDataSource
+    );
+    const userAuth = container.resolve<UserAuthorization>(
+      Tokens.UserAuthorization
+    );
+    const tokenAgent = {
+      ...dummyUserWithRole,
+      isApiAccessToken: true,
+      accessPermissions: { 'UserQueries.getAll': true },
+    };
+    const datasourceResult = {
+      totalCount: 7,
+      users: [basicDummyUser, basicDummyUserNotOnProposal],
+    };
+    const pageSizes = [
+      [undefined, 20],
+      [0, 20],
+      [5, 5],
+      [100, 100],
+      [500, 100],
+      [-3, 1],
+    ] as const;
+
+    const setEmailSearch = (isEnabled: boolean) =>
+      jest
+        .spyOn(adminDataSource, 'getFeatures')
+        .mockResolvedValue([
+          { id: FeatureId.EMAIL_SEARCH, isEnabled, description: '' },
+        ]);
+    let getUsers: jest.SpyInstance;
+    let getByEmail: jest.SpyInstance;
+    let getPreviousCollaborators: jest.SpyInstance;
+    let getReadableUserIds: jest.SpyInstance;
+    let canReadUser: jest.SpyInstance;
+
+    beforeEach(() => {
+      setEmailSearch(false);
+      getUsers = jest
+        .spyOn(userQueries.dataSource, 'getUsers')
+        .mockResolvedValue(datasourceResult);
+      getByEmail = jest
+        .spyOn(userQueries.dataSource, 'getBasicUserDetailsByEmail')
+        .mockResolvedValue(basicDummyUserNotOnProposal);
+      getPreviousCollaborators = jest
+        .spyOn(userQueries.dataSource, 'getPreviousCollaborators')
+        .mockResolvedValue({
+          totalCount: 3,
+          users: [
+            { ...basicDummyUser, id: dummyUserWithRole.id },
+            { ...basicDummyUser, id: dummyUserOfficerWithRole.id },
+            { ...basicDummyUserNotOnProposal, id: 123 },
+          ],
+        });
+      getReadableUserIds = jest
+        .spyOn(userAuth, 'getReadableUserIds')
+        .mockResolvedValue(null);
+      canReadUser = jest.spyOn(userAuth, 'canReadUser');
+    });
+
+    afterEach(() => jest.restoreAllMocks());
+
+    describe('getAll', () => {
+      describe('user officer', () => {
+        test('lists users without collaborator lookup or readability checks', async () => {
+          await expect(
+            userQueries.getAll(dummyUserOfficerWithRole, {
+              offset: 10,
+              sortField: 'firstname',
+            })
+          ).resolves.toBe(datasourceResult);
+
+          expect(getUsers).toHaveBeenCalledWith({
+            offset: 10,
+            sortField: 'firstname',
+            first: 20,
+            searchText: undefined,
+            useUserSearchMode: false,
+          });
+          expect(getPreviousCollaborators).not.toHaveBeenCalled();
+          expect(getReadableUserIds).not.toHaveBeenCalled();
+        });
+
+        test('trims the search text and enables user search mode for the user role', async () => {
+          await userQueries.getAll(dummyUserOfficerWithRole, {
+            searchText: '  Ben Smith  ',
+            userRole: UserRole.USER,
+          });
+
+          expect(getUsers).toHaveBeenCalledWith({
+            searchText: 'Ben Smith',
+            userRole: UserRole.USER,
+            first: 20,
+            useUserSearchMode: true,
+          });
+          expect(getPreviousCollaborators).not.toHaveBeenCalled();
+        });
+
+        test.each([undefined, UserRole.USER_OFFICER, UserRole.FAP_CHAIR])(
+          'does not enable user search mode for role %s',
+          async (userRole) => {
+            await userQueries.getAll(dummyUserOfficerWithRole, {
+              searchText: 'Ben',
+              userRole,
+            });
+
+            expect(getUsers).toHaveBeenCalledWith(
+              expect.objectContaining({
+                searchText: 'Ben',
+                useUserSearchMode: false,
+              })
+            );
+          }
+        );
+
+        test.each(['', '   '])(
+          'treats blank search text %j as no search',
+          async (searchText) => {
+            await userQueries.getAll(dummyUserOfficerWithRole, {
+              searchText,
+              userRole: UserRole.USER,
+            });
+
+            expect(getUsers).toHaveBeenCalledWith({
+              searchText: undefined,
+              userRole: UserRole.USER,
+              first: 20,
+              useUserSearchMode: false,
+            });
+          }
+        );
+
+        test('searches by name even when email-only mode is on', async () => {
+          setEmailSearch(true);
+
+          await userQueries.getAll(dummyUserOfficerWithRole, {
+            searchText: 'Ben',
+          });
+
+          expect(getByEmail).not.toHaveBeenCalled();
+          expect(getUsers).toHaveBeenCalledTimes(1);
+        });
+
+        test.each(pageSizes)('page size %s becomes %s', async (first, size) => {
+          await userQueries.getAll(dummyUserOfficerWithRole, { first });
+
+          expect(getUsers).toHaveBeenCalledWith(
+            expect.objectContaining({ first: size })
+          );
+        });
+      });
+
+      describe('API token', () => {
+        test('lists users with the same rules as a user officer', async () => {
+          await expect(
+            userQueries.getAll(tokenAgent, {
+              searchText: '  Ben  ',
+              userRole: UserRole.USER,
+              first: 500,
+              offset: 10,
+            })
+          ).resolves.toBe(datasourceResult);
+
+          expect(getUsers).toHaveBeenCalledWith({
+            searchText: 'Ben',
+            userRole: UserRole.USER,
+            first: 100,
+            offset: 10,
+            useUserSearchMode: true,
+          });
+          expect(getPreviousCollaborators).not.toHaveBeenCalled();
+          expect(getReadableUserIds).not.toHaveBeenCalled();
+        });
+
+        test('defaults to a page of 20', async () => {
+          await userQueries.getAll(tokenAgent, {});
+
+          expect(getUsers).toHaveBeenCalledWith(
+            expect.objectContaining({ first: 20 })
+          );
+        });
+
+        test('ignores email-only mode', async () => {
+          setEmailSearch(true);
+
+          await userQueries.getAll(tokenAgent, { searchText: 'Ben' });
+
+          expect(getByEmail).not.toHaveBeenCalled();
+          expect(getUsers).toHaveBeenCalledTimes(1);
+        });
+
+        test.each([
+          ['no matching permission', { 'UserQueries.get': true }],
+          ['only the findAll permission', { 'UserQueries.findAll': true }],
+        ])('is rejected with %s', async (_label, accessPermissions) => {
+          await expect(
+            userQueries.getAll(
+              { ...tokenAgent, accessPermissions },
+              { searchText: 'Ben' }
+            )
+          ).resolves.toBeNull();
+
+          expect(getUsers).not.toHaveBeenCalled();
+        });
+      });
+
+      test.each([
+        ['a regular user', dummyUserWithRole],
+        ['an instrument scientist', dummyInstrumentScientist],
+        [null, null],
+      ])('returns null for %s', async (_label, agent) => {
+        await expect(
+          userQueries.getAll(agent, { searchText: 'Ben' })
+        ).resolves.toBeNull();
+
+        expect(getUsers).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('findAll', () => {
+      test.each([
+        ['without an agent', null],
+        [
+          'for an API token with the findAll permission',
+          {
+            ...tokenAgent,
+            accessPermissions: { 'UserQueries.findAll': true },
+          },
+        ],
+      ])('returns null %s', async (_label, agent) => {
+        await expect(
+          userQueries.findAll(agent, { searchText: 'Ben' })
+        ).resolves.toBeNull();
+
+        expect(getUsers).not.toHaveBeenCalled();
+        expect(getByEmail).not.toHaveBeenCalled();
+        expect(getPreviousCollaborators).not.toHaveBeenCalled();
+      });
+
+      describe('user officer', () => {
+        test('gets the plain directory listing, whatever the email search setting', async () => {
+          setEmailSearch(true);
+
+          await expect(
+            userQueries.findAll(dummyUserOfficerWithRole, {
+              searchText: ' Ben ',
+              userRole: UserRole.USER,
+            })
+          ).resolves.toBe(datasourceResult);
+
+          expect(getUsers).toHaveBeenCalledWith({
+            searchText: 'Ben',
+            userRole: UserRole.USER,
+            first: 20,
+            useUserSearchMode: true,
+          });
+          expect(getByEmail).not.toHaveBeenCalled();
+          expect(getPreviousCollaborators).not.toHaveBeenCalled();
+          expect(getReadableUserIds).not.toHaveBeenCalled();
+        });
+      });
+
+      describe('regular user with email-only mode on', () => {
+        beforeEach(() => setEmailSearch(true));
+
+        test('looks up the trimmed text as a user-role email regardless of the requested role', async () => {
+          await userQueries.findAll(dummyUserWithRole, {
+            searchText: `  ${basicDummyUserNotOnProposal.email}  `,
+            userRole: UserRole.USER_OFFICER,
+          });
+
+          expect(getByEmail).toHaveBeenCalledWith(
+            basicDummyUserNotOnProposal.email,
+            UserRole.USER,
+            dummyUserWithRole.currentRole?.id
+          );
+          expect(getUsers).not.toHaveBeenCalled();
+          expect(canReadUser).not.toHaveBeenCalled();
+        });
+
+        test('matches the email ignoring case', async () => {
+          await expect(
+            userQueries.findAll(dummyUserWithRole, {
+              searchText: basicDummyUserNotOnProposal.email.toUpperCase(),
+            })
+          ).resolves.toEqual({
+            totalCount: 1,
+            users: [basicDummyUserNotOnProposal],
+          });
+        });
+
+        test('returns nothing when the found email differs from the search text', async () => {
+          await expect(
+            userQueries.findAll(dummyUserWithRole, {
+              searchText: 'someone.else@example.com',
+            })
+          ).resolves.toEqual({ totalCount: 0, users: [] });
+        });
+
+        test('returns nothing when no user has that email', async () => {
+          getByEmail.mockResolvedValue(null);
+
+          await expect(
+            userQueries.findAll(dummyUserWithRole, { searchText: 'a@b.com' })
+          ).resolves.toEqual({ totalCount: 0, users: [] });
+        });
+
+        test('excludes users listed in subtractUsers', async () => {
+          await expect(
+            userQueries.findAll(dummyUserWithRole, {
+              searchText: basicDummyUserNotOnProposal.email,
+              subtractUsers: [basicDummyUserNotOnProposal.id],
+            })
+          ).resolves.toEqual({ totalCount: 0, users: [] });
+        });
+
+        test('counts the match but returns no users on a later page', async () => {
+          await expect(
+            userQueries.findAll(dummyUserWithRole, {
+              searchText: basicDummyUserNotOnProposal.email,
+              offset: 1,
+            })
+          ).resolves.toEqual({ totalCount: 1, users: [] });
+        });
+
+        test('does not search names', async () => {
+          await expect(
+            userQueries.findAll(dummyUserWithRole, { searchText: 'Ben' })
+          ).resolves.toEqual({ totalCount: 0, users: [] });
+
+          expect(getUsers).not.toHaveBeenCalled();
+        });
+      });
+
+      describe('regular user name search', () => {
+        test('does not look anything up for fewer than three characters', async () => {
+          await expect(
+            userQueries.findAll(dummyUserWithRole, { searchText: ' Be ' })
+          ).resolves.toEqual({ totalCount: 0, users: [] });
+
+          expect(getUsers).not.toHaveBeenCalled();
+          expect(getPreviousCollaborators).not.toHaveBeenCalled();
+        });
+
+        test('searches from three characters without readability filtering', async () => {
+          await expect(
+            userQueries.findAll(dummyUserWithRole, { searchText: 'Ben' })
+          ).resolves.toBe(datasourceResult);
+
+          expect(getReadableUserIds).not.toHaveBeenCalled();
+        });
+
+        test.each(pageSizes)('page size %s becomes %s', async (first, size) => {
+          await userQueries.findAll(dummyUserWithRole, {
+            searchText: 'Ben',
+            first,
+          });
+
+          expect(getUsers).toHaveBeenCalledWith(
+            expect.objectContaining({ first: size })
+          );
+        });
+
+        test('keeps the other arguments, forces the user role and ranks previous collaborators first', async () => {
+          await userQueries.findAll(dummyUserWithRole, {
+            searchText: '  Ben  ',
+            offset: 40,
+            subtractUsers: [9],
+            userRole: UserRole.FAP_CHAIR,
+          });
+
+          expect(getPreviousCollaborators).toHaveBeenCalledWith(
+            dummyUserWithRole.id
+          );
+          expect(getUsers).toHaveBeenCalledWith({
+            searchText: 'Ben',
+            offset: 40,
+            subtractUsers: [9],
+            first: 20,
+            userRole: UserRole.USER,
+            useUserSearchMode: true,
+            preferredUserIds: [dummyUserOfficerWithRole.id, 123],
+          });
+        });
+      });
+
+      describe('regular user without search text', () => {
+        test.each(['', '   ', undefined])(
+          'lists only readable users for search text %j',
+          async (searchText) => {
+            getReadableUserIds.mockResolvedValue([2, 3]);
+
+            await expect(
+              userQueries.findAll(dummyUserWithRole, {
+                searchText,
+                userRole: UserRole.USER,
+                offset: 20,
+              })
+            ).resolves.toBe(datasourceResult);
+
+            expect(getUsers).toHaveBeenCalledWith({
+              searchText: undefined,
+              userRole: UserRole.USER,
+              offset: 20,
+              first: 20,
+              useUserSearchMode: false,
+              includeUsers: [2, 3],
+            });
+            expect(getPreviousCollaborators).not.toHaveBeenCalled();
+          }
+        );
+
+        test('can see nobody when nothing is readable', async () => {
+          getReadableUserIds.mockResolvedValue([]);
+
+          await userQueries.findAll(dummyUserWithRole, {});
+
+          expect(getUsers).toHaveBeenCalledWith(
+            expect.objectContaining({ includeUsers: [] })
+          );
+        });
+      });
+
+      describe('other roles with email-only mode on', () => {
+        beforeEach(() => setEmailSearch(true));
+
+        test('an instrument scientist looks up the trimmed email with the requested role', async () => {
+          await expect(
+            userQueries.findAll(dummyInstrumentScientist, {
+              searchText: `  ${basicDummyUserNotOnProposal.email}  `,
+              userRole: UserRole.FAP_CHAIR,
+            })
+          ).resolves.toEqual({
+            totalCount: 1,
+            users: [basicDummyUserNotOnProposal],
+          });
+
+          expect(getByEmail).toHaveBeenCalledWith(
+            basicDummyUserNotOnProposal.email,
+            UserRole.FAP_CHAIR,
+            dummyInstrumentScientist.currentRole?.id
+          );
+          expect(getUsers).not.toHaveBeenCalled();
+        });
+
+        test('looks up any role when none is requested', async () => {
+          await userQueries.findAll(dummyInstrumentScientist, {
+            searchText: basicDummyUserNotOnProposal.email,
+          });
+
+          expect(getByEmail).toHaveBeenCalledWith(
+            basicDummyUserNotOnProposal.email,
+            undefined,
+            dummyInstrumentScientist.currentRole?.id
+          );
+        });
+
+        test('hides a match the agent cannot read', async () => {
+          canReadUser.mockResolvedValue(false);
+
+          await expect(
+            userQueries.findAll(dummyInstrumentScientist, {
+              searchText: basicDummyUserNotOnProposal.email,
+            })
+          ).resolves.toEqual({ totalCount: 0, users: [] });
+          expect(canReadUser).toHaveBeenCalledWith(
+            dummyInstrumentScientist,
+            basicDummyUserNotOnProposal.id
+          );
+        });
+
+        test('returns a readable match', async () => {
+          canReadUser.mockResolvedValue(true);
+
+          await expect(
+            userQueries.findAll(dummyInstrumentScientist, {
+              searchText: basicDummyUserNotOnProposal.email,
+            })
+          ).resolves.toEqual({
+            totalCount: 1,
+            users: [basicDummyUserNotOnProposal],
+          });
+        });
+
+        test('lists by role when there is no search text', async () => {
+          await userQueries.findAll(dummyInstrumentScientist, {
+            searchText: '  ',
+            userRole: UserRole.FAP_REVIEWER,
+          });
+
+          expect(getByEmail).not.toHaveBeenCalled();
+          expect(getUsers).toHaveBeenCalledWith({
+            searchText: undefined,
+            userRole: UserRole.FAP_REVIEWER,
+            first: 20,
+            useUserSearchMode: false,
+          });
+        });
+      });
+
+      describe('other roles with email-only mode off', () => {
+        test('search by name with the requested role and no collaborator ranking', async () => {
+          await userQueries.findAll(dummyInstrumentScientist, {
+            searchText: ' Ben ',
+            userRole: UserRole.USER,
+            offset: 20,
+          });
+
+          expect(getByEmail).not.toHaveBeenCalled();
+          expect(getPreviousCollaborators).not.toHaveBeenCalled();
+          expect(getUsers).toHaveBeenCalledWith({
+            searchText: 'Ben',
+            userRole: UserRole.USER,
+            offset: 20,
+            first: 20,
+            useUserSearchMode: true,
+          });
+        });
+
+        test.each(pageSizes)('page size %s becomes %s', async (first, size) => {
+          await userQueries.findAll(dummyInstrumentScientist, { first });
+
+          expect(getUsers).toHaveBeenCalledWith(
+            expect.objectContaining({ first: size })
+          );
+        });
+
+        test('restricts the query to readable users so paging stays accurate', async () => {
+          getReadableUserIds.mockResolvedValue([5, 6]);
+
+          await userQueries.findAll(dummyInstrumentScientist, {
+            userRole: UserRole.FAP_REVIEWER,
+          });
+
+          expect(getUsers).toHaveBeenCalledWith(
+            expect.objectContaining({ includeUsers: [5, 6] })
+          );
+        });
+
+        test('does not restrict the query when every user is readable', async () => {
+          await userQueries.findAll(dummyInstrumentScientist, {});
+
+          expect(getUsers.mock.calls[0][0]).not.toHaveProperty('includeUsers');
+        });
+      });
+    });
   });
 
   describe('institution metadata', () => {

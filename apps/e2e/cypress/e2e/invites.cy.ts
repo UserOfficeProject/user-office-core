@@ -136,8 +136,36 @@ context('Invites tests', () => {
       cy.contains(`Invite ${email} via email`).should('exist');
       cy.get('[data-cy="invite-user-autocomplete"]').type('{enter}');
 
+      cy.get('[data-cy="invite-user-autocomplete"] input').should('be.empty');
+
       cy.get('[data-cy="invite-user-submit-button"]').click();
       cy.get('.MuiChip-label').should('have.text', email);
+    });
+
+    it('clears the search after clicking an email invite', function () {
+      if (!featureFlags.getEnabledFeatures().get(FeatureId.EMAIL_INVITE)) {
+        this.skip();
+      }
+
+      const email = 'jane@example.com';
+      const secondEmail = 'sam@example.com';
+
+      cy.get('[data-cy="add-participant-button"]').click();
+      cy.get('[data-cy="invite-user-autocomplete"] input').type(email);
+      cy.contains(`Invite ${email} via email`).click();
+      cy.get('[data-cy="invite-user-autocomplete"] input').should('be.empty');
+      cy.get('[data-cy="invite-user-autocomplete"] .MuiChip-label').should(
+        'contain.text',
+        email
+      );
+
+      cy.get('[data-cy="invite-user-autocomplete"] input').type(secondEmail);
+      cy.contains(`Invite ${secondEmail} via email`).click();
+      cy.get('[data-cy="invite-user-autocomplete"] input').should('be.empty');
+      cy.get('[data-cy="invite-user-autocomplete"] .MuiChip-label').should(
+        'have.length',
+        2
+      );
     });
 
     it('Should be able to add user by knowing exact email', function () {
@@ -367,6 +395,10 @@ context('Invites tests', () => {
 
     beforeEach(() => {
       cy.resetDB();
+      cy.updateFeature({
+        action: FeatureUpdateAction.DISABLE,
+        featureIds: [FeatureId.EMAIL_SEARCH],
+      });
       cy.getAndStoreFeaturesEnabled();
 
       const email = initialDBData.users.user2.email;
@@ -405,6 +437,94 @@ context('Invites tests', () => {
       cy.get('[data-cy="invite-user-autocomplete"]').click();
 
       cy.get('[role=presentation]').contains(prevCollabLastName);
+      cy.get('[data-cy="invite-user-autocomplete"]').should(
+        'contain.text',
+        'Enter at least 3 characters of a name, or a full email address or username.'
+      );
+    });
+
+    it('filters previous collaborators by name with email-only search enabled', () => {
+      cy.updateFeature({
+        action: FeatureUpdateAction.ENABLE,
+        featureIds: [FeatureId.EMAIL_SEARCH],
+      });
+      cy.reload();
+      cy.intercept('POST', '/graphql', (request) => {
+        if (request.body.operationName === 'getPreviousCollaborators') {
+          request.alias = 'previousCollaborators';
+        }
+      });
+      cy.get('[data-cy="add-participant-button"]').click();
+      cy.wait('@previousCollaborators');
+
+      const input = '[data-cy="invite-user-autocomplete"] input';
+      cy.get(input).type('a');
+      cy.get('[role=presentation]').contains('Type at least 3 characters.');
+      cy.get(input).clear().type('alex@');
+      cy.get('[role=presentation]').contains(
+        'Keep typing the full email address.'
+      );
+      cy.get(input).clear().type(initialDBData.users.user3.lastName);
+      cy.get('[role=presentation]').contains(
+        `No previous collaborators match "${initialDBData.users.user3.lastName}". Enter a full email address to find someone else.`
+      );
+      cy.get('[role=presentation]').find('[role="option"]').should('not.exist');
+
+      cy.get(input).clear().type(prevCollabLastName.substring(0, 3));
+      cy.get('[role=presentation]').contains(prevCollabLastName).click();
+      cy.get('[data-cy="invite-user-submit-button"]').click();
+      cy.get('[data-cy="co-proposers"]').contains(prevCollabLastName);
+      cy.get('@previousCollaborators.all').should('have.length', 1);
+    });
+
+    it('Should switch from previous collaborators to general search', () => {
+      cy.intercept('POST', '/graphql', (request) => {
+        if (request.body.operationName === 'getPreviousCollaborators') {
+          request.alias = 'previousCollaborators';
+        }
+      });
+      cy.get('[data-cy=add-participant-button]').click();
+      cy.wait('@previousCollaborators');
+      cy.get('[data-cy="invite-user-autocomplete"]').click();
+      cy.get('[role=presentation]').contains(prevCollabLastName);
+
+      cy.get('[data-cy="invite-user-autocomplete"] input').type('Daw');
+      cy.get('[role=presentation]').contains(
+        initialDBData.users.user3.lastName
+      );
+      cy.get('[role=presentation]').should('not.contain', prevCollabLastName);
+      cy.get('[data-cy="invite-user-autocomplete"] input').clear();
+      cy.get('[role=presentation]').contains(prevCollabLastName);
+      cy.get('@previousCollaborators.all').should('have.length', 1);
+    });
+
+    it('ranks previous collaborators ahead of exact name matches', () => {
+      cy.updateUserDetails({
+        id: initialDBData.users.user3.id,
+        userTitle: 'Mr.',
+        firstname: 'Ben',
+        lastname: initialDBData.users.user3.lastName,
+        preferredname: 'Ben',
+        email: initialDBData.users.user3.email,
+      });
+
+      cy.window().then(async (window) => {
+        const api = getE2EApi(window.localStorage.getItem('token'));
+        const result = await api.findUsers({ searchText: 'Ben', first: 1 });
+        expect(result.findUsers?.users[0]?.id).to.equal(
+          initialDBData.users.user2.id
+        );
+      });
+
+      cy.get('[data-cy=add-participant-button]').click();
+      cy.get('[data-cy="invite-user-autocomplete"] input').type('Ben');
+      cy.get('[role="listbox"] [role="option"]')
+        .first()
+        .should('contain.text', prevCollabLastName);
+      cy.get('[role="listbox"] [role="option"]').should(
+        'contain.text',
+        initialDBData.users.user3.lastName
+      );
     });
 
     it('Should update previous collaborator list after adding', function () {
@@ -453,6 +573,134 @@ context('Invites tests', () => {
       cy.get('[data-cy="participant-selector"] .MuiChip-label').should(
         'not.exist'
       );
+    });
+  });
+
+  describe('Searching for collaborators', () => {
+    beforeEach(() => {
+      cy.resetDB(true);
+      cy.updateFeature({
+        action: FeatureUpdateAction.DISABLE,
+        featureIds: [FeatureId.EMAIL_SEARCH],
+      });
+      cy.updateUserDetails({
+        id: initialDBData.users.user2.id,
+        userTitle: 'Mr.',
+        firstname: 'Benjamin',
+        lastname: 'Beckley',
+        preferredname: 'Nemo',
+        email: initialDBData.users.user2.email,
+      });
+      cy.getAndStoreFeaturesEnabled();
+      cy.login('user1', initialDBData.roles.user);
+    });
+
+    it('finds an unrelated user by partial first, last and preferred name', () => {
+      cy.visit('/');
+      cy.contains('New Proposal').click();
+      cy.get('[data-cy=call-list]').find('li:first-child').click();
+      cy.get('[data-cy="add-participant-button"]').click();
+
+      cy.get('[data-cy="invite-user-autocomplete"] input').type('nj');
+      cy.get('[role=presentation]').contains(
+        'Please type at least 3 characters'
+      );
+
+      for (const search of [
+        'njami',
+        'eckl',
+        'Nemo',
+        'Benjamin Beckley',
+        'Beckley Benjamin',
+        'Nemo Beckley',
+        'Beckley Nemo',
+        'Nemo Benjamin',
+        'Benjamin Nemo',
+        'njami emo',
+      ]) {
+        cy.get('[data-cy="invite-user-autocomplete"] input')
+          .clear()
+          .type(search);
+        cy.get('[role=presentation]').contains(
+          initialDBData.users.user2.lastName
+        );
+      }
+
+      const input = '[data-cy="invite-user-autocomplete"] input';
+      cy.get(input).blur().should('have.value', 'njami emo');
+      cy.get('[role=presentation]').find('[role="option"]').should('not.exist');
+      cy.get(input).click();
+      cy.get('[role=presentation]')
+        .contains(initialDBData.users.user2.lastName)
+        .click();
+      cy.get('[data-cy="invite-user-submit-button"]').click();
+      cy.get('[data-cy="co-proposers"]').contains(
+        initialDBData.users.user2.lastName
+      );
+    });
+
+    it('finds a new principal investigator by name', () => {
+      cy.visit('/');
+      cy.contains('New Proposal').click();
+      cy.get('[data-cy=call-list]').find('li:first-child').click();
+      cy.get('[data-cy="edit-proposer-button"]').click();
+      cy.get('[data-cy="invite-user-autocomplete"] input').clear().type('Nemo');
+      cy.get('[role=presentation]')
+        .contains(initialDBData.users.user2.lastName)
+        .click();
+      cy.get('[data-cy="invite-user-submit-button"]').click();
+      cy.get('[data-cy="principal-investigator"] input').should(
+        'contain.value',
+        initialDBData.users.user2.lastName
+      );
+    });
+
+    it('keeps an unmatched search when the principal investigator picker loses focus', () => {
+      const email = 'unknown-user@example.com';
+
+      cy.visit('/');
+      cy.contains('New Proposal').click();
+      cy.get('[data-cy=call-list]').find('li:first-child').click();
+      cy.get('[data-cy="edit-proposer-button"]').click();
+      cy.get('[data-cy="invite-user-autocomplete"] input').clear().type(email);
+      cy.get('[role=presentation]').contains(`No results found for "${email}"`);
+
+      cy.get('[data-cy="invite-user-autocomplete"] input').blur();
+      cy.get('[data-cy="invite-user-autocomplete"] input').should(
+        'have.value',
+        email
+      );
+      cy.get('[data-cy="invite-user-autocomplete"] input').focus();
+      cy.get('[role=presentation]').contains(`No results found for "${email}"`);
+    });
+
+    it('matches email and oidc identifiers only in full', () => {
+      cy.visit('/');
+      cy.contains('New Proposal').click();
+      cy.get('[data-cy=call-list]').find('li:first-child').click();
+      cy.get('[data-cy="add-participant-button"]').click();
+      cy.get('[data-cy="invite-user-autocomplete"] input').type('ben.oauth');
+      cy.get('[role=presentation]').contains(
+        'No results found for "ben.oauth". Try their full username or full email address.'
+      );
+
+      cy.window().then(async (window) => {
+        const api = getE2EApi(window.localStorage.getItem('token'));
+        const userId = initialDBData.users.user2.id;
+
+        for (const searchText of ['ben@inbox', 'ben.oauth']) {
+          const result = await api.findUsers({ searchText });
+          expect(result.findUsers?.users.map((user) => user.id)).not.to.include(
+            userId
+          );
+        }
+        for (const searchText of ['ben@inbox.com', 'ben.oauthsub']) {
+          const result = await api.findUsers({ searchText });
+          expect(result.findUsers?.users.map((user) => user.id)).to.include(
+            userId
+          );
+        }
+      });
     });
   });
 
@@ -516,6 +764,25 @@ context('Invites tests', () => {
 
       cy.get('[data-cy="invite-user-autocomplete"]').type(partialName);
       cy.get('[role=presentation]').contains('Enter a full email address');
+      cy.get('[data-cy="invite-user-autocomplete"]').should(
+        'not.contain.text',
+        'username'
+      );
+    });
+
+    it('requires an exact email through GraphQL for a regular user', () => {
+      cy.window().then(async (window) => {
+        const api = getE2EApi(window.localStorage.getItem('token'));
+        const { id, email, lastName } = initialDBData.users.user2;
+        for (const searchText of [lastName, 'ben.oauthsub', 'ben@inbox']) {
+          const result = await api.findUsers({ searchText });
+          expect(result.findUsers).to.deep.equal({ users: [], totalCount: 0 });
+        }
+        const result = await api.findUsers({ searchText: email });
+        expect(result.findUsers?.users.map((user) => user.id)).to.deep.equal([
+          id,
+        ]);
+      });
     });
 
     it('Should not be able to add an email address when the user does not exist', function () {
@@ -524,6 +791,14 @@ context('Invites tests', () => {
       cy.get('[data-cy="add-participant-button"]').click();
 
       cy.get('[data-cy="invite-user-autocomplete"]').type(email);
+      cy.get('[role=presentation]').contains(`No results found for "${email}"`);
+
+      cy.get('[data-cy="invite-user-autocomplete"] input').blur();
+      cy.get('[data-cy="invite-user-autocomplete"] input').should(
+        'have.value',
+        email
+      );
+      cy.get('[data-cy="invite-user-autocomplete"] input').focus();
       cy.get('[role=presentation]').contains(`No results found for "${email}"`);
 
       cy.get('[data-cy="invite-user-autocomplete"]').type('{enter}');
@@ -579,6 +854,107 @@ context('Invites tests', () => {
         .should('exist');
     });
   });
+
+  it('lets a user officer search by name through GraphQL and the picker in email-only mode', () => {
+    cy.resetDB(true);
+    cy.updateFeature({
+      action: FeatureUpdateAction.ENABLE,
+      featureIds: [FeatureId.EMAIL_SEARCH],
+    });
+    cy.createProposal({ callId: initialDBData.call.id }).then(
+      ({ createProposal }) => {
+        expect(createProposal?.primaryKey).to.be.a('number');
+        cy.login('officer', initialDBData.roles.userOfficer);
+        cy.visit(`/ProposalEdit/${createProposal?.primaryKey}`);
+      }
+    );
+
+    const user = initialDBData.users.user3;
+    const searchText = user.lastName.substring(0, 3);
+    cy.window().then(async (window) => {
+      const api = getE2EApi(window.localStorage.getItem('token'));
+      const result = await api.getUsers({ searchText });
+      expect(result.users?.users.map((match) => match.id)).to.include(user.id);
+    });
+
+    cy.get('[data-cy="add-participant-button"]').click();
+    cy.get('[data-cy="invite-user-autocomplete"] input').type(searchText);
+    cy.get('[role="option"]').contains(user.lastName).click();
+    cy.get('[data-cy="invite-user-submit-button"]').click();
+    cy.get('[data-cy="co-proposers"]').contains(user.lastName);
+  });
+
+  it('lets only permitted API access tokens list and search users through the users query', () => {
+    cy.resetDB(true);
+    cy.updateFeature({
+      action: FeatureUpdateAction.ENABLE,
+      featureIds: [FeatureId.EMAIL_SEARCH],
+    });
+
+    const user = initialDBData.users.user2;
+    const searchText = user.lastName.substring(0, 3);
+    cy.createApiAccessToken({
+      name: 'User directory access',
+      accessPermissions: JSON.stringify({ 'UserQueries.getAll': true }),
+    }).then(async ({ createApiAccessToken }) => {
+      const api = getE2EApi(createApiAccessToken.accessToken);
+      const list = await api.getUsers({});
+      expect(list.users?.users.map((match) => match.id)).to.include(user.id);
+      const search = await api.getUsers({ searchText });
+      expect(search.users?.users.map((match) => match.id)).to.include(user.id);
+      const paged = await api.getUsers({ first: 1 });
+      expect(paged.users?.users).to.have.length(1);
+      const found = await api.findUsers({ searchText });
+      expect(found.findUsers).to.be.null;
+    });
+
+    cy.createApiAccessToken({
+      name: 'Single user access only',
+      accessPermissions: JSON.stringify({ 'UserQueries.get': true }),
+    }).then(async ({ createApiAccessToken }) => {
+      const api = getE2EApi(createApiAccessToken.accessToken);
+      const result = await api.getUsers({ searchText });
+      expect(result.users).to.be.null;
+    });
+  });
+
+  for (const emailSearchEnabled of [true, false]) {
+    it(`offers invitations for unmatched addresses when email-only search is ${emailSearchEnabled ? 'on' : 'off'}`, () => {
+      cy.resetDB(true);
+      cy.updateFeature({
+        action: FeatureUpdateAction.ENABLE,
+        featureIds: [FeatureId.EMAIL_INVITE],
+      });
+      cy.updateFeature({
+        action: emailSearchEnabled
+          ? FeatureUpdateAction.ENABLE
+          : FeatureUpdateAction.DISABLE,
+        featureIds: [FeatureId.EMAIL_SEARCH],
+      });
+      cy.login('user1', initialDBData.roles.user);
+      cy.visit('/');
+      cy.contains('New Proposal').click();
+      cy.get('[data-cy=call-list]').find('li:first-child').click();
+      cy.get('[data-cy="add-participant-button"]').click();
+
+      const input = '[data-cy="invite-user-autocomplete"] input';
+      const clickedEmail = 'click-invite@example.com';
+      const keyboardEmail = 'keyboard-invite@example.com';
+      cy.get(input).type(clickedEmail);
+      cy.contains(`No matching user. Invite ${clickedEmail} via email`).should(
+        'be.visible'
+      );
+      cy.contains(`Invite ${clickedEmail} via email`).click();
+      cy.get(input).type(keyboardEmail);
+      cy.contains(`Invite ${keyboardEmail} via email`).should('be.visible');
+      cy.get(input).type('{enter}');
+
+      cy.get('[data-cy="invite-user-submit-button"]').click();
+      cy.get('[data-cy="invites-chips"]')
+        .should('contain.text', clickedEmail)
+        .and('contain.text', keyboardEmail);
+    });
+  }
 
   describe('Accepting co-proposer invites without code', () => {
     beforeEach(() => {
@@ -703,6 +1079,31 @@ context('Invites tests', () => {
         'contain.text',
         `${email} (invited)`
       );
+    });
+
+    it('PI can find and add a data access user by name', () => {
+      cy.updateFeature({
+        action: FeatureUpdateAction.DISABLE,
+        featureIds: [FeatureId.EMAIL_SEARCH],
+      });
+      cy.getAndStoreFeaturesEnabled();
+      cy.reload();
+      cy.finishedLoading();
+      openDataAccessUsers();
+
+      cy.get('[data-cy="add-participant-button"]').click();
+      cy.get('[data-cy="invite-user-autocomplete"] input').type('Daw');
+      cy.get('[role=presentation]')
+        .contains(initialDBData.users.user3.lastName)
+        .click();
+      cy.get('[data-cy="invite-user-submit-button"]').click();
+      cy.get('[data-cy="save-data-access-users-modal"]').click();
+      cy.notification({
+        variant: 'success',
+        text: 'Data access users updated successfully!',
+      });
+      openDataAccessUsers();
+      cy.contains(initialDBData.users.user3.lastName);
     });
   });
 });
