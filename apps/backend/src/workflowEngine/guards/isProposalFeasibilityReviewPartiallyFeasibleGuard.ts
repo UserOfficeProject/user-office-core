@@ -5,10 +5,7 @@ import { ReviewDataSource } from '../../datasources/ReviewDataSource';
 import { TechnicalReviewStatus } from '../../models/TechnicalReview';
 import { Entity, GuardFn } from '../stateMachine/stateMachine';
 
-/**
- * Returns true when every feasibility review for the proposal is marked unfeasible.
- */
-export const isEveryFeasibilityReviewUnFeasibleForProposalGuard: GuardFn =
+export const isProposalFeasibilityReviewPartiallyFeasibleGuard: GuardFn =
   async (entity: Entity) => {
     const reviewDataSource = container.resolve<ReviewDataSource>(
       Tokens.ReviewDataSource
@@ -22,8 +19,8 @@ export const isEveryFeasibilityReviewUnFeasibleForProposalGuard: GuardFn =
       return false;
     }
 
-    return technicalReviews.every(
+    return technicalReviews.some(
       (technicalReview) =>
-        technicalReview.status === TechnicalReviewStatus.UNFEASIBLE
+        technicalReview.status === TechnicalReviewStatus.PARTIALLY_FEASIBLE
     );
   };

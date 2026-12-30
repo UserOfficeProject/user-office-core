@@ -15,6 +15,7 @@ export { isProposalFapMeetingInstrumentUnsubmittedGuard } from './isProposalFapM
 export { isProposalFapReviewSubmittedGuard } from './isProposalFapReviewSubmittedGuard';
 export { isProposalFapsSelectedGuard } from './isProposalFapsSelectedGuard';
 export { isProposalFeasibilityReviewFeasibleGuard } from './isProposalFeasibilityReviewFeasibleGuard';
+export { isProposalFeasibilityReviewPartiallyFeasibleGuard } from './isProposalFeasibilityReviewPartiallyFeasibleGuard';
 export { isProposalFeasibilityReviewSubmittedGuard } from './isProposalFeasibilityReviewSubmittedGuard';
 export { isProposalFeasibilityReviewUnfeasibleGuard } from './isProposalFeasibilityReviewUnfeasibleGuard';
 export { isProposalInstrumentsSelectedGuard } from './isProposalInstrumentsSelectedGuard';

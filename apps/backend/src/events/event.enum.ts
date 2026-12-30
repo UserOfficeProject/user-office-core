@@ -13,9 +13,7 @@ import { isEveryFapInstrumentMeetingSubmittedForProposalGuard } from '../workflo
 import { isEveryFapInstrumentMeetingSubmittedGuard } from '../workflowEngine/guards/isEveryFapInstrumentMeetingSubmittedGuard';
 import { isEveryFapReviewSubmittedForProposalGuard } from '../workflowEngine/guards/isEveryFapReviewSubmittedForProposalGuard';
 import { isEveryFapSubmittedReviewRequirementMetForProposalGuard } from '../workflowEngine/guards/isEveryFapSubmittedReviewRequirementMetForProposalGuard';
-import { isEveryFeasibilityReviewFeasibleForProposalGuard } from '../workflowEngine/guards/isEveryFeasibilityReviewFeasibleForProposalGuard';
 import { isEveryFeasibilityReviewSubmittedForProposalGuard } from '../workflowEngine/guards/isEveryFeasibilityReviewSubmittedForProposalGuard';
-import { isEveryFeasibilityReviewUnFeasibleForProposalGuard } from '../workflowEngine/guards/isEveryFeasibilityReviewUnFeasibleForProposalGuard';
 import { isProposalAcceptedGuard } from '../workflowEngine/guards/isProposalAcceptedGuard';
 import { isProposalAssignedToTechniquesGuard } from '../workflowEngine/guards/isProposalAssignedToTechniquesGuard';
 import { isProposalBookingTimeActivatedGuard } from '../workflowEngine/guards/isProposalBookingTimeActivatedGuard';
@@ -24,7 +22,11 @@ import { isProposalFapMeetingInstrumentSubmittedGuard } from '../workflowEngine/
 import { isProposalFapMeetingInstrumentUnsubmittedGuard } from '../workflowEngine/guards/isProposalFapMeetingInstrumentUnsubmittedGuard';
 import { isProposalFapReviewSubmittedGuard } from '../workflowEngine/guards/isProposalFapReviewSubmittedGuard';
 import { isProposalFapsSelectedGuard } from '../workflowEngine/guards/isProposalFapsSelectedGuard';
+import { isProposalFeasibilityOutcomeFeasibleGuard } from '../workflowEngine/guards/isProposalFeasibilityOutcomeFeasibleGuard';
+import { isProposalFeasibilityOutcomePartiallyFeasibleGuard } from '../workflowEngine/guards/isProposalFeasibilityOutcomePartiallyFeasibleGuard';
+import { isProposalFeasibilityOutcomeUnfeasibleGuard } from '../workflowEngine/guards/isProposalFeasibilityOutcomeUnfeasibleGuard';
 import { isProposalFeasibilityReviewFeasibleGuard } from '../workflowEngine/guards/isProposalFeasibilityReviewFeasibleGuard';
+import { isProposalFeasibilityReviewPartiallyFeasibleGuard } from '../workflowEngine/guards/isProposalFeasibilityReviewPartiallyFeasibleGuard';
 import { isProposalFeasibilityReviewSubmittedGuard } from '../workflowEngine/guards/isProposalFeasibilityReviewSubmittedGuard';
 import { isProposalFeasibilityReviewUnfeasibleGuard } from '../workflowEngine/guards/isProposalFeasibilityReviewUnfeasibleGuard';
 import { isProposalInstrumentsSelectedGuard } from '../workflowEngine/guards/isProposalInstrumentsSelectedGuard';
@@ -45,6 +47,7 @@ export enum Event {
   PROPOSAL_SUBMITTED_INTERNAL = 'PROPOSAL_SUBMITTED_INTERNAL',
   PROPOSAL_DELETED = 'PROPOSAL_DELETED',
   PROPOSAL_FEASIBILITY_REVIEW_FEASIBLE = 'PROPOSAL_FEASIBILITY_REVIEW_FEASIBLE',
+  PROPOSAL_FEASIBILITY_REVIEW_PARTIALLY_FEASIBLE = 'PROPOSAL_FEASIBILITY_REVIEW_PARTIALLY_FEASIBLE',
   PROPOSAL_FEASIBILITY_REVIEW_UNFEASIBLE = 'PROPOSAL_FEASIBILITY_REVIEW_UNFEASIBLE',
   PROPOSAL_FAPS_SELECTED = 'PROPOSAL_FAPS_SELECTED',
   PROPOSAL_FAPS_REMOVED = 'PROPOSAL_FAPS_REMOVED',
@@ -52,8 +55,9 @@ export enum Event {
   PROPOSAL_FEASIBILITY_REVIEW_UPDATED = 'PROPOSAL_FEASIBILITY_REVIEW_UPDATED',
   PROPOSAL_FEASIBILITY_REVIEW_SUBMITTED = 'PROPOSAL_FEASIBILITY_REVIEW_SUBMITTED',
   PROPOSAL_ALL_FEASIBILITY_REVIEWS_SUBMITTED = 'PROPOSAL_ALL_FEASIBILITY_REVIEWS_SUBMITTED',
-  PROPOSAL_ALL_FEASIBILITY_REVIEWS_FEASIBLE = 'PROPOSAL_ALL_FEASIBILITY_REVIEWS_FEASIBLE',
-  PROPOSAL_ALL_FEASIBILITY_REVIEWS_UNFEASIBLE = 'PROPOSAL_ALL_FEASIBILITY_REVIEWS_UNFEASIBLE',
+  PROPOSAL_FEASIBILITY_OUTCOME_FEASIBLE = 'PROPOSAL_FEASIBILITY_OUTCOME_FEASIBLE',
+  PROPOSAL_FEASIBILITY_OUTCOME_PARTIALLY_FEASIBLE = 'PROPOSAL_FEASIBILITY_OUTCOME_PARTIALLY_FEASIBLE',
+  PROPOSAL_FEASIBILITY_OUTCOME_UNFEASIBLE = 'PROPOSAL_FEASIBILITY_OUTCOME_UNFEASIBLE',
   PROPOSAL_SAMPLE_REVIEW_SUBMITTED = 'PROPOSAL_SAMPLE_REVIEW_SUBMITTED',
   PROPOSAL_SAMPLE_SAFE = 'PROPOSAL_SAMPLE_SAFE',
   PROPOSAL_FAP_REVIEW_UPDATED = 'PROPOSAL_FAP_REVIEW_UPDATED',
@@ -180,6 +184,14 @@ export const EventMetadataByEvent = new Map<Event, EventMetadata>([
     },
   ],
   [
+    Event.PROPOSAL_FEASIBILITY_REVIEW_PARTIALLY_FEASIBLE,
+    {
+      label:
+        'Event occurs when proposal feasibility review is submitted with value of partially feasible',
+      guard: isProposalFeasibilityReviewPartiallyFeasibleGuard,
+    },
+  ],
+  [
     Event.PROPOSAL_FEASIBILITY_REVIEW_UNFEASIBLE,
     {
       label:
@@ -226,19 +238,27 @@ export const EventMetadataByEvent = new Map<Event, EventMetadata>([
     },
   ],
   [
-    Event.PROPOSAL_ALL_FEASIBILITY_REVIEWS_FEASIBLE,
+    Event.PROPOSAL_FEASIBILITY_OUTCOME_FEASIBLE,
     {
       label:
-        'Event occurs when every feasibility review on a proposal is feasible',
-      guard: isEveryFeasibilityReviewFeasibleForProposalGuard,
+        'Event occurs when every feasibility review on a proposal is submitted and all of them are feasible',
+      guard: isProposalFeasibilityOutcomeFeasibleGuard,
     },
   ],
   [
-    Event.PROPOSAL_ALL_FEASIBILITY_REVIEWS_UNFEASIBLE,
+    Event.PROPOSAL_FEASIBILITY_OUTCOME_PARTIALLY_FEASIBLE,
     {
       label:
-        'Event occurs when every feasibility review on a proposal is unfeasible',
-      guard: isEveryFeasibilityReviewUnFeasibleForProposalGuard,
+        'Event occurs when every feasibility review on a proposal is submitted and they are neither all feasible nor all unfeasible',
+      guard: isProposalFeasibilityOutcomePartiallyFeasibleGuard,
+    },
+  ],
+  [
+    Event.PROPOSAL_FEASIBILITY_OUTCOME_UNFEASIBLE,
+    {
+      label:
+        'Event occurs when every feasibility review on a proposal is submitted and all of them are unfeasible',
+      guard: isProposalFeasibilityOutcomeUnfeasibleGuard,
     },
   ],
   [

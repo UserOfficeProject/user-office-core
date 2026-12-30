@@ -5,6 +5,10 @@ import { AnyObjectSchema } from 'yup';
 import { BasicResolverContext } from '../context';
 import { OmitType } from './utilTypes';
 import { Review, ReviewStatus } from '../models/Review';
+import {
+  TechnicalReview,
+  TechnicalReviewStatus,
+} from '../models/TechnicalReview';
 
 export const omit: OmitType = (obj, ...keys) => {
   const ret = {} as {
@@ -49,6 +53,32 @@ export const checkAllReviewsSubmittedOnProposal = (
     .every((review) => review.status === ReviewStatus.SUBMITTED);
 
   return allOtherReviewsSubmitted;
+};
+
+export const getFeasibilityOutcome = (
+  technicalReviews: TechnicalReview[] | null
+): TechnicalReviewStatus | null => {
+  if (
+    !technicalReviews?.length ||
+    !technicalReviews.every((technicalReview) => technicalReview.submitted)
+  ) {
+    return null;
+  }
+
+  const everyReviewHasStatus = (status: TechnicalReviewStatus) =>
+    technicalReviews.every(
+      (technicalReview) => technicalReview.status === status
+    );
+
+  if (everyReviewHasStatus(TechnicalReviewStatus.FEASIBLE)) {
+    return TechnicalReviewStatus.FEASIBLE;
+  }
+
+  if (everyReviewHasStatus(TechnicalReviewStatus.UNFEASIBLE)) {
+    return TechnicalReviewStatus.UNFEASIBLE;
+  }
+
+  return TechnicalReviewStatus.PARTIALLY_FEASIBLE;
 };
 
 export const searchObjectByKey = (
