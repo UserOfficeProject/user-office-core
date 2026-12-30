@@ -115,6 +115,13 @@ export default class TemplateMutations {
           'fap_review_basis'
         );
         break;
+      case TemplateGroupId.STATUS_QUESTIONNAIRE:
+        await this.createInitialTopic(
+          newTemplate.templateId,
+          0,
+          'New questionnaire'
+        );
+        break;
       case TemplateGroupId.TECHNICAL_REVIEW:
         await this.createInitialTopic(
           newTemplate.templateId,

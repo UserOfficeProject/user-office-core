@@ -15,6 +15,7 @@ import ProposalAdmin, {
   AdministrationFormData,
 } from 'components/proposal/ProposalAdmin';
 import ProposalAdminReadOnly from 'components/proposal/ProposalAdminReadOnly';
+import ProposalStatusQuestionnaires from 'components/statusQuestionnaire/ProposalStatusQuestionnaires';
 import { UserContext } from 'context/UserContextProvider';
 import {
   CoreTechnicalReviewFragment,
@@ -28,6 +29,7 @@ import {
   ProposalDataTechnicalReview,
   useProposalData,
 } from 'hooks/proposal/useProposalData';
+import { useHasStatusQuestionnaires } from 'hooks/statusQuestionnaire/useHasStatusQuestionnaires';
 import { getFullUserName } from 'utils/user';
 
 import ProposalReviewContainer from './ProposalReviewContainer';
@@ -43,6 +45,7 @@ export enum PROPOSAL_MODAL_TAB_NAMES {
   ADMIN = 'Admin',
   GRADE = 'Grade',
   LOGS = 'Logs',
+  STATUS_QUESTIONNAIRES = 'Reviews',
 }
 
 type ProposalReviewContentProps = {
@@ -56,7 +59,7 @@ type ProposalReviewContentProps = {
 
 const ProposalReviewContent = ({
   proposalPk,
-  tabNames,
+  tabNames: requestedTabNames,
   reviewId,
   fapId,
   fapSec: fapSecs,
@@ -71,6 +74,15 @@ const ProposalReviewContent = ({
   const { proposalData, setProposalData, loading } =
     useProposalData(proposalPk);
   const { t } = useTranslation();
+  const hasStatusQuestionnaires = useHasStatusQuestionnaires(proposalPk);
+
+  // The reviews tab is added wherever the proposal is shown, once the current
+  // role has a review to do or read
+  const tabNames =
+    hasStatusQuestionnaires &&
+    !requestedTabNames.includes(PROPOSAL_MODAL_TAB_NAMES.STATUS_QUESTIONNAIRES)
+      ? [...requestedTabNames, PROPOSAL_MODAL_TAB_NAMES.STATUS_QUESTIONNAIRES]
+      : requestedTabNames;
 
   if (loading) {
     return <UOLoader style={{ marginLeft: '50%', marginTop: '100px' }} />;
@@ -291,6 +303,14 @@ const ProposalReviewContent = ({
         return <Fragment key={index}>{EventLogsTab}</Fragment>;
       case PROPOSAL_MODAL_TAB_NAMES.GRADE:
         return <Fragment key={index}>{GradeTab}</Fragment>;
+      case PROPOSAL_MODAL_TAB_NAMES.STATUS_QUESTIONNAIRES:
+        return (
+          <Fragment key={index}>
+            <ProposalStatusQuestionnaires
+              proposalPk={proposalData.primaryKey}
+            />
+          </Fragment>
+        );
       default:
         return null;
     }

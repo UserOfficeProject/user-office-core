@@ -1,0 +1,16 @@
+fragment proposalStatusQuestionnaire on ProposalStatusQuestionnaire {
+  id
+  proposalPk
+  workflowStatusId
+  roleId
+  name
+  roleTitle
+  statusName
+  questionaryId
+  submitted
+  submittedBy
+  submittedByName
+  submittedAt
+  createdAt
+  canEdit
+}

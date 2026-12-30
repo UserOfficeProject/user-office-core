@@ -30,6 +30,7 @@ import { CreateWorkflowInput } from '../resolvers/mutations/settings/CreateWorkf
 import { DeleteWorkflowStatusInput } from '../resolvers/mutations/settings/DeleteWorkflowStatusMutation';
 import { SetStatusActionsOnConnectionInput } from '../resolvers/mutations/settings/SetStatusActionsOnConnectionMutation';
 import { SetStatusChangingEventsOnConnectionInput } from '../resolvers/mutations/settings/SetStatusChangingEventsOnConnectionMutation';
+import { SetWorkflowStatusVisibleRolesInput } from '../resolvers/mutations/settings/SetWorkflowStatusVisibleRolesMutation';
 import { UpdateWorkflowInput } from '../resolvers/mutations/settings/UpdateWorkflowMutation';
 import { UpdateWorkflowStatusInput } from '../resolvers/mutations/settings/UpdateWorkflowStatusMutation';
 import { EmailStatusActionRecipients } from '../resolvers/types/StatusActionConfig';
@@ -134,6 +135,35 @@ export default class WorkflowMutations {
     } catch (error) {
       return rejection(
         'Could not update workflow status',
+        { agent, args },
+        error
+      );
+    }
+  }
+
+  @Authorized([Roles.USER_OFFICER])
+  async setWorkflowStatusVisibleRoles(
+    agent: UserWithRole | null,
+    args: SetWorkflowStatusVisibleRolesInput
+  ): Promise<WorkflowStatus | Rejection> {
+    try {
+      await this.dataSource.setWorkflowStatusVisibleRoles(
+        args.workflowStatusId,
+        args.roles
+      );
+
+      const workflowStatus = await this.dataSource.getWorkflowStatus(
+        args.workflowStatusId
+      );
+
+      if (!workflowStatus) {
+        return rejection('Could not find workflow status', { agent, args });
+      }
+
+      return workflowStatus;
+    } catch (error) {
+      return rejection(
+        'Could not set visible roles on workflow status',
         { agent, args },
         error
       );

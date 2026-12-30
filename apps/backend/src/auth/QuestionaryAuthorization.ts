@@ -14,6 +14,7 @@ import { ProposalQuestionaryAuthorizer } from './questionary/ProposalQuestionary
 import { SampleDeclarationQuestionaryAuthorizer } from './questionary/SampleDeclarationQuestionaryAuthorizer';
 import { SampleEsiQuestionaryAuthorizer } from './questionary/SampleEsiQuestionaryAuthorizer';
 import { ShipmentDeclarationQuestionaryAuthorizer } from './questionary/ShipmentDeclarationQuestionaryAuthorizer';
+import { StatusQuestionnaireQuestionaryAuthorizer } from './questionary/StatusQuestionnaireQuestionaryAuthorizer';
 import { TechnicalReviewQuestionaryAuthorizer } from './questionary/TechnicalReviewQuestionaryAuthorizer';
 import { VisitQuestionaryAuthorizer } from './questionary/VisitQuestionaryAuthorizer';
 
@@ -78,6 +79,10 @@ export class QuestionaryAuthorization {
     this.authorizers.set(
       TemplateGroupId.EXPERIMENT_SAFETY_REVIEW,
       container.resolve(ExperimentSafetyReviewQuestionaryAuthorizer)
+    );
+    this.authorizers.set(
+      TemplateGroupId.STATUS_QUESTIONNAIRE,
+      container.resolve(StatusQuestionnaireQuestionaryAuthorizer)
     );
   }
 

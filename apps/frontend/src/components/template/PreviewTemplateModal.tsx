@@ -93,6 +93,7 @@ const PreviewTemplateModal = ({
           />
         );
       case TemplateGroupId.FEEDBACK:
+      case TemplateGroupId.STATUS_QUESTIONNAIRE:
       case TemplateGroupId.GENERIC_TEMPLATE:
         return (
           <GenericTemplateContainer

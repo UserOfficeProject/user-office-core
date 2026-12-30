@@ -166,7 +166,11 @@ export class UserResolver {
   ) {
     const result = await context.queries.proposal.dataSource.getUserProposals(
       user.id,
-      filter
+      filter,
+      undefined,
+      undefined,
+      undefined,
+      context.queries.proposal.getVisibilityRoleId(context.user)
     );
 
     return result.userProposals;
@@ -188,7 +192,8 @@ export class UserResolver {
       filter,
       first,
       offset,
-      orderByCollectionList
+      orderByCollectionList,
+      context.queries.proposal.getVisibilityRoleId(context.user)
     );
   }
 

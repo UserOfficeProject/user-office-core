@@ -37,6 +37,20 @@ export default class ProposalQueries {
     @inject(Tokens.TagDataSource) public tagDataSource: TagDataSource
   ) {}
 
+  /**
+   * Role whose workflow status visibility limits proposal lists.
+   * User officers and callers without a role (API tokens) are not limited.
+   */
+  getVisibilityRoleId(agent: UserWithRole | null): number | undefined {
+    const currentRole = agent?.currentRole;
+
+    if (!currentRole || currentRole.shortCode === Roles.USER_OFFICER) {
+      return undefined;
+    }
+
+    return currentRole.id;
+  }
+
   @Authorized()
   async get(agent: UserWithRole | null, primaryKey: number) {
     let proposal = await this.dataSource.get(primaryKey);
@@ -104,7 +118,13 @@ export default class ProposalQueries {
     offset?: number,
     @AgentTags tags?: number[]
   ) {
-    return this.dataSource.getProposals(filter, first, offset, tags);
+    return this.dataSource.getProposals(
+      filter,
+      first,
+      offset,
+      tags,
+      this.getVisibilityRoleId(agent)
+    );
   }
 
   @Authorized([Roles.USER_OFFICER, Roles.PROPOSAL_READER])
@@ -129,7 +149,8 @@ export default class ProposalQueries {
         sortDirection,
         searchText?.trim(),
         undefined,
-        tags
+        tags,
+        this.getVisibilityRoleId(agent)
       );
     } catch (e) {
       logger.logException('Method getAllView failed', e as Error, { filter });

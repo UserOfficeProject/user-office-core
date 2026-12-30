@@ -4,4 +4,12 @@ fragment workflowStatus on WorkflowStatus {
   statusId
   posX
   posY
+  visibleRoleIds
+  visibleRoles {
+    workflowStatusId
+    roleId
+    templateId
+    answerReaderRoleIds
+    questionnaireName
+  }
 }

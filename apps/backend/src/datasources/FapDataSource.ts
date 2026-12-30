@@ -79,11 +79,13 @@ export interface FapDataSource {
     fapId: number;
     callId?: number | null;
     instrumentId?: number | null;
+    visibleToRoleId?: number;
   }): Promise<FapProposal[]>;
   getPastFapProposals(filter: {
     fapId: number;
     callId?: number | null;
     instrumentId?: number | null;
+    visibleToRoleId?: number;
   }): Promise<FapProposal[]>;
   getFapUsersByProposalPkAndCallId(
     proposalPk: number,

@@ -19,6 +19,10 @@ import {
   TechniqueRecord,
   WorkflowStatusRecord,
 } from './records';
+import {
+  orWhereWorkflowStatusGrantsRole,
+  whereWorkflowStatusVisibleToRole,
+} from './workflowStatusVisibility';
 import { Tokens } from '../../config/Tokens';
 import { Call } from '../../models/Call';
 import { InvitedProposal, Proposal, Proposals } from '../../models/Proposal';
@@ -463,7 +467,8 @@ export default class PostgresProposalDataSource implements ProposalDataSource {
     sortDirection?: PaginationSortDirection,
     searchText?: string,
     principleInvestigator?: number[],
-    tags?: number[]
+    tags?: number[],
+    visibleToRoleId?: number
   ): Promise<{ totalCount: number; proposalViews: ProposalView[] }> {
     const principalInvestigator = principleInvestigator ?? [];
 
@@ -530,6 +535,14 @@ export default class PostgresProposalDataSource implements ProposalDataSource {
             if (callFilter) {
               this.orWhereIn('call_id', callFilter);
             }
+
+            if (visibleToRoleId) {
+              orWhereWorkflowStatusGrantsRole(
+                this,
+                'proposal_table_view.proposal_workflow_status_id',
+                visibleToRoleId
+              );
+            }
           });
         }
 
@@ -553,6 +566,14 @@ export default class PostgresProposalDataSource implements ProposalDataSource {
 
         if (filter?.proposalStatusId) {
           query.where('proposal_status_id', filter?.proposalStatusId);
+        }
+
+        if (visibleToRoleId) {
+          whereWorkflowStatusVisibleToRole(
+            query,
+            'proposal_table_view.proposal_workflow_status_id',
+            visibleToRoleId
+          );
         }
 
         if (filter?.shortCodes) {
@@ -638,7 +659,8 @@ export default class PostgresProposalDataSource implements ProposalDataSource {
     filter?: ProposalsFilter,
     first?: number,
     offset?: number,
-    tags?: number[]
+    tags?: number[],
+    visibleToRoleId?: number
   ): Promise<{ totalCount: number; proposals: Proposal[] }> {
     const { instrumentIds, callIds } = tags
       ? await this.resolveTagConstraints(tags)
@@ -649,6 +671,14 @@ export default class PostgresProposalDataSource implements ProposalDataSource {
       .from('proposals')
       .orderBy('proposals.proposal_pk', 'desc')
       .modify((query) => {
+        if (visibleToRoleId) {
+          whereWorkflowStatusVisibleToRole(
+            query,
+            'proposals.workflow_status_id',
+            visibleToRoleId
+          );
+        }
+
         if (tags) {
           query.andWhere((qb) => {
             if (instrumentIds.length > 0) {
@@ -672,6 +702,14 @@ export default class PostgresProposalDataSource implements ProposalDataSource {
             if (instrumentIds.length === 0 && callIds.length === 0) {
               // If there are no instruments or calls, we should not see any proposals
               qb.whereRaw('1=0');
+            }
+
+            if (visibleToRoleId) {
+              orWhereWorkflowStatusGrantsRole(
+                qb,
+                'proposals.workflow_status_id',
+                visibleToRoleId
+              );
             }
           });
         }
@@ -824,10 +862,32 @@ export default class PostgresProposalDataSource implements ProposalDataSource {
             { userId: user.id }
           );
         }
+
+        if (
+          user.currentRole &&
+          user.currentRole.shortCode !== Roles.USER_OFFICER
+        ) {
+          orWhereWorkflowStatusGrantsRole(
+            this,
+            'proposal_table_view.proposal_workflow_status_id',
+            user.currentRole.id
+          );
+        }
       })
       .distinct('proposal_pk')
       .orderBy('proposal_pk', 'desc')
       .modify((query) => {
+        if (
+          user.currentRole &&
+          user.currentRole.shortCode !== Roles.USER_OFFICER
+        ) {
+          whereWorkflowStatusVisibleToRole(
+            query,
+            'proposal_table_view.proposal_workflow_status_id',
+            user.currentRole.id
+          );
+        }
+
         if (filter?.text) {
           query.andWhere((qb) =>
             qb
@@ -939,7 +999,8 @@ export default class PostgresProposalDataSource implements ProposalDataSource {
     filter?: UserProposalsFilter,
     first?: number,
     offset?: number,
-    orderByCollectionList?: OrderByCollection[]
+    orderByCollectionList?: OrderByCollection[],
+    visibleToRoleId?: number
   ): Promise<{ userProposals: Proposal[]; totalCount: number }> {
     const fieldsInUIToDB: { [key: string]: string } = {
       proposalId: 'p.proposal_id',
@@ -948,92 +1009,104 @@ export default class PostgresProposalDataSource implements ProposalDataSource {
       created: 'p.created_at',
     };
 
-    return (
-      database
-        .select('p.*', database.raw('count(*) OVER() AS full_count'))
-        .from('proposals as p')
-        .where('p.proposer_id', id) // Principal investigator
-        .orWhereIn('p.proposal_pk', function () {
-          // co-proposer
-          this.select('proposal_pk').from('proposal_user').where('user_id', id);
-        })
-        // data access
-        .orWhereIn('p.proposal_pk', function () {
-          this.select('proposal_pk')
-            .from('data_access_user_has_proposal')
-            .where('user_id', id);
-        })
-        .orWhereIn('p.proposal_pk', function () {
-          // visitor
-          this.select('proposal_pk')
-            .from('visits')
-            .leftJoin(
-              'visits_has_users',
-              'visits.visit_id',
-              'visits_has_users.visit_id'
-            )
-            .where('visits_has_users.user_id', id);
-        })
-        .modify((qb) => {
-          if (filter?.instrumentId) {
-            qb.innerJoin('instrument_has_proposals as ihp', {
-              'p.proposal_pk': 'ihp.proposal_pk',
-            });
-            qb.where('ihp.instrument_id', filter.instrumentId);
-          }
+    return database
+      .select('p.*', database.raw('count(*) OVER() AS full_count'))
+      .from('proposals as p')
+      .where((userQb) => {
+        userQb
+          .where('p.proposer_id', id) // Principal investigator
+          .orWhereIn('p.proposal_pk', function () {
+            // co-proposer
+            this.select('proposal_pk')
+              .from('proposal_user')
+              .where('user_id', id);
+          })
+          // data access
+          .orWhereIn('p.proposal_pk', function () {
+            this.select('proposal_pk')
+              .from('data_access_user_has_proposal')
+              .where('user_id', id);
+          })
+          .orWhereIn('p.proposal_pk', function () {
+            // visitor
+            this.select('proposal_pk')
+              .from('visits')
+              .leftJoin(
+                'visits_has_users',
+                'visits.visit_id',
+                'visits_has_users.visit_id'
+              )
+              .where('visits_has_users.user_id', id);
+          });
+      })
+      .modify((qb) => {
+        if (visibleToRoleId) {
+          whereWorkflowStatusVisibleToRole(
+            qb,
+            'p.workflow_status_id',
+            visibleToRoleId
+          );
+        }
+      })
+      .modify((qb) => {
+        if (filter?.instrumentId) {
+          qb.innerJoin('instrument_has_proposals as ihp', {
+            'p.proposal_pk': 'ihp.proposal_pk',
+          });
+          qb.where('ihp.instrument_id', filter.instrumentId);
+        }
 
-          if (filter?.managementDecisionSubmitted) {
-            qb.where(
-              'p.management_decision_submitted',
-              filter.managementDecisionSubmitted
-            );
-          }
+        if (filter?.managementDecisionSubmitted) {
+          qb.where(
+            'p.management_decision_submitted',
+            filter.managementDecisionSubmitted
+          );
+        }
 
-          if (filter?.finalStatus) {
-            qb.where('p.final_status', filter.finalStatus);
-          }
-        })
-        .groupBy('p.proposal_pk')
-        .modify((qb) => {
-          if (orderByCollectionList && orderByCollectionList[0]) {
-            const uiColumn = orderByCollectionList[0].orderByField;
-            if (fieldsInUIToDB.hasOwnProperty(uiColumn)) {
-              const dbColumn = fieldsInUIToDB[uiColumn];
-              // Makes the arrow on the UI shows the order the data is listed in, not what it will become.
-              let orderDirection = 'asc';
-              if (orderByCollectionList[0].orderDirection === 'asc') {
-                orderDirection = 'desc';
-              }
-              if (dbColumn === 'p.title') {
-                qb.orderByRaw(
-                  `LOWER(COALESCE(??, '')) ${orderDirection.toUpperCase()}`,
-                  [dbColumn]
-                );
-              } else {
-                qb.orderBy(dbColumn, orderDirection);
-              }
-            } else if (uiColumn === 'call.shortCode') {
-              // Nothing (shortCode comes from diffent db query when paginatedProposals requested)
-            } else {
-              throw new GraphQLError(`Bad sort field given: ${uiColumn}`);
+        if (filter?.finalStatus) {
+          qb.where('p.final_status', filter.finalStatus);
+        }
+      })
+      .groupBy('p.proposal_pk')
+      .modify((qb) => {
+        if (orderByCollectionList && orderByCollectionList[0]) {
+          const uiColumn = orderByCollectionList[0].orderByField;
+          if (fieldsInUIToDB.hasOwnProperty(uiColumn)) {
+            const dbColumn = fieldsInUIToDB[uiColumn];
+            // Makes the arrow on the UI shows the order the data is listed in, not what it will become.
+            let orderDirection = 'asc';
+            if (orderByCollectionList[0].orderDirection === 'asc') {
+              orderDirection = 'desc';
             }
+            if (dbColumn === 'p.title') {
+              qb.orderByRaw(
+                `LOWER(COALESCE(??, '')) ${orderDirection.toUpperCase()}`,
+                [dbColumn]
+              );
+            } else {
+              qb.orderBy(dbColumn, orderDirection);
+            }
+          } else if (uiColumn === 'call.shortCode') {
+            // Nothing (shortCode comes from diffent db query when paginatedProposals requested)
+          } else {
+            throw new GraphQLError(`Bad sort field given: ${uiColumn}`);
           }
-          // Default ordering when nothing selected in frontend
-          else {
-            qb.orderBy('p.created_at', 'DESC');
-          }
-          if (first) qb.limit(first);
-          if (offset) qb.offset(offset);
-        })
-        .then((proposals: (ProposalRecord & { full_count: number })[]) => {
-          return {
-            userProposals: proposals.map((proposal) =>
-              createProposalObject(proposal)
-            ),
-            totalCount: proposals[0]?.full_count ?? 0,
-          };
-        })
-    );
+        }
+        // Default ordering when nothing selected in frontend
+        else {
+          qb.orderBy('p.created_at', 'DESC');
+        }
+        if (first) qb.limit(first);
+        if (offset) qb.offset(offset);
+      })
+      .then((proposals: (ProposalRecord & { full_count: number })[]) => {
+        return {
+          userProposals: proposals.map((proposal) =>
+            createProposalObject(proposal)
+          ),
+          totalCount: proposals[0]?.full_count ?? 0,
+        };
+      });
   }
 
   async getProposalsByPks(proposalPks: number[]): Promise<Proposal[]> {
@@ -1269,6 +1342,17 @@ export default class PostgresProposalDataSource implements ProposalDataSource {
       .where((query) => {
         if (user.currentRole?.shortCode === Roles.INSTRUMENT_SCIENTIST) {
           query.where('ths.user_id', user.id);
+        }
+
+        if (
+          user.currentRole &&
+          user.currentRole.shortCode !== Roles.USER_OFFICER
+        ) {
+          whereWorkflowStatusVisibleToRole(
+            query,
+            'proposals.workflow_status_id',
+            user.currentRole.id
+          );
         }
 
         if (searchText) {

@@ -57,6 +57,7 @@ import {
   createFapReviewVisibilityObject,
   ReviewVisibilityRecord,
 } from './records';
+import { whereWorkflowStatusVisibleToRole } from './workflowStatusVisibility';
 
 @injectable()
 export default class PostgresFapDataSource implements FapDataSource {
@@ -316,6 +317,7 @@ export default class PostgresFapDataSource implements FapDataSource {
     fapId: number;
     callId?: number | null;
     instrumentId?: number | null;
+    visibleToRoleId?: number;
   }): Promise<FapProposal[]> {
     // This query is fundamentally flawed, as it groups fap_proposals by proposal_pk.
     // One proposal can have multiple instruments and fap_proposal records.
@@ -345,6 +347,13 @@ export default class PostgresFapDataSource implements FapDataSource {
         if (filter.instrumentId) {
           query.andWhere('fp.instrument_id', filter.instrumentId);
         }
+        if (filter.visibleToRoleId) {
+          whereWorkflowStatusVisibleToRole(
+            query,
+            'p.workflow_status_id',
+            filter.visibleToRoleId
+          );
+        }
       })
       .where('fp.fap_id', filter.fapId)
       .distinctOn('fp.proposal_pk');
@@ -358,6 +367,7 @@ export default class PostgresFapDataSource implements FapDataSource {
     fapId: number;
     callId?: number | null;
     instrumentId?: number | null;
+    visibleToRoleId?: number;
   }): Promise<FapProposal[]> {
     const fapProposals: FapProposalRecord[] = await database
       .select(['fp.*'])
@@ -386,6 +396,13 @@ export default class PostgresFapDataSource implements FapDataSource {
         }
         if (filter.instrumentId) {
           query.andWhere('fp.instrument_id', filter.instrumentId);
+        }
+        if (filter.visibleToRoleId) {
+          whereWorkflowStatusVisibleToRole(
+            query,
+            'p.workflow_status_id',
+            filter.visibleToRoleId
+          );
         }
       })
       .where('fp.fap_id', filter.fapId)

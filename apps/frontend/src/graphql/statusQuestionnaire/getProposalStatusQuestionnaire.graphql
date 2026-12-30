@@ -1,0 +1,9 @@
+query getProposalStatusQuestionnaire($id: Int!) {
+  proposalStatusQuestionnaire(id: $id) {
+    ...proposalStatusQuestionnaire
+    questionary {
+      ...questionary
+      isCompleted
+    }
+  }
+}

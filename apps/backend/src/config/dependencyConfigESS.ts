@@ -6,6 +6,10 @@ import { ProposalAuthorization } from '../auth/ProposalAuthorization';
 import { VisitAuthorization } from '../auth/VisitAuthorization';
 import { VisitRegistrationAuthorization } from '../auth/VisitRegistrationAuthorization';
 import { getSecondsFromAllocationTimeUnits } from './base/allocationTimeUnitConverter';
+import { configureESSDevelopmentEnvironment } from './ess/configureESSEnvironment';
+import { configureGraylogLogger } from './ess/configureGrayLogLogger';
+import { Tokens } from './Tokens';
+import { mapClass, mapValue } from './utils';
 import { PostgresAdminDataSourceWithAutoUpgrade } from '../datasources/postgres/AdminDataSource';
 import PostgresCallDataSource from '../datasources/postgres/CallDataSource';
 import PostgresCoProposerClaimDataSource from '../datasources/postgres/CoProposerClaimDataSource';
@@ -26,6 +30,7 @@ import PostgresPredefinedMessageDataSource from '../datasources/postgres/Predefi
 import PostgresProposalDataSource from '../datasources/postgres/ProposalDataSource';
 import PostgresProposalInternalCommentsDataSource from '../datasources/postgres/ProposalInternalCommentsDataSource';
 import PostgresProposalPdfTemplateDataSource from '../datasources/postgres/ProposalPdfTemplateDataSource';
+import PostgresProposalStatusQuestionnaireDataSource from '../datasources/postgres/ProposalStatusQuestionnaireDataSource';
 import PostgresQuestionaryDataSource from '../datasources/postgres/QuestionaryDataSource';
 import PostgresReviewDataSource from '../datasources/postgres/ReviewDataSource';
 import PostgresRoleClaimDataSource from '../datasources/postgres/RoleClaimsDataSource';
@@ -47,6 +52,7 @@ import PostgresVisitRegistrationClaimDataSource from '../datasources/postgres/Vi
 import PostgresWorkflowDataSource from '../datasources/postgres/WorkflowDataSource';
 import { essEmailHandler } from '../eventHandlers/email/essEmailHandler';
 import createLoggingHandler from '../eventHandlers/logging';
+import { SMTPMailService } from '../eventHandlers/MailService/SMTP/SMTPMailService';
 import { SparkPostMailService } from '../eventHandlers/MailService/SparkPost/SparkPostMailService';
 import {
   createListenToRabbitMQHandler,
@@ -62,11 +68,6 @@ import {
 import BasicUserDetailsLoader from '../loaders/BasicUserDetailsLoader';
 import { EAMAssetRegistrar } from '../services/assetRegistrar/eam/EAMAssetRegistrar';
 import { isDevelopment } from '../utils/helperFunctions';
-import { configureESSDevelopmentEnvironment } from './ess/configureESSEnvironment';
-import { configureGraylogLogger } from './ess/configureGrayLogLogger';
-import { Tokens } from './Tokens';
-import { mapClass, mapValue } from './utils';
-import { SMTPMailService } from '../eventHandlers/MailService/SMTP/SMTPMailService';
 
 mapClass(Tokens.RoleDataSource, PostgresRoleDataSource);
 mapClass(Tokens.AdminDataSource, PostgresAdminDataSourceWithAutoUpgrade);
@@ -121,6 +122,10 @@ mapClass(Tokens.StatusActionsLogsDataSource, StatusActionsLogsDataSource);
 mapClass(Tokens.TagDataSource, PostgresTagDataSource);
 
 mapClass(Tokens.WorkflowDataSource, PostgresWorkflowDataSource);
+mapClass(
+  Tokens.ProposalStatusQuestionnaireDataSource,
+  PostgresProposalStatusQuestionnaireDataSource
+);
 mapClass(Tokens.StatusDataSource, PostgresStatusDataSource);
 mapClass(Tokens.ExperimentDataSource, PostgresExperimentDataSource);
 mapClass(Tokens.EmailTemplateDataSource, PostgresEmailTemplateDataSource);

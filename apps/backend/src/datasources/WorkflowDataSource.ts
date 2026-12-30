@@ -2,6 +2,7 @@ import { StatusChangingEvent } from '../models/StatusChangingEvent';
 import { Workflow } from '../models/Workflow';
 import { WorkflowConnection } from '../models/WorkflowConnections';
 import { WorkflowStatus } from '../models/WorkflowStatus';
+import { WorkflowStatusVisibleRole } from '../models/WorkflowStatusVisibleRole';
 import { WorkflowStructure } from './postgres/records';
 import { AddStatusToWorkflowInput } from '../resolvers/mutations/settings/AddStatusToWorkflowMutation';
 import { CreateWorkflowConnectionInput } from '../resolvers/mutations/settings/CreateWorkflowConnectionMutation';
@@ -40,6 +41,19 @@ export interface WorkflowDataSource {
     workflowStatus: UpdateWorkflowStatusInput
   ): Promise<WorkflowStatus>;
   deleteWorkflowStatus(workflowStatusId: number): Promise<WorkflowStatus>;
+  getWorkflowStatusVisibleRoles(
+    workflowStatusId: number
+  ): Promise<WorkflowStatusVisibleRole[]>;
+  getWorkflowStatusVisibleRoleIds(workflowStatusId: number): Promise<number[]>;
+  setWorkflowStatusVisibleRoles(
+    workflowStatusId: number,
+    roles: {
+      roleId: number;
+      templateId?: number | null;
+      answerReaderRoleIds?: number[] | null;
+      questionnaireName?: string | null;
+    }[]
+  ): Promise<WorkflowStatusVisibleRole[]>;
 
   getInitialWorkflowStatus(workflowId: number): Promise<WorkflowStatus | null>;
 

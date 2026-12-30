@@ -83,16 +83,23 @@ export default class FapQueries {
       this.userAuth.isUserOfficer(agent) ||
       (await this.userAuth.isMemberOfFap(agent, fapId))
     ) {
+      const visibleToRoleId =
+        agent?.currentRole && agent.currentRole.shortCode !== Roles.USER_OFFICER
+          ? agent.currentRole.id
+          : undefined;
+
       const fapProposals = past
         ? await this.dataSource.getPastFapProposals({
             fapId,
             callId,
             instrumentId,
+            visibleToRoleId,
           })
         : await this.dataSource.getFapProposals({
             fapId,
             callId,
             instrumentId,
+            visibleToRoleId,
           });
 
       // Remove users proposals from the list if the user is a FAP Reviewer

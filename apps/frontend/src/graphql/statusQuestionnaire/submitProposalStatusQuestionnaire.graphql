@@ -1,0 +1,9 @@
+mutation submitProposalStatusQuestionnaire($id: Int!) {
+  submitProposalStatusQuestionnaire(id: $id) {
+    ...proposalStatusQuestionnaire
+    questionary {
+      ...questionary
+      isCompleted
+    }
+  }
+}
