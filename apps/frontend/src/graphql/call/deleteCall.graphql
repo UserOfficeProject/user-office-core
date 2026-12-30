@@ -1,5 +1,0 @@
-mutation deleteCall($id: Int!) {
-  deleteCall(id: $id) {
-    id
-  }
-}

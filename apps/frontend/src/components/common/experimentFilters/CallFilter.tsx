@@ -6,10 +6,10 @@ import TextField from '@mui/material/TextField';
 import React, { Dispatch } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
-import { Call } from 'generated/sdk';
+import { Call } from 'gql/graphql';
 
 type CallFilterProps = {
-  calls?: Pick<Call, 'shortCode' | 'id'>[];
+  calls?: Pick<Call, 'id' | 'shortCode'>[];
   isLoading?: boolean;
   onChange?: Dispatch<number>;
   shouldShowAll?: boolean;
