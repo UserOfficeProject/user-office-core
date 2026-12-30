@@ -116,6 +116,8 @@ export function createTechnicalReviewStub(
       experimentSequence: null,
       fileId: null,
       dataAccessUsers: [],
+      postAwardQuestionaryId: null,
+      postAwardQuestionary: null,
     },
   };
 }

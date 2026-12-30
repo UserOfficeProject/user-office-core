@@ -379,6 +379,63 @@ export default class ProposalMutations {
     }
   }
 
+  /**
+   * Returns the proposal with its post award questionary, creating the
+   * questionary the first time it is needed.
+   */
+  @Authorized()
+  async createPostAwardQuestionary(
+    agent: UserWithRole | null,
+    { proposalPk }: { proposalPk: number }
+  ): Promise<Proposal | Rejection> {
+    const proposal = await this.proposalDataSource.get(proposalPk);
+    if (!proposal) {
+      return rejection(
+        'Can not create post award questionary because proposal not found',
+        { agent, proposalPk }
+      );
+    }
+
+    if (!(await this.proposalAuth.hasPostAwardWriteRights(agent, proposal))) {
+      return rejection(
+        'Can not create post award questionary because of insufficient permissions',
+        { agent, proposalPk }
+      );
+    }
+
+    if (proposal.postAwardQuestionaryId) {
+      return proposal;
+    }
+
+    const call = await this.callDataSource.getCall(proposal.callId);
+    if (!call?.postAwardTemplateId) {
+      return rejection(
+        'Can not create post award questionary because the call has no post award template',
+        { agent, proposalPk, callId: proposal.callId }
+      );
+    }
+
+    const questionary = await this.questionaryDataSource.create(
+      (agent as UserWithRole).id,
+      call.postAwardTemplateId
+    );
+
+    const updatedProposal =
+      await this.proposalDataSource.setPostAwardQuestionaryId(
+        proposalPk,
+        questionary.questionaryId
+      );
+
+    if (!updatedProposal) {
+      return rejection('Could not create post award questionary', {
+        agent,
+        proposalPk,
+      });
+    }
+
+    return updatedProposal;
+  }
+
   @ValidateArgs(proposalNotifyValidationSchema)
   @EventBus(Event.PROPOSAL_NOTIFIED)
   @Authorized([Roles.USER_OFFICER])
@@ -954,6 +1011,7 @@ export default class ProposalMutations {
         submittedDate: null,
         experimentSequence: null,
         fileId: null,
+        postAwardQuestionaryId: null,
       });
 
       const sourceProposalInstrumentId =

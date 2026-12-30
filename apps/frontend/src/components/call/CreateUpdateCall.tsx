@@ -69,6 +69,11 @@ const CreateUpdateCall = ({ call, close }: CreateUpdateCallProps) => {
   );
 
   const {
+    templates: postAwardTemplates,
+    refreshTemplates: reloadPostAwardTemplates,
+  } = useActiveTemplates(TemplateGroupId.POST_AWARD, call?.postAwardTemplateId);
+
+  const {
     workflows: proposalWorkflows,
     loadingWorkflows: loadingProposalWorkflows,
     refreshWorkflows: reloadProposalWorkflows,
@@ -108,6 +113,7 @@ const CreateUpdateCall = ({ call, close }: CreateUpdateCallProps) => {
         experimentSafetyPdfTemplateId: call.experimentSafetyPdfTemplateId,
         fapReviewTemplateId: call.fapReviewTemplateId,
         technicalReviewTemplateId: call.technicalReviewTemplateId,
+        postAwardTemplateId: call.postAwardTemplateId,
         proposalWorkflowId: call.proposalWorkflowId,
         referenceNumberFormat: call.referenceNumberFormat || '',
         startCall: getDateTimeFromISO(call.startCall),
@@ -151,6 +157,7 @@ const CreateUpdateCall = ({ call, close }: CreateUpdateCallProps) => {
         pdfTemplateId: null,
         fapReviewTemplateId: null,
         technicalReviewTemplateId: null,
+        postAwardTemplateId: null,
         allocationTimeUnit: AllocationTimeUnits.DAY,
         title: '',
         description: '',
@@ -206,6 +213,7 @@ const CreateUpdateCall = ({ call, close }: CreateUpdateCallProps) => {
             }
             reloadFapReviewTemplates={reloadFapReviewTemplates}
             reloadTechnicalReviewTemplates={reloadTechnicalReviewTemplates}
+            reloadPostAwardTemplates={reloadPostAwardTemplates}
             reloadProposalWorkflows={reloadProposalWorkflows}
             templates={proposalTemplates}
             esiTemplates={proposalEsiTemplates}
@@ -213,6 +221,7 @@ const CreateUpdateCall = ({ call, close }: CreateUpdateCallProps) => {
             experimentSafetyPdfTemplates={experimentSafetyPdfTemplates}
             fapReviewTemplates={fapReviewTemplates}
             technicalReviewTemplates={technicalReviewTemplates}
+            postAwardTemplates={postAwardTemplates}
             loadingTemplates={!proposalTemplates || !proposalEsiTemplates}
             proposalWorkflows={proposalWorkflows}
             loadingProposalWorkflows={loadingProposalWorkflows}

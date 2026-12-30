@@ -337,6 +337,7 @@ test('A proposal reader has access to proposal matching their call', async () =>
       technicalReviewTemplateId: 1,
       sort_order: 1,
       experimentWorkflowId: 1,
+      postAwardTemplateId: null,
     },
   ]);
 

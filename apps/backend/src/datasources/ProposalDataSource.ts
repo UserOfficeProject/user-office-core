@@ -4,8 +4,10 @@ import { ProposalView } from '../models/ProposalView';
 import { TechnicalReview } from '../models/TechnicalReview';
 import { UserWithRole } from '../models/User';
 import { UpdateTechnicalReviewAssigneeInput } from '../resolvers/mutations/UpdateTechnicalReviewAssigneeMutation';
-import { UserProposalsFilter } from '../resolvers/types/User';
-import { OrderByCollection } from '../resolvers/types/User';
+import {
+  UserProposalsFilter,
+  OrderByCollection,
+} from '../resolvers/types/User';
 import { PaginationSortDirection } from '../utils/pagination';
 import { ProposalsFilter } from './../resolvers/queries/ProposalsQuery';
 export interface ProposalDataSource {
@@ -23,6 +25,15 @@ export interface ProposalDataSource {
   // Read
   get(primaryKey: number): Promise<Proposal | null>;
   getByQuestionaryId(questionaryId: number): Promise<Proposal | null>;
+  getByPostAwardQuestionaryId(questionaryId: number): Promise<Proposal | null>;
+  /**
+   * Links a post award questionary to the proposal, unless the proposal already has one.
+   * Returns the proposal as stored afterwards.
+   */
+  setPostAwardQuestionaryId(
+    proposalPk: number,
+    questionaryId: number
+  ): Promise<Proposal | null>;
   getProposals(
     filter?: ProposalsFilter,
     first?: number,

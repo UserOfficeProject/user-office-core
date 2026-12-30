@@ -1,0 +1,5 @@
+mutation createPostAwardQuestionary($proposalPk: Int!) {
+  createPostAwardQuestionary(proposalPk: $proposalPk) {
+    ...postAwardProposal
+  }
+}

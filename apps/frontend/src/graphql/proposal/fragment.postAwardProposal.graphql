@@ -1,0 +1,10 @@
+fragment postAwardProposal on Proposal {
+  primaryKey
+  proposalId
+  title
+  postAwardQuestionaryId
+  questionary: postAwardQuestionary {
+    isCompleted
+    ...questionary
+  }
+}

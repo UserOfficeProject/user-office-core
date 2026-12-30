@@ -1,12 +1,12 @@
 query getUserProposals(
-  $first: Int, 
-  $offset: Int,
-  $orderByCollectionList: [OrderByCollection!],
+  $first: Int
+  $offset: Int
+  $orderByCollectionList: [OrderByCollection!]
 ) {
   me {
     paginatedProposals(
-      first: $first, 
-      offset: $offset,
+      first: $first
+      offset: $offset
       orderByCollectionList: $orderByCollectionList
     ) {
       totalCount
@@ -23,6 +23,7 @@ query getUserProposals(
         finalStatus
         notified
         submitted
+        postAwardQuestionaryId
         proposer {
           id
         }
@@ -35,6 +36,7 @@ query getUserProposals(
           startCall
           endCall
           endCallInternal
+          postAwardTemplateId
         }
       }
     }
