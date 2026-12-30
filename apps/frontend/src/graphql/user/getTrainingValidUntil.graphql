@@ -1,0 +1,3 @@
+query getTrainingValidUntil($userId: Int!, $trainingType: String!) {
+  getTrainingValidUntil(userId: $userId, trainingType: $trainingType)
+}

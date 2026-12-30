@@ -342,6 +342,13 @@ export class StfcUserDataSource implements UserDataSource {
     throw new Error('Method not implemented.');
   }
 
+  getTrainingValidUntil(
+    userId: number,
+    trainingType: string
+  ): Promise<Date | null> {
+    throw new Error('Method not implemented.');
+  }
+
   async createInstitution(name: string): Promise<number> {
     throw new Error('Method not implemented.');
   }

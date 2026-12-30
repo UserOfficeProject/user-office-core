@@ -566,6 +566,13 @@ export class UserDataSourceMock implements UserDataSource {
     dummyPlaceHolderUser,
   ];
 
+  async getTrainingValidUntil(
+    userId: number,
+    trainingType: string
+  ): Promise<Date | null> {
+    return null;
+  }
+
   async getByOIDCSub(oidcSub: string): Promise<User | null> {
     // Check if user exists with this OIDC sub
     const existingUser = this.mockUsers.find(

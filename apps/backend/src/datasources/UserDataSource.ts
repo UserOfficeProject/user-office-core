@@ -100,4 +100,8 @@ export interface UserDataSource {
       country: Country;
     }[]
   >;
+  getTrainingValidUntil(
+    userId: number,
+    trainingType: string
+  ): Promise<Date | null>;
 }
