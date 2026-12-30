@@ -18,6 +18,7 @@ import { ProposalAuthorization } from '../auth/ProposalAuthorization';
 import { UserAuthorization } from '../auth/UserAuthorization';
 import { Tokens } from '../config/Tokens';
 import { CallDataSource } from '../datasources/CallDataSource';
+import { ExperimentDataSource } from '../datasources/ExperimentDataSource';
 import { FapDataSource } from '../datasources/FapDataSource';
 import { GenericTemplateDataSource } from '../datasources/GenericTemplateDataSource';
 import { InstrumentDataSource } from '../datasources/InstrumentDataSource';
@@ -35,6 +36,7 @@ import {
 } from '../eventHandlers/workflowEntities/proposal/statusActionEngine';
 import { Event } from '../events/event.enum';
 import { Call } from '../models/Call';
+import { Experiment, ExperimentStatus } from '../models/Experiment';
 import { Proposal, ProposalEndStatus, Proposals } from '../models/Proposal';
 import { isRejection, rejection, Rejection } from '../models/Rejection';
 import { Roles } from '../models/Role';
@@ -81,7 +83,9 @@ export default class ProposalMutations {
     @inject(Tokens.ProposalInternalCommentsDataSource)
     private proposalInternalCommentsDataSource: ProposalInternalCommentsDataSource,
     @inject(Tokens.WorkflowDataSource)
-    private workflowDataSource: WorkflowDataSource
+    private workflowDataSource: WorkflowDataSource,
+    @inject(Tokens.ExperimentDataSource)
+    private experimentDataSource: ExperimentDataSource
   ) {}
 
   @ValidateArgs(createProposalValidationSchema)
@@ -683,19 +687,14 @@ export default class ProposalMutations {
     return this.processProposalsStatusChange(agent, args);
   }
 
+  // when a technique proposal, that is not already having an associated experiment record,
+  // is approved, an ACTIVE experiment is created for Experiment Safety Review flow.
   @EventBus(Event.PROPOSAL_STATUS_CHANGED_BY_USER)
   @Authorized([Roles.USER_OFFICER, Roles.INSTRUMENT_SCIENTIST])
   async changeTechniqueProposalsStatus(
     agent: UserWithRole | null,
     args: ChangeProposalsStatusInput
   ): Promise<Proposals | Rejection> {
-    if (
-      agent?.currentRole?.shortCode === Roles.USER_OFFICER ||
-      agent?.isApiAccessToken
-    ) {
-      return this.processProposalsStatusChange(agent, args);
-    }
-
     const requesterContext = {
       requester: agent?.isApiAccessToken
         ? 'API key'
@@ -726,6 +725,20 @@ export default class ProposalMutations {
       args.workflowStatusId
     );
 
+    enum TechniqueProposalStatus {
+      DRAFT = 'DRAFT',
+      SUBMITTED_LOCKED = 'SUBMITTED_LOCKED',
+      UNDER_REVIEW = 'UNDER_REVIEW',
+      APPROVED = 'APPROVED',
+      UNSUCCESSFUL = 'UNSUCCESSFUL',
+      FINISHED = 'FINISHED',
+      EXPIRED = 'EXPIRED',
+    }
+
+    const isUserOfficerOrApiToken =
+      agent?.currentRole?.shortCode === Roles.USER_OFFICER ||
+      agent?.isApiAccessToken;
+
     for (const proposal of proposals) {
       const currentWorkflowStatus =
         await this.workflowDataSource.getWorkflowStatus(
@@ -739,50 +752,121 @@ export default class ProposalMutations {
         ...requesterContext,
       };
 
-      if (!currentWorkflowStatus || !newWorkflowStatus) {
-        return rejection(
-          'Could not change status of technique proposal(s): cannot determine statuses',
-          logContext
-        );
+      // excluding User officers and API access tokens from the transition
+      // pre-checks and applying onlyto instrument scientists.
+      if (!isUserOfficerOrApiToken) {
+        if (!currentWorkflowStatus || !newWorkflowStatus) {
+          return rejection(
+            'Could not change status of technique proposal(s): cannot determine statuses',
+            logContext
+          );
+        }
+
+        if (
+          currentWorkflowStatus.workflowStatusId ===
+          newWorkflowStatus.workflowStatusId
+        ) {
+          return rejection(
+            'Could not change status of technique proposal(s): same status',
+            logContext
+          );
+        }
+
+        if (!(newWorkflowStatus.statusId in TechniqueProposalStatus)) {
+          return rejection(
+            'Could not change status of technique proposal(s): forbidden new status',
+            logContext
+          );
+        }
+
+        if (
+          newWorkflowStatus.statusId === TechniqueProposalStatus.DRAFT ||
+          newWorkflowStatus.statusId ===
+            TechniqueProposalStatus.SUBMITTED_LOCKED ||
+          newWorkflowStatus.statusId === TechniqueProposalStatus.EXPIRED
+        ) {
+          return rejection(
+            'Could not change status of technique proposal(s): forbidden new status',
+            logContext
+          );
+        }
+
+        const proposalInstruments =
+          await this.instrumentDataSource.getInstrumentsByProposalPk(
+            proposal.primaryKey
+          );
+
+        const isInstrumentAbsent = (proposalInstruments?.length ?? 0) === 0;
+
+        const isCurrentlyDraft =
+          currentWorkflowStatus.statusId === TechniqueProposalStatus.DRAFT;
+        const isCurrentlySubmitted =
+          currentWorkflowStatus.statusId ===
+          TechniqueProposalStatus.SUBMITTED_LOCKED;
+        const isCurrentlyUnsuccessful =
+          currentWorkflowStatus.statusId ===
+          TechniqueProposalStatus.UNSUCCESSFUL;
+        const isCurrentlyApproved =
+          currentWorkflowStatus.statusId === TechniqueProposalStatus.APPROVED;
+        const isCurrentlyFinished =
+          currentWorkflowStatus.statusId === TechniqueProposalStatus.FINISHED;
+
+        if (
+          isCurrentlyDraft ||
+          isCurrentlyFinished ||
+          isCurrentlyUnsuccessful
+        ) {
+          return rejection(
+            'Could not change status of technique proposal(s): unmodifiable current status',
+            logContext
+          );
+        }
+
+        const shouldDisableUnderReview =
+          isCurrentlyApproved || isCurrentlyUnsuccessful;
+
+        const shouldDisableApproved =
+          isCurrentlySubmitted || isInstrumentAbsent;
+
+        const shouldDisableUnsuccessful = isCurrentlySubmitted;
+
+        const shouldDisableFinished =
+          !isCurrentlyApproved || isInstrumentAbsent;
+
+        if (
+          (newWorkflowStatus.statusId ===
+            TechniqueProposalStatus.UNDER_REVIEW &&
+            shouldDisableUnderReview) ||
+          (newWorkflowStatus.statusId === TechniqueProposalStatus.APPROVED &&
+            shouldDisableApproved) ||
+          (newWorkflowStatus.statusId ===
+            TechniqueProposalStatus.UNSUCCESSFUL &&
+            shouldDisableUnsuccessful) ||
+          (newWorkflowStatus.statusId === TechniqueProposalStatus.FINISHED &&
+            shouldDisableFinished)
+        ) {
+          return rejection(
+            'Could not change status of technique proposal(s): forbidden status transition',
+            logContext
+          );
+        }
       }
 
-      if (
-        currentWorkflowStatus.workflowStatusId ===
-        newWorkflowStatus.workflowStatusId
-      ) {
-        return rejection(
-          'Could not change status of technique proposal(s): same status',
-          logContext
-        );
+      if (newWorkflowStatus?.statusId !== TechniqueProposalStatus.APPROVED) {
+        continue;
       }
 
-      enum TechniqueProposalStatus {
-        DRAFT = 'DRAFT',
-        SUBMITTED_LOCKED = 'SUBMITTED_LOCKED',
-        UNDER_REVIEW = 'UNDER_REVIEW',
-        APPROVED = 'APPROVED',
-        UNSUCCESSFUL = 'UNSUCCESSFUL',
-        FINISHED = 'FINISHED',
-        EXPIRED = 'EXPIRED',
-      }
-
-      if (!(newWorkflowStatus.statusId in TechniqueProposalStatus)) {
-        return rejection(
-          'Could not change status of technique proposal(s): forbidden new status',
-          logContext
+      const existingExperiments =
+        await this.experimentDataSource.getExperimentsByProposalPk(
+          proposal.primaryKey
         );
-      }
 
-      if (
-        newWorkflowStatus.statusId === TechniqueProposalStatus.DRAFT ||
-        newWorkflowStatus.statusId ===
-          TechniqueProposalStatus.SUBMITTED_LOCKED ||
-        newWorkflowStatus.statusId === TechniqueProposalStatus.EXPIRED
-      ) {
-        return rejection(
-          'Could not change status of technique proposal(s): forbidden new status',
-          logContext
+      if (existingExperiments.length > 0) {
+        logger.logInfo(
+          `An experiment already exists for approved technique proposal, skipping experiment creation for proposal ${proposal.proposalId}`,
+          { agent, proposalPk: proposal.primaryKey }
         );
+        continue;
       }
 
       const proposalInstruments =
@@ -790,49 +874,48 @@ export default class ProposalMutations {
           proposal.primaryKey
         );
 
-      const isInstrumentAbsent = (proposalInstruments?.length ?? 0) === 0;
+      const instrument = proposalInstruments?.[0];
 
-      const isCurrentlyDraft =
-        currentWorkflowStatus.statusId === TechniqueProposalStatus.DRAFT;
-      const isCurrentlySubmitted =
-        currentWorkflowStatus.statusId ===
-        TechniqueProposalStatus.SUBMITTED_LOCKED;
-      const isCurrentlyUnsuccessful =
-        currentWorkflowStatus.statusId === TechniqueProposalStatus.UNSUCCESSFUL;
-      const isCurrentlyApproved =
-        currentWorkflowStatus.statusId === TechniqueProposalStatus.APPROVED;
-      const isCurrentlyFinished =
-        currentWorkflowStatus.statusId === TechniqueProposalStatus.FINISHED;
-
-      if (isCurrentlyDraft || isCurrentlyFinished || isCurrentlyUnsuccessful) {
+      if (!instrument) {
         return rejection(
-          'Could not change status of technique proposal(s): unmodifiable current status',
+          `Could not change status as no instrument is assigned to technique proposal: ${proposal.proposalId}`,
           logContext
         );
       }
 
-      const shouldDisableUnderReview =
-        isCurrentlyApproved || isCurrentlyUnsuccessful;
+      const call = await this.callDataSource.getCall(proposal.callId);
 
-      const shouldDisableApproved = isCurrentlySubmitted || isInstrumentAbsent;
-
-      const shouldDisableUnsuccessful = isCurrentlySubmitted;
-
-      const shouldDisableFinished = !isCurrentlyApproved || isInstrumentAbsent;
-
-      if (
-        (newWorkflowStatus.statusId === TechniqueProposalStatus.UNDER_REVIEW &&
-          shouldDisableUnderReview) ||
-        (newWorkflowStatus.statusId === TechniqueProposalStatus.APPROVED &&
-          shouldDisableApproved) ||
-        (newWorkflowStatus.statusId === TechniqueProposalStatus.UNSUCCESSFUL &&
-          shouldDisableUnsuccessful) ||
-        (newWorkflowStatus.statusId === TechniqueProposalStatus.FINISHED &&
-          shouldDisableFinished)
-      ) {
+      if (!call?.esiTemplateId) {
         return rejection(
-          'Could not change status of technique proposal(s): forbidden status transition',
+          `Could not change status as the call for technique proposal ${proposal.proposalId} has no Experiment Safety template configured`,
           logContext
+        );
+      }
+
+      const startsAt = new Date();
+      const endsAt = new Date(startsAt);
+      endsAt.setFullYear(startsAt.getFullYear() + 1);
+
+      const experimentToAdd = {
+        startsAt,
+        endsAt,
+        scheduledEventId: null,
+        proposalPk: proposal.primaryKey,
+        status: ExperimentStatus.ACTIVE,
+        localContactId: null,
+        instrumentId: instrument.id,
+      } as Omit<
+        Experiment,
+        'createdAt' | 'updatedAt' | 'experimentPk' | 'experimentId'
+      >;
+
+      try {
+        await this.experimentDataSource.create(experimentToAdd);
+      } catch (error) {
+        return rejection(
+          `Could not change status as experiment creation failed for approved technique proposal: ${proposal.proposalId}`,
+          logContext,
+          error
         );
       }
     }
