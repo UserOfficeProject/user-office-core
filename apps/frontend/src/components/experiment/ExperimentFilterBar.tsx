@@ -124,12 +124,12 @@ function ExperimentFilterBar({
         }}
       >
         <ExperimentSafetyStatusFilter
-          statusId={filter.experimentSafetyStatusId as number}
+          statusId={filter.experimentSafetyStatusId ?? undefined}
           statuses={experimentStatuses?.data}
           isLoading={experimentStatuses?.isLoading}
           shouldShowAll={true}
           hiddenStatuses={[]}
-          onChange={(experimentSafetyStatusId: number) => {
+          onChange={(experimentSafetyStatusId) => {
             setExperimentFilter({
               ...filter,
               experimentSafetyStatusId,
