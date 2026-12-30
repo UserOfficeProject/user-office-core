@@ -39,7 +39,11 @@ export type UserProposalDataType = {
   data: PartialProposalsDataType[] | undefined;
 };
 
-const ProposalTableUser = () => {
+const ProposalTableUser = ({
+  onInviteAccepted,
+}: {
+  onInviteAccepted?: () => void;
+}) => {
   const api = useDataApi();
   const [refreshTableKey, setRefreshTableKey] = useState(0);
   const sendUserProposalRequest = useCallback(
@@ -95,6 +99,7 @@ const ProposalTableUser = () => {
         title="My proposals"
         search={false}
         searchQuery={sendUserProposalRequest}
+        onInviteAccepted={onInviteAccepted}
         key={refreshTableKey}
       />
     </>
