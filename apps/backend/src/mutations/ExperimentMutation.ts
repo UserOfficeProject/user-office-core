@@ -15,6 +15,7 @@ import { Authorized, EventBus } from '../decorators';
 import { experimentSafetyStatusActionEngine } from '../eventHandlers/workflowEntities/experiment/statusActionEngine';
 import { Event } from '../events/event.enum';
 import {
+  Experiment,
   ExperimentHasSample,
   ExperimentStatus,
   InstrumentScientistDecisionEnum,
@@ -453,6 +454,29 @@ export default class ExperimentMutations {
       args.sampleId,
       !!args.isSubmitted
     );
+  }
+
+  @Authorized([Roles.USER_OFFICER])
+  async updateExperiment(
+    agent: UserWithRole | null,
+    args: {
+      experimentPk: number;
+      notes: string | null;
+    }
+  ): Promise<Experiment | Rejection> {
+    const experiment = await this.dataSource.updateExperiment(
+      args.experimentPk,
+      args.notes
+    );
+
+    if (!experiment) {
+      return rejection(
+        'Cannot update the experiment because it could not be found.',
+        { args }
+      );
+    }
+
+    return experiment;
   }
 
   @Authorized()
