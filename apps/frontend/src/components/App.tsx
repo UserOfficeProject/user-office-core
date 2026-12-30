@@ -2,6 +2,7 @@ import Close from '@mui/icons-material/Close';
 import Button from '@mui/material/Button';
 import IconButton from '@mui/material/IconButton';
 import { StyledEngineProvider, styled } from '@mui/material/styles';
+import { enableMapSet } from 'immer';
 import {
   MaterialDesignContent,
   SnackbarProvider,
@@ -73,6 +74,7 @@ function Root() {
   const onClickDismiss = (key: string | number | undefined) => () => {
     notistackRef.current?.closeSnackbar(key);
   };
+  enableMapSet();
 
   return (
     <Suspense

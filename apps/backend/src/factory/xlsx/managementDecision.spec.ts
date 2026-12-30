@@ -30,7 +30,8 @@ const mockProposal = new Proposal(
   false, // managementDecisionSubmitted
   new Date(),
   null, // experimentSequence
-  null // fileId
+  null, // fileId
+  new Date() // lastEdited
 );
 
 const mockUser = new User(
