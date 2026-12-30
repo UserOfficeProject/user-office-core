@@ -31,7 +31,7 @@ export class TemplateVersionDataSourceMock
   }
 
   async createNewVersion(
-    emailTemplateId: number,
+    templateId: number,
     templateType: string,
     template?: string | null,
     updateComment?: string

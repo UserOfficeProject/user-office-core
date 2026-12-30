@@ -44,7 +44,7 @@ export default class PostgresTemplateVersionDataSource
   }
 
   async createNewVersion(
-    emailTemplateId: number,
+    templateId: number,
     templateType: string,
     template?: string,
     updateComment?: string
@@ -52,7 +52,7 @@ export default class PostgresTemplateVersionDataSource
     if (template === null) {
       return;
     }
-    const templates = await this.getVersions(emailTemplateId, templateType);
+    const templates = await this.getVersions(templateId, templateType);
     const newVersionNumber =
       templates.versions.reduce((max, t) => Math.max(max, t.versionNumber), 0) +
       1;
@@ -60,7 +60,7 @@ export default class PostgresTemplateVersionDataSource
     return database
       .insert(
         {
-          template_id: emailTemplateId,
+          template_id: templateId,
           template: template,
           version_number: newVersionNumber,
           template_type: templateType,
@@ -72,7 +72,7 @@ export default class PostgresTemplateVersionDataSource
       .then((emailTemplates: TemplateVersionRecord[]) => {
         if (emailTemplates?.length !== 1) {
           throw new GraphQLError(
-            `Failed to update email version with id '${emailTemplateId}'`
+            `Failed to update email version with id '${templateId}'`
           );
         }
 

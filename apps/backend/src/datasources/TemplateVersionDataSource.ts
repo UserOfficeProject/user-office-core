@@ -11,7 +11,7 @@ export interface TemplateVersionDataSource {
     templateType: string
   ): Promise<TemplateVersion | null>;
   createNewVersion(
-    emailTemplateId: number,
+    templateId: number,
     templateType: string,
     template?: string,
     updateComment?: string
