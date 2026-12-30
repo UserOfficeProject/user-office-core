@@ -132,4 +132,10 @@ export default defineConfig([
       ],
     },
   },
+  {
+    files: ["k6/**/*.ts"],
+    rules: {
+      "import/no-unresolved": ["error", { ignore: ["^k6(/|$)"] }],
+    },
+  },
 ]);
