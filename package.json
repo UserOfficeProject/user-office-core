@@ -33,6 +33,7 @@
     "dev:backend": "cd apps/backend && node ../../copyIfNotExist.js example.development.env .env && npm run dev",
     "start:backend:e2e": "cd apps/backend && npm run start:e2e",
     "start:backend:e2e:stfc": "cd apps/backend && npm run start:e2e:stfc",
+    "cleandb": "cd apps/backend && npm run cleandb",
     "dev:frontend": "cd apps/frontend && node ../../copyIfNotExist.js example.development.env .env && npm run dev",
     "start:frontend:e2e": "cd apps/frontend && npm run preview:e2e",
     "generate:shared:types": "cd apps/frontend && npm run generate:local",
