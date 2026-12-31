@@ -1,4 +1,8 @@
-import { Action, Column, MaterialTableProps } from '@material-table/core';
+import MaterialTable, {
+  Action,
+  Column,
+  MaterialTableProps,
+} from '@material-table/core';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined';
 import PersonAddIcon from '@mui/icons-material/PersonAdd';
 import ScheduleSend from '@mui/icons-material/ScheduleSend';
@@ -13,7 +17,6 @@ import Typography from '@mui/material/Typography';
 import React, { useContext, useState } from 'react';
 
 import { ActionButtonContainer } from 'components/common/ActionButtonContainer';
-import MaterialTable from 'components/common/MaterialTable';
 import { UserContext } from 'context/UserContextProvider';
 import { BasicUserDetails, Invite } from 'generated/sdk';
 import { getFullUserName } from 'utils/user';

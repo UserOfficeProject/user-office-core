@@ -1,3 +1,4 @@
+import MaterialTable from '@material-table/core';
 import CloseIcon from '@mui/icons-material/Close';
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
@@ -9,7 +10,6 @@ import { useTheme } from '@mui/material/styles';
 import Box from '@mui/system/Box';
 import React, { useState } from 'react';
 
-import MaterialTable from 'components/common/MaterialTable';
 import { Call } from 'generated/sdk';
 import { useCallsData } from 'hooks/call/useCallsData';
 
